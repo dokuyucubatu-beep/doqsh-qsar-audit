@@ -38,7 +38,9 @@ class CDK2Validation(unittest.TestCase):
                                   scaler=dict(with_mean=True, with_std=True)) if count else None
                     page = audit(d/"data.csv", d/"model.json", metadata=d/"card.json",
                                  fit_manifest=d/"fit_manifest.json", scientific=bool(count),
-                                 training_recipe=recipe, output=Path(tmp)/case)
+                                 training_recipe=recipe, output=Path(tmp)/case,
+                                 # Matches the frozen independent validation (19 permutations).
+                                 permutations=19)
                     result = read(page.with_name("audit.json"))
                     independent = read(d/"bagimsiz_dogrulama.json")
                     # The independent script uses zero-based data indices. CSV header is row 1.
