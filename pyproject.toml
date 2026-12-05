@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,10 +7,16 @@ name = "doqsh"
 version = "0.3.0a10.dev0"
 description = "Local evidence-based audit of QSAR regression predictions"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Batu Dokuyucu" }, { name = "Galip Koray Şahin" }]
 requires-python = ">=3.10"
 # RDKit 2026.9.2 and 2026.9.3: Chem.MurckoDecompose fails with "bad any cast"
 # (reproduced on macOS, Python 3.15). 2026.9.1 and 2026.3.x work.
 dependencies = ["rdkit>=2023.9,!=2026.9.2,!=2026.9.3", "numpy>=1.23", "scikit-learn>=1.2"]
+
+[project.urls]
+Repository = "https://github.com/dokuyucubatu-beep/doqsh-qsar-audit"
 
 [project.scripts]
 doqsh-gui = "doqsh.gui:main"
