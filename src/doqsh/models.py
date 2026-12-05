@@ -379,7 +379,7 @@ def _xgboost(est):
     objective = config["objective"]["name"]
     if objective != "reg:squarederror":
         _fail(f"XGBRegressor is supported only with objective='reg:squarederror' (found '{objective}').")
-    if config["gradient_booster"]["name"] != "gbtree":
+    if config["gradient_booster"]["name"] != "gbtree" or getattr(est, "booster", None) not in (None, "gbtree"):
         _fail("XGBRegressor is supported only with booster='gbtree' (gblinear and dart are not supported).")
     missing = est.missing
     if missing is not None and not (isinstance(missing, float) and math.isnan(missing)):
@@ -389,6 +389,11 @@ def _xgboost(est):
     if int(param.get("num_target", "1")) != 1 or int(param.get("num_class", "0")) != 0:
         _fail("Only single-output XGBRegressor models are supported.")
     gbtree = learner["gradient_booster"]["model"]
+    if "weight_drop" in gbtree:
+        # Newer xgboost releases run booster='dart' (and rate_drop/skip_drop/one_drop) inside
+        # gbtree and store per-tree dropout weights; the plain sum used here would ignore them.
+        _fail("XGBRegressor is supported only with booster='gbtree' without dropout "
+              "(dart, rate_drop, skip_drop and one_drop are not supported).")
     trees = gbtree["trees"]
     if any(int(g) != 0 for g in gbtree.get("tree_info", [])):
         _fail("Only single-output XGBRegressor models are supported.")

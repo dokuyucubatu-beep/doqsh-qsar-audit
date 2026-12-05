@@ -104,6 +104,26 @@ class XGBoostExportTests(unittest.TestCase):
                     doqsh.export_model(m, DESC, self.p / "rejected.json")
         self.assertFalse((self.p / "rejected.json").exists())
 
+    def test_dropout_is_never_exported_with_wrong_predictions(self):
+        # xgboost >= 3.3 trains dart (and rate_drop on gbtree) inside gbtree with per-tree
+        # weights. Whatever the installed version does, the export must either be refused
+        # or reproduce xgboost's own predictions; it must never write a silently wrong model.
+        from xgboost import XGBRegressor
+        X, _ = doqsh.featurize(test_models.SMILES, DESC)
+        for i, kwargs in enumerate([dict(booster="dart", rate_drop=0.5, skip_drop=0.0),
+                                    dict(rate_drop=0.5, skip_drop=0.0)]):
+            with self.subTest(kwargs=kwargs):
+                m = XGBRegressor(n_estimators=20, **kwargs).fit(X, self.y)
+                path = self.p / f"dropout{i}.json"
+                try:
+                    doqsh.export_model(m, DESC, path)
+                except ValueError as e:
+                    self.assertIn("booster='gbtree'", str(e))
+                    self.assertFalse(path.exists())
+                    continue
+                pred = Model(json.loads(path.read_text(encoding="utf-8"))).predict(X)
+                np.testing.assert_allclose(pred, m.predict(X), atol=1e-5)
+
     def test_cli_audit_of_package_example_without_xgboost(self):
         from xgboost import XGBRegressor
         with files("doqsh").joinpath("example/data.csv").open(encoding="utf-8") as f:
