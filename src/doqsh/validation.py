@@ -25,7 +25,7 @@ def roy(y,p,r2):
 def metrics(y,p,train=(),qloo=None):
     y,p,tr=(np.asarray(v,dtype=float) for v in (y,p,train))
     if y.ndim!=1 or p.shape!=y.shape or not np.isfinite(y).all() or not np.isfinite(p).all():
-        raise ValueError("Sonlu ve eşleşen gözlem/tahmin çiftleri gerekli.")
+        raise ValueError("Finite, matching observation/prediction pairs are required.")
     if not len(y):return dict(n=0,status="no_pairs")
     tr=tr[np.isfinite(tr)]
     n=len(y); d=p-y; sy=y-y.mean(); sp=p-p.mean()
@@ -67,23 +67,23 @@ def metrics(y,p,train=(),qloo=None):
 
 def loo(model,rows,recipe,incomplete,keys):
     skip=lambda reason:dict(status="skipped",reason=reason)
-    if recipe is None:return skip("Eğitim tarifi sunulmadı.")
+    if recipe is None:return skip("No training recipe was provided.")
     if incomplete or len(rows)<3 or any(r[1] is None for r in rows):
-        return skip("En az üç eksiksiz eğitim kaydı gerekli.")
+        return skip("At least three complete training records are required.")
     X=np.vstack([r[0] for r in rows]); y=np.array([r[1] for r in rows])
-    if np.ptp(y)==0:return skip("Sabit eğitim hedefinde Q² tanımsız.")
+    if np.ptp(y)==0:return skip("Q² is undefined for a constant training target.")
     try:
         est=build(recipe)
         if model is not None:
             ref=np.asarray(clone(est).fit(X,y).predict(X)).reshape(-1)
             if not np.allclose(ref,model.predict(X),rtol=0,atol=1e-6):
                 return dict(status="skipped", reason_code="refit_mismatch",
-                            reason="Tarif kayıtlı modelin eğitim tahminlerini üretmedi.")
+                            reason="The recipe did not reproduce the saved model's training predictions.")
         def evaluate(splits):
             oof=np.full(len(y),np.nan)
             for tr,te in splits:
                 oof[te]=np.asarray(clone(est).fit(X[tr],y[tr]).predict(X[te])).reshape(-1)
-            if not np.isfinite(oof).all():raise ValueError("Sonlu LOO tahmini üretilemedi.")
+            if not np.isfinite(oof).all():raise ValueError("Could not produce finite LOO predictions.")
             m=metrics(y,oof,y)
             return dict(q2=m["q2_f2"],press=m["sse"],rmsecv=m["rmsep"],mae=m["mae"],ccc=m["ccc"],
                         roy_raw=m["roy_raw"],roy_scaled=m["roy_scaled"],predictions=oof.tolist())
@@ -95,34 +95,38 @@ def loo(model,rows,recipe,incomplete,keys):
         return result
     except (ValueError,TypeError,ArithmeticError) as e:return skip(str(e))
 
+# Panel keys in audit.json keep their original names; these are the English display labels.
+PANEL_LABELS={"Bildirilen CSV":"Reported CSV","Referans kümelerde görülmeyen yapılar":"Structures not seen in reference sets"}
+
 def section(panels,l):
     def fmt(x):return "—" if x is None else f"{x:.5g}"
-    out=["<h2>Klasik QSAR validasyonu</h2>"]
+    out=["<h2>Classical QSAR validation</h2>"]
     if l.get("status")=="computed":
-        out.append(f"<p>LOO: {l['n']} ayrı eğitim. Q² = {fmt(l['q2'])}, PRESS = {fmt(l['press'])}, RMSECV = {fmt(l['rmsecv'])}. "
-                   f"Benzersiz molekül sayısı = {l['unique_molecules']}. Özellik seçimi ve ayarlar sabit.</p>")
+        out.append(f"<p>LOO: {l['n']} separate fits. Q² = {fmt(l['q2'])}, PRESS = {fmt(l['press'])}, RMSECV = {fmt(l['rmsecv'])}. "
+                   f"Unique molecules = {l['unique_molecules']}. Feature selection and settings are fixed.</p>")
         if "leave_one_molecule_out" in l:
-            out.append(f"<p>Aynı molekülün tüm tekrarları birlikte çıkarıldığında Q² = {fmt(l['leave_one_molecule_out']['q2'])}.</p>")
-        out.append(f"<p>LOO MAE = {fmt(l['mae'])}, CCC = {fmt(l['ccc'])}, ölçekli ortalama rₘ² = "
+            out.append(f"<p>Q² with all repeats of the same molecule left out together = {fmt(l['leave_one_molecule_out']['q2'])}.</p>")
+        out.append(f"<p>LOO MAE = {fmt(l['mae'])}, CCC = {fmt(l['ccc'])}, scaled mean rₘ² = "
                    f"{fmt(l['roy_scaled']['mean_rm2'])}, Δrₘ² = {fmt(l['roy_scaled']['delta_rm2'])}. "
-                   "<a href='loo_predictions.csv'>Kat dışı tahminleri indir</a></p>")
-    else:out.append("<p>LOO hesaplanmadı. "+escape(l["reason"])+"</p>")
+                   "<a href='loo_predictions.csv'>Download out-of-fold predictions</a></p>")
+    else:out.append("<p>LOO not computed. "+escape(l["reason"])+"</p>")
     for label,m in panels.items():
-        out.append("<h3>"+escape(label)+"</h3>")
+        split,_,name=label.partition(" · ")
+        out.append("<h3>"+escape(f"{split} · {PANEL_LABELS.get(name,name)}" if name else label)+"</h3>")
         if not m["n"]:
-            out.append("<p>Puanlanabilir çift yok.</p>");continue
-        out.append(f"<p>{m['n']} puanlanan çift. Golbraikh–Tropsha karar durumu: "
-                   +{"fail":"eşikler sağlanmadı","pass":"eşikler sağlandı","incomplete":"eksik kanıt"}[m["gt"]["status"]]+".</p>")
-        out.append("<table><tr><th>Ölçüt</th><th>Değer</th></tr>")
+            out.append("<p>No scorable pairs.</p>");continue
+        out.append(f"<p>{m['n']} scored pairs. Golbraikh–Tropsha decision: "
+                   +{"fail":"thresholds not met","pass":"thresholds met","incomplete":"incomplete evidence"}[m["gt"]["status"]]+".</p>")
+        out.append("<table><tr><th>Metric</th><th>Value</th></tr>")
         items=[(k,m[k]) for k in ("rmsep","mae","bias","ccc","pearson_r2","q2_f1","q2_f2","q2_f3","k","k_prime","r0_sq","r0_prime_sq","relative_gap","relative_gap_prime")]
         for scale in ("roy_raw","roy_scaled"):
             items.extend((scale+" · "+k,(m[scale] or {}).get(k)) for k in ("rm2","rm2_prime","mean_rm2","delta_rm2"))
         out.extend(f"<tr><td>{k}</td><td>{fmt(v)}</td></tr>" for k,v in items)
-        out.append("</table><p>GT · "+", ".join(k+" = "+{True:"evet",False:"hayır",None:"tanımsız"}[v] for k,v in m["gt"]["criteria"].items())+"</p>")
-        for key,label in (("roy_mae_all","tümü"),("roy_mae_trimmed","en büyük hataların %5’i çıkarılmış")):
+        out.append("</table><p>GT · "+", ".join(k+" = "+{True:"yes",False:"no",None:"undefined"}[v] for k,v in m["gt"]["criteria"].items())+"</p>")
+        for key,label in (("roy_mae_all","all"),("roy_mae_trimmed","largest 5% of errors removed")):
             g=m[key]
             if g:out.append(f"<p>Roy MAE ({label}, n={g['n']}): {g['grade']}, MAE + 3 SD = {fmt(g['mae_plus_3sd'])}.</p>")
-    out.append("<p>CCC, Lin uyum katsayısıdır. RMSEP, ilgili kümenin tahmin RMSE değeridir. r² Pearson korelasyonunun karesidir. "
-               "Q²F2 ise 1 − SSE/SST değeridir. Roy scaled için eğitim ölçümlerinin min–maks aralığı kullanılır. "
-               "Tire tanımsız veya eksik kanıttır. Eşikler OECD onayı değildir. LOO tahminleri audit.json içindedir.</p>")
+    out.append("<p>CCC is Lin's concordance correlation coefficient. RMSEP is the prediction RMSE of the given set. r² is the square of the Pearson correlation. "
+               "Q²F2 is 1 − SSE/SST. Roy scaled uses the min–max range of the training measurements. "
+               "A dash means undefined or missing evidence. The thresholds are not an OECD approval. LOO predictions are in audit.json.</p>")
     return "".join(out)

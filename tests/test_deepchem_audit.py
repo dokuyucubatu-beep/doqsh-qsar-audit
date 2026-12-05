@@ -24,7 +24,7 @@ class DeepChemAuditTests(unittest.TestCase):
         r = json.loads((self.out/"audit.json").read_text(encoding="utf-8"))
         self.assertEqual(r["classical"]["test"]["n"], 1)
         self.assertEqual(r["classical"]["test"]["rmsep"], 0)
-        self.assertTrue(any(f["status"]=="Risk tespit edildi" for f in r["findings"]))
+        self.assertTrue(any(f["status"]=="Risk detected" for f in r["findings"]))
         self.assertEqual(r["comparison"]["n"],0)
         self.assertEqual(r["adapter"]["mode"],"prediction_table")
         with self.assertRaises(FileExistsError):
@@ -86,9 +86,9 @@ class DeepChemAuditTests(unittest.TestCase):
     def test_classification_and_feature_transform_rejected(self):
         with patch.dict("sys.modules", deepchem=SimpleNamespace()):
             clf = SimpleNamespace(model=SimpleNamespace(_estimator_type="classifier"))
-            with self.assertRaisesRegex(ValueError, "regresyon"):
+            with self.assertRaisesRegex(ValueError, "regression"):
                 audit_deepchem(clf, None, self.data, output=self.out)
-            with self.assertRaisesRegex(ValueError, "dönüştürücü"):
+            with self.assertRaisesRegex(ValueError, "transformers"):
                 audit_deepchem(None, None, self.data, output=self.out,
                               transformers=[SimpleNamespace(transform_y=False,transform_X=True)])
 

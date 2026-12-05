@@ -68,19 +68,19 @@ def analyze(report, smiles, *, model=None, predictions=None, atol=1e-6):
         predicted_pairs=len(measured), equal_within_atol=sum(p["within_atol"] for p in measured), atol=atol)
     if not pairs:
         return
-    names = dict(tetrahedral="tek tetrahedral merkez", double_bond="tek çift bağ",
-                 multiple="birden fazla tanımlı öğe", incomplete="stereokimya eksik",
-                 unresolved="sınıflandırılamadı")
+    names = dict(tetrahedral="single tetrahedral centre", double_bond="single double bond",
+                 multiple="more than one defined element", incomplete="stereochemistry incomplete",
+                 unresolved="could not be classified")
     detail = ", ".join(f"{names[k]} ({n})" for k,n in classes.items()) + ". "
     if features:
-        detail += f"{len(features)} çiftin {sum(p['same_features'] for p in features)} tanesinde model girdileri aynı. "
+        detail += f"Model inputs are identical in {sum(p['same_features'] for p in features)} of {len(features)} pairs. "
     if measured:
-        detail += (f"{len(measured)} çiftin {sum(p['within_atol'] for p in measured)} tanesinde "
-                   f"yeniden hesaplanan tahmin farkı {atol:g} toleransı içinde. ")
+        detail += (f"In {sum(p['within_atol'] for p in measured)} of {len(measured)} pairs the recomputed "
+                   f"prediction difference is within the {atol:g} tolerance. ")
     else:
-        detail += "Modelin tahmin duyarlılığı ölçülmedi. "
-    report["findings"].append(dict(title="Eşleşen çiftlerde stereokimya ve model duyarlılığı",
-        status="Çiftler incelendi", detail=detail+"Eksik stereo etiketi belirli bir izomeri kanıtlamaz."))
+        detail += "The model's prediction sensitivity was not measured. "
+    report["findings"].append(dict(title="Stereochemistry and model sensitivity in matched pairs",
+        status="Pairs reviewed", detail=detail+"A missing stereo label does not prove a specific isomer."))
 
 
 def write_pairs(dest, report):

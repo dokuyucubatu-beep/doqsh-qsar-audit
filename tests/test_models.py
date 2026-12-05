@@ -87,9 +87,9 @@ class ExportReplayTests(unittest.TestCase):
 
     def test_export_guards(self):
         X, _ = doqsh.featurize(SMILES, DESC)
-        with self.assertRaisesRegex(ValueError, "Desteklenmeyen tahminci"):
+        with self.assertRaisesRegex(ValueError, "Unsupported estimator"):
             doqsh.export_model(KNeighborsRegressor(3).fit(X, self.y), DESC, self.p/"knn.json")
-        with self.assertRaisesRegex(ValueError, "özellik"):
+        with self.assertRaisesRegex(ValueError, "features"):
             doqsh.export_model(Ridge().fit(X, self.y), MORGAN, self.p/"wrong.json")
         doqsh.export_model(Ridge().fit(X, self.y), DESC, self.p/"once.json")
         with self.assertRaises(FileExistsError):

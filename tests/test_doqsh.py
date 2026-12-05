@@ -91,8 +91,8 @@ class ReplayTests(unittest.TestCase):
             report = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
             statuses[label] = (report["rdkit_check"]["status"], report["findings"][0]["status"])
             self.assertIn("RDKit", page.read_text(encoding="utf-8"))
-        self.assertEqual(statuses,{"missing":("missing","Sürüm kaydı yok"),"same":("same","Aynı sürüm"),
-                                   "different":("different","Sürüm farkı")})
+        self.assertEqual(statuses,{"missing":("missing","No version recorded"),"same":("same","Same version"),
+                                   "different":("different","Version mismatch")})
         self.model.write_text(json.dumps(dict(format=doqsh.FORMAT,features=doqsh.FEATURES,
                               coefficients=[0,0,0,0],intercept=2,rdkit_version=5)))
         with self.assertRaises(ValueError):

@@ -26,13 +26,13 @@ def _refit(report, data, estimator, permutations):
     y = np.array([float(r["y"]) for r in train])
     mols = [Chem.MolFromSmiles(s) for s in smiles]
     if not np.isfinite(y).all() or any(m is None or not m.GetNumAtoms() for m in mols):
-        raise ValueError("Yeniden eğitim için tüm eğitim yapıları ve hedefleri geçerli olmalı.")
+        raise ValueError("Refitting requires all training structures and targets to be valid.")
     groups = [MurckoScaffoldSmiles(mol=m) or "acyclic" for m in mols]
     k = min(5, len(set(groups)))
     result = report["findings"]
     if k < 2 or np.ptp(y) == 0:
-        result.append(dict(title="İskelet doğrulaması ve Y-randomization", status="Hesaplanamadı",
-                           detail="En az iki iskelet grubu ve değişken eğitim hedefi gerekli."))
+        result.append(dict(title="Scaffold validation and Y-randomization", status="Not computed",
+                           detail="At least two scaffold groups and a non-constant training target are required."))
         return
     folds = list(GroupKFold(k).split(smiles, y, groups))
     def score(target):
@@ -41,7 +41,7 @@ def _refit(report, data, estimator, permutations):
             pipe = clone(estimator).fit(smiles[tr], target[tr])
             vals = np.asarray(pipe.predict(smiles[te]), dtype=float)
             if vals.shape != (len(te),) or not np.isfinite(vals).all():
-                raise ValueError("Model her kayıt için bir sonlu tahmin üretmeli.")
+                raise ValueError("The model must return one finite prediction per record.")
             pred[te] = vals
         return float(np.sqrt(np.mean((target-pred)**2)))
     observed = score(y)
@@ -49,10 +49,10 @@ def _refit(report, data, estimator, permutations):
     null = [score(rng.permutation(y)) for _ in range(permutations)]
     p = (1 + sum(v <= observed for v in null))/(1 + permutations)
     report["refit"] = dict(folds=k, seed=42, rmse=observed, shuffled_rmse=null, permutation_p=p)
-    result.append(dict(title="Sağlanan eğitim hattıyla yeniden doğrulama", status="Hesaplandı",
-                       detail=f"{k} iskelet katı, eğitim verisinde kat dışı RMSE {observed:.4g}. "
-                       f"{permutations} hedef permütasyonu, tek yönlü ampirik p={p:.4g}. "
-                       "Satırların permütasyona uygunluğu ve eğitim hattının kayıtlı modelle eşleşmesi ayrıca incelenmeli."))
+    result.append(dict(title="Revalidation with the supplied training pipeline", status="Computed",
+                       detail=f"{k} scaffold folds, out-of-fold RMSE on training data {observed:.4g}. "
+                       f"{permutations} target permutations, one-sided empirical p={p:.4g}. "
+                       "Whether rows are exchangeable under permutation and whether the pipeline matches the saved model must be reviewed separately."))
 
 
 def inspect_model(data, model, *, metadata=None, output=None, estimator=None, permutations=19):
@@ -62,7 +62,7 @@ def inspect_model(data, model, *, metadata=None, output=None, estimator=None, pe
     Its preprocessing must be inside the pipeline. Seed stochastic estimators.
     """
     if estimator is not None and (not isinstance(permutations, int) or permutations < 1):
-        raise ValueError("permutations pozitif tam sayı olmalı.")
+        raise ValueError("permutations must be a positive integer.")
     report = audit(data, model, metadata)
     report["version"] = __version__
     if estimator is not None:

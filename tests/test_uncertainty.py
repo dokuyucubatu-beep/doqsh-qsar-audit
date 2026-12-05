@@ -82,7 +82,7 @@ class ConformalTests(unittest.TestCase):
 
     def test_invalid_structure_and_missing_calibration(self):
         self.rows[1][1]="bad!"
-        with self.assertRaisesRegex(ValueError,"yapı"): self.run_case("bad")
+        with self.assertRaisesRegex(ValueError,"structure"): self.run_case("bad")
         self.rows[1][1]="C"
         for row in self.rows:
             if row[2]=="calibration":row[3]=""

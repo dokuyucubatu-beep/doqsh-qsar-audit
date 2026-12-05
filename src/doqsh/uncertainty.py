@@ -19,7 +19,7 @@ def _number(s, row, name):
             return x
     except (ValueError, TypeError):
         pass
-    raise ValueError(f"Satır {row}: {name} sonlu bir sayı olmalı.")
+    raise ValueError(f"Row {row}: {name} must be a finite number.")
 
 
 def _radius(errors):
@@ -44,26 +44,26 @@ def _read(path):
         rd = csv.DictReader(f)
         fields = rd.fieldnames or []
         if len(set(fields)) != len(fields) or not {"smiles","split","y","y_pred"} <= set(fields):
-            raise ValueError("CSV için smiles, split, y, y_pred ve benzersiz başlıklar gerekli.")
+            raise ValueError("The CSV needs smiles, split, y, y_pred and unique headers.")
         raw = list(rd)
     seen = defaultdict(list)
     ids = set()
     records = []
     for i,r in enumerate(raw,2):
         if None in r or None in r.values():
-            raise ValueError(f"Satır {i}: alan sayısı geçersiz.")
+            raise ValueError(f"Row {i}: invalid number of fields.")
         if "record_id" in r:
             ident=r["record_id"].strip()
             if not ident or ident in ids:
-                raise ValueError(f"Satır {i}: record_id boş veya yinelenmiş.")
+                raise ValueError(f"Row {i}: record_id is empty or duplicated.")
             ids.add(ident)
         split = r["split"].strip().lower()
         if split not in ("train","calibration","test"):
-            raise ValueError(f"Satır {i}: split train, calibration veya test olmalı.")
+            raise ValueError(f"Row {i}: split must be train, calibration or test.")
         smi = r["smiles"].strip()
         mol = Chem.MolFromSmiles(smi) if smi else None
         if mol is None or mol.GetNumAtoms()==0:
-            raise ValueError(f"Satır {i}: okunamayan yapı ile bağımsızlık kontrol edilemez.")
+            raise ValueError(f"Row {i}: independence cannot be checked with an unreadable structure.")
         key = Chem.MolToSmiles(mol)
         seen[key].append((i,split))
         if split=="train":
@@ -71,12 +71,12 @@ def _read(path):
         pred = _number(r["y_pred"], i, "y_pred")
         w = _number(r.get("w","1"),i,"w")
         if w not in (0,1):
-            raise ValueError(f"Satır {i}: w yalnızca 0 veya 1 olabilir.")
+            raise ValueError(f"Row {i}: w can only be 0 or 1.")
         point = w==1 and (r.get("relation") or "=").strip()=="=" and r["y"].strip()
         y = _number(r["y"],i,"y") if point else None
         records.append(dict(row=i, key=key, split=split, y=y, prediction=pred))
     if {r["split"].strip().lower() for r in raw} != {"train","calibration","test"}:
-        raise ValueError("Ayrı train, calibration ve test kayıtları gerekli.")
+        raise ValueError("Separate train, calibration and test records are required.")
     # Repeated training records alone do not leak into calibration or evaluation.
     overlap = [dict(key=k, rows=[i for i,_ in entries], splits=[s for _,s in entries])
                for k,entries in seen.items() if len(entries)>1 and any(s!="train" for _,s in entries)]
@@ -86,7 +86,7 @@ def _read(path):
 def conformal_intervals(data, *, output, method="global", fit_manifest=None):
     """Calibrate a frozen regressor's predictions and audit coverage by train similarity."""
     if method not in ("global","similarity"):
-        raise ValueError("method global veya similarity olmalı.")
+        raise ValueError("method must be global or similarity.")
     dest = Path(output)
     if dest.exists():
         raise FileExistsError(dest)
@@ -94,13 +94,13 @@ def conformal_intervals(data, *, output, method="global", fit_manifest=None):
     trace = fit_trace(raw,fit_manifest)
     reasons = []
     if overlap:
-        reasons.append("Kalibrasyon veya test kümesini içeren yinelenen yapılar var.")
+        reasons.append("There are duplicated structures involving the calibration or test set.")
     if trace["status"]=="leakage":
-        reasons.append("Fit kaydında kalibrasyon veya test satırı var.")
+        reasons.append("The fit log contains calibration or test rows.")
     if fit_manifest is not None and any(e["unknown"] for e in trace["events"]):
-        reasons.append("Fit kaydındaki bazı kimlikler bu tabloda yok.")
-    warning = ("Fit kaydı sunulmadı. Ön işlemenin ve model seçiminin hangi satırları gördüğü doğrulanamadı."
-               if fit_manifest is None else "Fit kontrolü yalnızca bildirilen olayları kapsar.")
+        reasons.append("Some IDs in the fit log are not in this table.")
+    warning = ("No fit log was provided. Which rows preprocessing and model selection saw could not be verified."
+               if fit_manifest is None else "The fit check covers only the reported events.")
     report = dict(method=method, nominal=.9, similarity_threshold=.7, rdkit=rdBase.rdkitVersion,
                   data_sha256=digest(data), fit_trace=trace, overlaps=overlap, blocked_reasons=reasons,
                   provenance_warning=warning, calibration={}, groups={}, records=[],
@@ -148,33 +148,33 @@ def conformal_intervals(data, *, output, method="global", fit_manifest=None):
 
 
 def _html(r):
-    state={"blocked":"Aralık üretimi engellendi", "computed":"Aralıklar üretildi",
-           "partial":"Bazı gruplarda kalibrasyon yetersiz", "insufficient_calibration":"Kalibrasyon yetersiz"}
-    html = ["<!doctype html><html lang='tr'><meta charset='utf-8'><title>DoQSh · Tahmin aralıkları</title>",
-            "<h1>%90 tahmin aralıkları</h1>",f"<h2>{state[r['status']]}</h2>",
+    state={"blocked":"Interval generation blocked", "computed":"Intervals generated",
+           "partial":"Insufficient calibration in some groups", "insufficient_calibration":"Insufficient calibration"}
+    html = ["<!doctype html><html lang='en'><meta charset='utf-8'><title>DoQSh · Prediction intervals</title>",
+            "<h1>90% prediction intervals</h1>",f"<h2>{state[r['status']]}</h2>",
             f"<p>{escape(r['provenance_warning'])}</p>", *(f"<p>{escape(s)}</p>" for s in r["blocked_reasons"])]
     for e in r["fit_trace"].get("events",[]):
         if e["heldout"] or e["unknown"]:
-            html.append(f"<p>{escape(e['stage'])} · {len(e['heldout'])} ayrılmış kayıt, {len(e['unknown'])} bilinmeyen kimlik.</p>")
+            html.append(f"<p>{escape(e['stage'])} · {len(e['heldout'])} held-out records, {len(e['unknown'])} unknown IDs.</p>")
     if r["groups"]:
-        html.append("<p>Yöntem: "+("tek yarı genişlik" if r["method"]=="global" else "benzerlik grubuna göre yarı genişlik")+
-                    ". Yakın grup için eğitimdeki en yakın molekülle Tanimoto ≥ 0,70.</p>")
+        html.append("<p>Method: "+("single half-width" if r["method"]=="global" else "half-width per similarity group")+
+                    ". Near group: Tanimoto ≥ 0.70 to the nearest training molecule.</p>")
         for k in (("all",) if r["method"]=="global" else ("near","far")):
             c=r["calibration"][k]
-            radius="yetersiz" if c["radius"] is None else f"{c['radius']:.4g}"
-            label={"all":"Tümü","near":"Yakın","far":"Uzak"}[k]
-            html.append(f"<p>Kalibrasyon · {label} · {c['n']} kullanılabilir ölçüm · yarı genişlik {radius}.</p>")
-        html.append("<table><tr><th>Grup</th><th>Test kaydı</th><th>Aralık üretilen</th><th>Kapsanan / ölçülen</th>"
-                    "<th>Kapsama</th><th>Ortalama tam genişlik</th></tr>")
+            radius="insufficient" if c["radius"] is None else f"{c['radius']:.4g}"
+            label={"all":"All","near":"Near","far":"Far"}[k]
+            html.append(f"<p>Calibration · {label} · {c['n']} usable measurements · half-width {radius}.</p>")
+        html.append("<table><tr><th>Group</th><th>Test records</th><th>Intervals issued</th><th>Covered / measured</th>"
+                    "<th>Coverage</th><th>Mean full width</th></tr>")
         for k,g in r["groups"].items():
-            label={"all":"Tümü","near":"Yakın","far":"Uzak"}[k]
+            label={"all":"All","near":"Near","far":"Far"}[k]
             cov="—" if g["coverage"] is None else f"{g['coverage']:.1%}"
             width="—" if g["mean_width"] is None else f"{g['mean_width']:.4g}"
             html.append(f"<tr><td>{label}</td><td>{g['n']}</td><td>{g['issued']}</td><td>{g['covered']} / {g['scored']}</td><td>{cov}</td><td>{width}</td></tr>")
-        html.append("</table><p>Kalibrasyonda en az 9 kullanılabilir ölçüm gerekir. Ölçümsüz test satırı kapsama paydasına girmez.</p>")
-        for k,label in (("near","Yakın"),("far","Uzak")):
+        html.append("</table><p>Calibration needs at least 9 usable measurements. Test rows without a measurement are not in the coverage denominator.</p>")
+        for k,label in (("near","Near"),("far","Far")):
             g=r["groups"][k]
             if g["coverage"] is not None and g["coverage"] < .9:
-                html.append(f"<p>{label} grupta gözlenen kapsama hedefin altında ({g['covered']}/{g['scored']}). "
-                            "Bu sonuç bu test örneklemini betimler.</p>")
-    return "".join(html)+"<p>%90 hedefi, kalibrasyon ve sonraki örneklerin değiştirilebilir olduğu varsayımına dayanır. Tek molekül veya yeni bir kimyasal seri için güvence vermez.</p></html>"
+                html.append(f"<p>Observed coverage in the {label.lower()} group is below target ({g['covered']}/{g['scored']}). "
+                            "This result describes this test sample.</p>")
+    return "".join(html)+"<p>The 90% target assumes that calibration and future samples are exchangeable. It gives no guarantee for a single molecule or a new chemical series.</p></html>"
