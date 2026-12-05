@@ -1,6 +1,6 @@
 # DoQSh — QSAR modellerinin bilimsel denetimi
 
-![DoQSh iş akışı. CSV'deki yapılar ve tahminler denetlenir, sonuçlar HTML, JSON ve CSV olarak raporlanır. LOO ve Y-karıştırma için eğitim tarifi, tahmin aralıkları için ayrı kalibrasyon verisi gerekir.](docs/figures/doqsh-workflow.png)
+![How a QSAR model audit works. DoQSh checks structures across data splits, compares predictions with measurements, and exports findings in HTML, JSON and CSV.](docs/figures/workflow-en.png)
 
 DoQSh, araştırmacının verdiği molekül, ölçüm ve tahmin kayıtlarından yerel bir denetim raporu üretir. Desteklenen model dosyalarında tahminleri yeniden hesaplar, eğitim ve değerlendirme kümeleri arasındaki yapı tekrarlarını gösterir ve yeniden hesaplanan performansı kayıt düzeyinde incelemeye açar.
 
@@ -27,28 +27,11 @@ doqsh audit doqsh/example/data.csv --model doqsh/example/model.json --metadata d
 
 Grafik arayüzü için `doqsh-gui` komutunu çalıştırın. CSV'de asgari alanlar `smiles`, `split`, `y` ve `y_pred`. Girdi türleri ve isteğe bağlı alanlar [bilimsel kılavuzda](docs/BILIMSEL-KILAVUZ.md) açıklanır.
 
-## Bir denetim neyi ortaya çıkarır?
-
-![A vakasında eğitim ve test arasında ortak iskelet yoktu, test R² değeri −0,127 oldu. B'de stereokimya kaldırılınca 28 test kaydı eğitimle eşleşti. C'de eğitim kümesine bilerek kopyalanan 25 test molekülü bulundu.](docs/figures/cdk2-three-cases.png)
-
-[Üç vakanın veri düzeni, bağımsız doğrulaması ve sonuç tablosu](tests/cdk2_validation/README.md)
-
-<details>
-<summary>Sızıntı ve tahmin aralıklarını grafiklerde incele</summary>
-
-**Model test moleküllerini daha önce gördü mü?** C vakasında 403 test molekülünün 25'i bilerek eğitim kümesine de kondu. Grafikte bu moleküller baklava işaretiyle gösteriliyor. Ayrı bir sorun da ölçekleyicinin eğitim kaydında görülüyor. Ölçekleyici 403 test satırının tamamını kullandı.
-
-![C vakasında ölçülen ve tahmin edilen pIC50 değerleri. Eğitimde de bulunan 25 test molekülü baklava işaretiyle gösteriliyor.](docs/figures/cdk2-leakage.png)
-
-**Tahmin aralığı gerçek ölçümü kapsıyor mu?** B vakasında eğitim moleküllerine az benzeyen 55 test molekülüne bakıldı. Tek bir ortak aralık 47 ölçümü kapsadı. Benzerlik grubuna göre kalibrasyonla bu sayı 50'ye çıktı. Bunun karşılığında ortalama aralık genişliği 3,45'ten 4,16 pIC50 birimine yükseldi.
-
-![B vakasının uzak grubunda ortak aralık 55 ölçümün 47'sini, gruba özgü aralık 50'sini kapsadı.](docs/figures/cdk2-coverage.png)
-
-[Şekillerin verileri, vektörel dosyalar ve yeniden üretim adımları](docs/figures/README.md)
-
-</details>
-
 ## Neler denetlenebilir?
+
+![Which checks can I run? Measured and predicted values support error and agreement metrics. A supported training recipe enables leave-one-out validation and Y-scrambling. Separate calibration and test data allow interval coverage to be assessed.](docs/figures/audit-checks-en.png)
+
+[CDK2 ile uygulama örneği](tests/cdk2_validation/README.md) · [Görsel arşivi](docs/figures/README.md)
 
 **Eğitim tarifi kayıtlı tahminleri yeniden üretmezse** DoQSh, desteklenen JSON regresyon modellerinde tarifi ayrıca sınar. Eğitimden test ve dış kümedeki yapılara birebir eşleşen satırlar çıkarılır. Kalan eğitim kayıtlarıyla LOO, iskelet çapraz doğrulaması ve Y-karıştırma hesaplanır. Tarif veya gerekli veriler yoksa sebep raporda yer alır. Sonuçlar `audit.json` içinde `recipe_refit`, HTML'de “Eğitim tarifinin ayrı doğrulaması” altında gösterilir. Tarifin Q²LOO değeri kayıtlı modelin Golbraikh–Tropsha kararına aktarılmaz. Tarifteki ön işleme her eğitim katında yeniden öğrenilir. Önceki model seçiminin veya tüm veri kökeninin bağımsız olduğu bu yolla doğrulanamaz.
 
