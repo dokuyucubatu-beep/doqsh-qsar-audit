@@ -1,0 +1,5 @@
+{
+  "leakage": false,
+  "planted": [],
+  "note": "Ölçekleyici ve model yalnız eğitim kayıtlarında fit edildi; eğitim/test iskelet kümeleri ayrık."
+}

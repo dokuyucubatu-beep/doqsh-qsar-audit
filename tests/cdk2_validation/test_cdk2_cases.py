@@ -1,0 +1,49 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from doqsh import audit
+
+
+ROOT = Path(__file__).resolve().parent
+CASES = ROOT / "cases"
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+class CDK2Validation(unittest.TestCase):
+    def test_archived_report_inputs(self):
+        source = ROOT / "source" / "cdk2_ic50.csv"
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),
+                         "1c3ed81e93bda325eab7a2e1ba94985eed09267298234f205ebec3c9744d0b62")
+        for case in sorted(CASES.glob("[ABC]_*")):
+            with self.subTest(case=case.name):
+                report = read(case / "rapor/audit.json")
+                for f in report["inputs"].values():
+                    self.assertEqual(hashlib.sha256((case / f["name"]).read_bytes()).hexdigest(), f["sha256"])
+                self.assertEqual(hashlib.sha256((case / "fit_manifest.json").read_bytes()).hexdigest(),
+                                 report["fit_trace"]["sha256"])
+
+    def test_current_audit_matches_independent_leakage_records(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for case, count in [("A_temiz_iskelet_ridge", 0), ("B_temiz_rastgele_svr", 0), ("C_sizinti_svr", 25)]:
+                with self.subTest(case=case):
+                    d = CASES / case
+                    page = audit(d/"data.csv", d/"model.json", metadata=d/"card.json",
+                                 fit_manifest=d/"fit_manifest.json", scientific=False, output=Path(tmp)/case)
+                    result = read(page.with_name("audit.json"))
+                    independent = read(d/"bagimsiz_dogrulama.json")
+                    # The independent script uses zero-based data indices. CSV header is row 1.
+                    rows = sorted(r["row"]-2 for r in result["records"]
+                                  if r["split"] == "test" and r["matching_train_rows"])
+                    self.assertEqual(rows, independent["overlap_inchikey"])
+                    self.assertEqual(len(rows), count)
+                    self.assertEqual(result["mismatched_rows"], [])
+                    trace = result["fit_trace"]
+                    self.assertEqual(trace["status"], "leakage" if count else "no_overlap_in_log")
+                    scaler = next(e for e in trace["events"] if e["stage"] == "StandardScaler")
+                    self.assertEqual(len(scaler["heldout"]), 403 if count else 0)

@@ -1,0 +1,63 @@
+{
+  "case": "A_temiz_iskelet_ridge",
+  "n_train": 1608,
+  "n_test": 404,
+  "overlap_inchikey": [],
+  "overlap_connectivity": [],
+  "overlap_n": 0,
+  "overlap_n_connectivity": 0,
+  "scaffold_overlap_test_records": 0,
+  "submitted_all": {
+    "n": 404,
+    "rmse": 1.1927211564558031,
+    "mae": 0.9973064605954146,
+    "pearson_r2": 0.0016091862063073396,
+    "r2_testmean": -0.12661818377057665,
+    "q2_f1": -0.08718635713512923,
+    "q2_f3": -0.0421388064350654,
+    "ccc": -0.019021475803668395
+  },
+  "submitted_no_overlap": {
+    "n": 404,
+    "rmse": 1.1927211564558031,
+    "mae": 0.9973064605954146,
+    "pearson_r2": 0.0016091862063073396,
+    "r2_testmean": -0.12661818377057665,
+    "q2_f1": -0.08718635713512923,
+    "q2_f3": -0.0421388064350654,
+    "ccc": -0.019021475803668395
+  },
+  "replay_max_abs_diff": 0.0,
+  "scaler_dev_train_only": 0.0,
+  "scaler_dev_train_plus_test": 1.758226984895785,
+  "scaler_dev_unique_all_rows": 1.758226984895785,
+  "manifest": [
+    {
+      "stage": "StandardScaler",
+      "n": 1608,
+      "test_ids_in_fit": 0
+    },
+    {
+      "stage": "Ridge",
+      "n": 1608,
+      "test_ids_in_fit": 0
+    }
+  ],
+  "honest_refit_no_overlap": {
+    "n": 404,
+    "rmse": 1.1927211564558031,
+    "mae": 0.9973064605954146,
+    "pearson_r2": 0.0016091862063073396,
+    "r2_testmean": -0.12661818377057665,
+    "q2_f1": -0.08718635713512923,
+    "q2_f3": -0.0421388064350654,
+    "ccc": -0.019021475803668395
+  },
+  "honest_refit_n_train": 1608,
+  "scaffold_cv_rmse": 1.163746882525442,
+  "scramble_median_rmse": 1.1720073758994476,
+  "scramble_p": 0.05,
+  "median_nn_tanimoto": 0.6346153846153846,
+  "share_nn_ge_0.99": 0.0024752475247524753,
+  "outside_train_range": 3
+}
