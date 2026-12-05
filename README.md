@@ -51,3 +51,7 @@ python -m unittest discover -s pilot -p "test_*.py" -v
 ```
 
 Pilot testleri için ayrıca `pandas` ve `scipy` gerekir. Rakip karşılaştırmasının sabitlenmiş bağımlılıklarını ayrı bir Python 3.11 ortamına kurun.
+
+## Lisans
+
+DoQSh kaynak kodu [MIT lisansı](LICENSE) altındadır. Veri setleri, yayınlardan türetilen tablolar ve üçüncü taraf yazılımlar kendi koşullarında kalır; ayrıntılar [Üçüncü taraf bildirimlerinde](docs/KAYNAKLAR.md).
