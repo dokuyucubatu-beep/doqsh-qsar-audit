@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use DoQSh in your work, please cite it using the metadata below."
+title: "DoQSh: local evidence-based audit of QSAR regression predictions"
+type: software
+authors:
+  - family-names: Dokuyucu
+    given-names: Batu
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+  - family-names: Şahin
+    given-names: Galip Koray
+  - name: "DoQSh contributors"
+repository-code: "https://github.com/dokuyucubatu-beep/doqsh-qsar-audit"
+license: MIT
+abstract: >-
+  DoQSh produces a local audit report for QSAR regression models from the
+  molecules, measurements and predictions a researcher provides. It
+  recomputes predictions for supported model files, shows structural
+  overlaps between training and evaluation sets, and exposes record-level
+  evidence behind the reported performance.
+keywords:
+  - QSAR
+  - cheminformatics
+  - model validation
+  - reproducibility
+  - applicability domain
