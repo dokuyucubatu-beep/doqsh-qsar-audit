@@ -12,6 +12,7 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks
+from .deepchem_audit import audit_predictions, audit_deepchem
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
 
@@ -325,6 +326,9 @@ def cli():
     parser=argparse.ArgumentParser(prog="doqsh")
     sub=parser.add_subparsers(dest="command",required=True)
     d=sub.add_parser("demo")
+    table=sub.add_parser("predictions",help="Denetimi dışarıdan gelen regresyon tahminleriyle çalıştır")
+    table.add_argument("data")
+    table.add_argument("--output",required=True)
     a=sub.add_parser("audit")
     a.add_argument("data")
     a.add_argument("--model",required=True)
@@ -340,6 +344,9 @@ def cli():
     for p in (d,a):
         p.add_argument("--output")
     args=parser.parse_args()
+    if args.command=="predictions":
+        print(audit_predictions(args.data, output=args.output).resolve())
+        return
     print((demo(args.output) if args.command=="demo" else audit(args.data,args.model,metadata=args.metadata,
           atol=args.atol,output=args.output,reference=args.reference,target_unit=args.target_unit,target_atol=args.target_atol,
           training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest)).resolve())

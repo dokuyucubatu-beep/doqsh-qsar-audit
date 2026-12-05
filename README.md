@@ -2,6 +2,8 @@
 
 DoQSh, araştırmacının verdiği molekül, ölçüm ve tahmin kayıtlarından yerel bir denetim raporu üretir. Desteklenen model dosyalarında tahminleri yeniden hesaplar, eğitim ve değerlendirme kümeleri arasındaki yapı tekrarlarını gösterir ve yeniden hesaplanan performansı kayıt düzeyinde incelemeye açar.
 
+**DeepChem ve diğer regresyon modelleri.** Dışarıdan gelen bir CSV için `doqsh predictions tahminler.csv --output rapor` yeterlidir. Eğitilmiş bir DeepChem modelini yeniden çalıştırmak için [DeepChem kılavuzundaki](docs/DEEPCHEM.md) Python çağrısını kullanın.
+
 **Mevcut sürüm 0.3.0a9, alfa.** Geliştirmeyi devralıyorsanız önce [devir notunu](docs/DEVIR.md), ardından [üç model karşılaştırmasını](outputs/DoQSh-cok-modelli/rapor.md) okuyun. Otomatik rapor OECD sertifikası vermez.
 
 ## İlk raporu üretme

@@ -32,7 +32,7 @@ def audit(data, model, metadata=None):
     meta = json.loads(Path(metadata).read_text(encoding="utf-8-sig")) if metadata else {}
     if not isinstance(meta, dict) or any(not isinstance(v, str) for v in meta.values()):
         raise ValueError("Model kartı metin alanlarından oluşan bir JSON nesnesi olmalı.")
-    if not Path(model).stat().st_size:
+    if model is not None and not Path(model).stat().st_size:
         raise ValueError("Model dosyası boş.")
     findings = []
     def add(title, status, detail):
