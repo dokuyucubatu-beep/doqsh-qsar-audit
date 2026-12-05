@@ -1,0 +1,15 @@
+record_id,smiles,split,y,y_pred
+t1,CO,train,,
+t2,CN,train,,
+c1,C,calibration,1.1,1.0
+c2,CC,calibration,1.5,1.2
+c3,CCC,calibration,1.3,1.5
+c4,CCCC,calibration,1.8,1.7
+c5,CCO,calibration,1.1,1.5
+c6,CCN,calibration,1.4,1.6
+c7,CCCO,calibration,1.7,1.6
+c8,CCCN,calibration,1.9,2.3
+c9,CCCl,calibration,1.2,1.6
+c10,CCBr,calibration,1.8,1.4
+e1,CCF,test,1.4,1.6
+e2,COC,test,,1.3

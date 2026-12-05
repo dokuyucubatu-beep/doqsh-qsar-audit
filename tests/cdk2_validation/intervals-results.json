@@ -1,0 +1,244 @@
+{
+  "A": {
+    "global": {
+      "status": "computed",
+      "groups": {
+        "all": {
+          "n": 202,
+          "issued": 202,
+          "scored": 202,
+          "covered": 191,
+          "coverage": 0.9455445544554455,
+          "mean_width": 3.9262445763475373
+        },
+        "near": {
+          "n": 71,
+          "issued": 71,
+          "scored": 71,
+          "covered": 68,
+          "coverage": 0.9577464788732394,
+          "mean_width": 3.9262445763475373
+        },
+        "far": {
+          "n": 131,
+          "issued": 131,
+          "scored": 131,
+          "covered": 123,
+          "coverage": 0.9389312977099237,
+          "mean_width": 3.9262445763475378
+        }
+      },
+      "calibration": {
+        "all": {
+          "n": 202,
+          "rank": 183,
+          "radius": 1.9631222881737687
+        },
+        "near": {
+          "n": 76,
+          "rank": 70,
+          "radius": 1.5468954317590295
+        },
+        "far": {
+          "n": 126,
+          "rank": 115,
+          "radius": 2.1054075643863586
+        }
+      },
+      "overlapping_structures": 0,
+      "fit_stage_counts": {
+        "StandardScaler": 0,
+        "Ridge": 0
+      },
+      "data_sha256": "e78d4358e500765f2af460ad20f09ac9644b478ece73e0c1f7942d20c18ab7a1",
+      "rdkit": "2025.09.6"
+    },
+    "similarity": {
+      "status": "computed",
+      "groups": {
+        "all": {
+          "n": 202,
+          "issued": 202,
+          "scored": 202,
+          "covered": 188,
+          "coverage": 0.9306930693069307,
+          "mean_width": 3.818197689004991
+        },
+        "near": {
+          "n": 71,
+          "issued": 71,
+          "scored": 71,
+          "covered": 63,
+          "coverage": 0.8873239436619719,
+          "mean_width": 3.093790863518059
+        },
+        "far": {
+          "n": 131,
+          "issued": 131,
+          "scored": 131,
+          "covered": 125,
+          "coverage": 0.9541984732824428,
+          "mean_width": 4.210815128772717
+        }
+      },
+      "calibration": {
+        "all": {
+          "n": 202,
+          "rank": 183,
+          "radius": 1.9631222881737687
+        },
+        "near": {
+          "n": 76,
+          "rank": 70,
+          "radius": 1.5468954317590295
+        },
+        "far": {
+          "n": 126,
+          "rank": 115,
+          "radius": 2.1054075643863586
+        }
+      },
+      "overlapping_structures": 0,
+      "fit_stage_counts": {
+        "StandardScaler": 0,
+        "Ridge": 0
+      },
+      "data_sha256": "e78d4358e500765f2af460ad20f09ac9644b478ece73e0c1f7942d20c18ab7a1",
+      "rdkit": "2025.09.6"
+    }
+  },
+  "B": {
+    "global": {
+      "status": "computed",
+      "groups": {
+        "all": {
+          "n": 189,
+          "issued": 189,
+          "scored": 189,
+          "covered": 169,
+          "coverage": 0.8941798941798942,
+          "mean_width": 3.4535468952185138
+        },
+        "near": {
+          "n": 134,
+          "issued": 134,
+          "scored": 134,
+          "covered": 122,
+          "coverage": 0.9104477611940298,
+          "mean_width": 3.4535468952185138
+        },
+        "far": {
+          "n": 55,
+          "issued": 55,
+          "scored": 55,
+          "covered": 47,
+          "coverage": 0.8545454545454545,
+          "mean_width": 3.4535468952185138
+        }
+      },
+      "calibration": {
+        "all": {
+          "n": 189,
+          "rank": 171,
+          "radius": 1.7267734476092569
+        },
+        "near": {
+          "n": 141,
+          "rank": 128,
+          "radius": 1.7267734476092569
+        },
+        "far": {
+          "n": 48,
+          "rank": 45,
+          "radius": 2.079529227657882
+        }
+      },
+      "overlapping_structures": 0,
+      "fit_stage_counts": {
+        "StandardScaler": 0,
+        "SVR": 0
+      },
+      "data_sha256": "3c8ec5f74f2dd6aaffc9250159c86883140b59fcb43aa53436e4e218c0239931",
+      "rdkit": "2025.09.6"
+    },
+    "similarity": {
+      "status": "computed",
+      "groups": {
+        "all": {
+          "n": 189,
+          "issued": 189,
+          "scored": 189,
+          "covered": 172,
+          "coverage": 0.91005291005291,
+          "mean_width": 3.6588544920722113
+        },
+        "near": {
+          "n": 134,
+          "issued": 134,
+          "scored": 134,
+          "covered": 122,
+          "coverage": 0.9104477611940298,
+          "mean_width": 3.4535468952185138
+        },
+        "far": {
+          "n": 55,
+          "issued": 55,
+          "scored": 55,
+          "covered": 50,
+          "coverage": 0.9090909090909091,
+          "mean_width": 4.159058455315764
+        }
+      },
+      "calibration": {
+        "all": {
+          "n": 189,
+          "rank": 171,
+          "radius": 1.7267734476092569
+        },
+        "near": {
+          "n": 141,
+          "rank": 128,
+          "radius": 1.7267734476092569
+        },
+        "far": {
+          "n": 48,
+          "rank": 45,
+          "radius": 2.079529227657882
+        }
+      },
+      "overlapping_structures": 0,
+      "fit_stage_counts": {
+        "StandardScaler": 0,
+        "SVR": 0
+      },
+      "data_sha256": "3c8ec5f74f2dd6aaffc9250159c86883140b59fcb43aa53436e4e218c0239931",
+      "rdkit": "2025.09.6"
+    }
+  },
+  "C": {
+    "global": {
+      "status": "blocked",
+      "groups": {},
+      "calibration": {},
+      "overlapping_structures": 25,
+      "fit_stage_counts": {
+        "StandardScaler": 403,
+        "SVR": 0
+      },
+      "data_sha256": "2b18c49cf487f16a62a3df0ba0d3095bb6dde558b2764461c7063766f28ffaf7",
+      "rdkit": "2025.09.6"
+    },
+    "similarity": {
+      "status": "blocked",
+      "groups": {},
+      "calibration": {},
+      "overlapping_structures": 25,
+      "fit_stage_counts": {
+        "StandardScaler": 403,
+        "SVR": 0
+      },
+      "data_sha256": "2b18c49cf487f16a62a3df0ba0d3095bb6dde558b2764461c7063766f28ffaf7",
+      "rdkit": "2025.09.6"
+    }
+  }
+}
