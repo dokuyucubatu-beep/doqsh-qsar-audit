@@ -1,0 +1,792 @@
+{
+  "version": "0.3.0a2",
+  "rdkit": "2025.09.6",
+  "counts": {
+    "train": 140,
+    "test": 45,
+    "external": 0
+  },
+  "inputs": {
+    "data": {
+      "name": "data.csv",
+      "sha256": "5b39e89e84477c9cb20a3b4dbccebbddd2c236a5741d79be01aef0eff0a724ff"
+    },
+    "model": {
+      "name": "model.json",
+      "sha256": "b085a72ff6a7608afbb4ace6c31fda25fa22a9f6c84d697d8aa09f698d1341d8"
+    },
+    "metadata": {
+      "name": "card.json",
+      "sha256": "a185618117b16e9f22f93b454c3821e3cc6f07625e95d1141814726eee2dee94"
+    }
+  },
+  "findings": [
+    {
+      "title": "Ölçülen özellik ve birim (endpoint)",
+      "status": "Araştırmacı beyanı",
+      "detail": "ESOL · deneysel suda çözünürlük, log10(mol/L)."
+    },
+    {
+      "title": "Algoritma ve ön işleme",
+      "status": "Araştırmacı beyanı",
+      "detail": "140 benzersiz yapı üzerinde en küçük kareler regresyonu. Teste 5 eğitim kaydı bilerek eklendi."
+    },
+    {
+      "title": "Moleküler standardizasyon protokolü",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Yapıların okunabilirliği",
+      "status": "Hesaplandı",
+      "detail": "0 satırda yapı okunamadı. Kanonik izomerik SMILES karşılaştırıldı. Tuz ve tautomer eşdeğerliği incelenmedi."
+    },
+    {
+      "title": "Molekül örtüşmesi (train / test)",
+      "status": "Risk tespit edildi",
+      "detail": "5/45 değerlendirme satırı referans kümesinde de var. İlk kayıt numaraları (başlık 1): 182, 183, 184, 185, 186"
+    },
+    {
+      "title": "İskelet ayrımı (train / test)",
+      "status": "Örtüşme gözlendi",
+      "detail": "22/37 halkalı değerlendirme kaydı ortak Bemis–Murcko iskeleti taşıyor. Halkasız yapılar karşılaştırma dışında. Bu kontrol çapraz doğrulama yapıldığını göstermez."
+    },
+    {
+      "title": "Y-randomization",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Uygulanabilirlik alanı",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "SHAP analizi",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Mekanistik yorum",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Tahmin belirsizliği ve kalibrasyon",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Bağımsız dış validasyon",
+      "status": "Dış küme sunulmadı",
+      "detail": "0 external kaydı. Bağımsız köken doğrulanmadı."
+    }
+  ],
+  "metrics": {
+    "test": {
+      "n_total": 45,
+      "n_scored": 45,
+      "rmse": 0.9698640522329782,
+      "mae": 0.7486537161656138,
+      "r2": 0.7111223701204362
+    }
+  },
+  "scope": "Kayıtlı doğrusal modelin tahminleri RDKit özellikleriyle yeniden hesaplandı. Eğitim geçmişi doğrulanmadı. OECD uygunluk onayı değildir.",
+  "scores": {
+    "test": {
+      "submitted": {
+        "n": 45,
+        "molecules": 45,
+        "r2": 0.7111223701204362,
+        "rmse": 0.9698640522329782,
+        "rmse_ci95": [
+          0.7585951945499586,
+          1.1705660498717896
+        ]
+      },
+      "replayed": {
+        "n": 45,
+        "molecules": 45,
+        "r2": 0.7111223701204362,
+        "rmse": 0.9698640522329782,
+        "rmse_ci95": [
+          0.7585951945499585,
+          1.1705660498717894
+        ]
+      },
+      "paired_replayed": {
+        "n": 45,
+        "molecules": 45,
+        "r2": 0.7111223701204362,
+        "rmse": 0.9698640522329782,
+        "rmse_ci95": [
+          0.7585951945499585,
+          1.1705660498717894
+        ]
+      },
+      "unseen": {
+        "n": 40,
+        "molecules": 40,
+        "r2": 0.7308824452333544,
+        "rmse": 0.9524284179066305,
+        "rmse_ci95": [
+          0.7275303928023217,
+          1.1660281844110993
+        ]
+      }
+    }
+  },
+  "records": [
+    {
+      "row": 142,
+      "split": "test",
+      "key": "Cc1cccc(C)n1",
+      "source_id": "",
+      "observed": 0.45,
+      "submitted": -1.8929763253754834,
+      "replayed": -1.8929763253754834,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 143,
+      "split": "test",
+      "key": "O=c1[nH]c2c(c(=O)n1C1CCCCC1)CCC2",
+      "source_id": "",
+      "observed": -4.593999999999999,
+      "submitted": -2.2304836082729236,
+      "replayed": -2.2304836082729236,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 144,
+      "split": "test",
+      "key": "CCCCCCC",
+      "source_id": "",
+      "observed": -4.53,
+      "submitted": -3.105037066464308,
+      "replayed": -3.105037066464308,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 145,
+      "split": "test",
+      "key": "C=CC(C)C",
+      "source_id": "",
+      "observed": -2.73,
+      "submitted": -1.8789368150624457,
+      "replayed": -1.8789368150624457,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 146,
+      "split": "test",
+      "key": "C/C=C/C=O",
+      "source_id": "",
+      "observed": 0.32,
+      "submitted": -0.9365905485656878,
+      "replayed": -0.9365905485656878,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 147,
+      "split": "test",
+      "key": "CC=Cc1ccc(OC)cc1",
+      "source_id": "",
+      "observed": -3.13,
+      "submitted": -2.9695853662823914,
+      "replayed": -2.9695853662823914,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 148,
+      "split": "test",
+      "key": "CCc1ccc2ccccc2c1",
+      "source_id": "",
+      "observed": -4.29,
+      "submitted": -3.5812504946817403,
+      "replayed": -3.5812504946817403,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 149,
+      "split": "test",
+      "key": "ClC(Br)Br",
+      "source_id": "",
+      "observed": -1.9,
+      "submitted": -2.492541657042095,
+      "replayed": -2.492541657042095,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 150,
+      "split": "test",
+      "key": "Clc1ccccc1-c1ccccc1Cl",
+      "source_id": "",
+      "observed": -5.27,
+      "submitted": -4.940273462389427,
+      "replayed": -4.940273462389427,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 151,
+      "split": "test",
+      "key": "CCNc1nc(NC(C)C)nc(OC)n1",
+      "source_id": "",
+      "observed": -2.084,
+      "submitted": -1.9749068660697904,
+      "replayed": -1.9749068660697904,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 152,
+      "split": "test",
+      "key": "O=C1c2ccccc2Cc2ccccc2N1CCF",
+      "source_id": "",
+      "observed": -4.7989999999999995,
+      "submitted": -3.667214288806127,
+      "replayed": -3.667214288806126,
+      "absolute_error": 8.881784197001252e-16,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 153,
+      "split": "test",
+      "key": "c1ccc2c(c1)cnc1ccccc12",
+      "source_id": "",
+      "observed": -2.78,
+      "submitted": -3.7005085141120984,
+      "replayed": -3.7005085141120984,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 154,
+      "split": "test",
+      "key": "CCN1c2ncccc2C(=O)Nc2c(C(F)(F)F)cc(C)nc21",
+      "source_id": "",
+      "observed": -4.207,
+      "submitted": -4.399211203998722,
+      "replayed": -4.399211203998722,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 155,
+      "split": "test",
+      "key": "CN(C)C(=O)Nc1ccc(Oc2ccc(Cl)cc2)cc1",
+      "source_id": "",
+      "observed": -4.89,
+      "submitted": -4.947020365325518,
+      "replayed": -4.947020365325518,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 156,
+      "split": "test",
+      "key": "C=C",
+      "source_id": "",
+      "observed": -0.4,
+      "submitted": -0.7773460875029502,
+      "replayed": -0.7773460875029502,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 157,
+      "split": "test",
+      "key": "CC(=O)OC1CCC2C3CCC4=CC(=O)CCC4(C)C3CCC12C",
+      "source_id": "",
+      "observed": -5.184,
+      "submitted": -5.221987099326306,
+      "replayed": -5.221987099326306,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 158,
+      "split": "test",
+      "key": "NC(=S)Nc1ccccc1",
+      "source_id": "",
+      "observed": -1.77,
+      "submitted": -1.8040649988265134,
+      "replayed": -1.8040649988265134,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 159,
+      "split": "test",
+      "key": "O=CNC(N1C=CN(C(NC=O)C(Cl)(Cl)Cl)C=C1)C(Cl)(Cl)Cl",
+      "source_id": "",
+      "observed": -4.19,
+      "submitted": -3.4651150605404104,
+      "replayed": -3.4651150605404113,
+      "absolute_error": 8.881784197001252e-16,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 160,
+      "split": "test",
+      "key": "O=C1C2CC=CCC2C(=O)N1SC(Cl)(Cl)C(Cl)Cl",
+      "source_id": "",
+      "observed": -5.4,
+      "submitted": -4.241773536979725,
+      "replayed": -4.241773536979726,
+      "absolute_error": 8.881784197001252e-16,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 161,
+      "split": "test",
+      "key": "C#CC1(O)CCC2C3CCc4cc(O)ccc4C3CCC21C",
+      "source_id": "",
+      "observed": -4.3,
+      "submitted": -4.296010636217208,
+      "replayed": -4.296010636217208,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 162,
+      "split": "test",
+      "key": "ClC1(Cl)C2(Cl)C3(Cl)C4(Cl)C(Cl)(Cl)C5(Cl)C3(Cl)C1(Cl)C5(Cl)C24Cl",
+      "source_id": "",
+      "observed": -6.8,
+      "submitted": -6.857787748052121,
+      "replayed": -6.857787748052121,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 163,
+      "split": "test",
+      "key": "CCN1c2cc(Cl)ccc2NC(=O)c2cccnc21",
+      "source_id": "",
+      "observed": -5.36,
+      "submitted": -4.164102737597706,
+      "replayed": -4.164102737597706,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 164,
+      "split": "test",
+      "key": "CC(=O)C1(O)CCC2C3CC(C)C4=CC(=O)C=CC4(C)C3(F)C(O)CC21C",
+      "source_id": "",
+      "observed": -4.099,
+      "submitted": -3.9804820088590676,
+      "replayed": -3.9804820088590676,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 165,
+      "split": "test",
+      "key": "CCCCC(=O)OCN1C(=O)NC(c2ccccc2)(c2ccccc2)C1=O",
+      "source_id": "",
+      "observed": -4.678,
+      "submitted": -4.269613181348219,
+      "replayed": -4.269613181348219,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 166,
+      "split": "test",
+      "key": "CC1(C)C(C=C(Cl)Cl)C1C(=O)OC(C#N)c1ccc(F)c(Oc2ccccc2)c1",
+      "source_id": "",
+      "observed": -7.337000000000001,
+      "submitted": -7.41454084215717,
+      "replayed": -7.41454084215717,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 167,
+      "split": "test",
+      "key": "COc1cccc(Cl)c1",
+      "source_id": "",
+      "observed": -2.78,
+      "submitted": -2.5683619500280477,
+      "replayed": -2.5683619500280477,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 168,
+      "split": "test",
+      "key": "c1ccc2c(c1)Cc1c-2ccc2ccccc12",
+      "source_id": "",
+      "observed": -6.68,
+      "submitted": -4.67181258852391,
+      "replayed": -4.67181258852391,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 169,
+      "split": "test",
+      "key": "Cc1ccc(O)cc1",
+      "source_id": "",
+      "observed": -0.73,
+      "submitted": -1.962619561630829,
+      "replayed": -1.962619561630829,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 170,
+      "split": "test",
+      "key": "CCN1c2ncccc2C(=O)Nc2c(C)cc(C)nc21",
+      "source_id": "",
+      "observed": -4.553999999999999,
+      "submitted": -3.615984492500074,
+      "replayed": -3.615984492500074,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 171,
+      "split": "test",
+      "key": "COC(=O)c1ccccc1OC1OC(COC2OCC(O)C(O)C2O)C(O)C(O)C1O",
+      "source_id": "",
+      "observed": -0.742,
+      "submitted": 0.8985695800515259,
+      "replayed": 0.8985695800515259,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 172,
+      "split": "test",
+      "key": "CCC1(CCC(C)C)C(=O)NC(=O)NC1=O",
+      "source_id": "",
+      "observed": -2.468,
+      "submitted": -2.068379352279576,
+      "replayed": -2.068379352279576,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 173,
+      "split": "test",
+      "key": "C=CCCCCCC",
+      "source_id": "",
+      "observed": -4.44,
+      "submitted": -3.2929697388763715,
+      "replayed": -3.2929697388763715,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 174,
+      "split": "test",
+      "key": "CCC(C)C1(CC)C(=O)NC(=O)NC1=O",
+      "source_id": "",
+      "observed": -2.39,
+      "submitted": -1.6482092377258015,
+      "replayed": -1.6482092377258024,
+      "absolute_error": 8.881784197001252e-16,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 175,
+      "split": "test",
+      "key": "Clc1ccc(-c2ccccc2Cl)cc1",
+      "source_id": "",
+      "observed": -5.28,
+      "submitted": -4.940273462389427,
+      "replayed": -4.940273462389427,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 176,
+      "split": "test",
+      "key": "COc1c(O)c(Cl)c(Cl)c(Cl)c1Cl",
+      "source_id": "",
+      "observed": -4.02,
+      "submitted": -4.580996608331262,
+      "replayed": -4.580996608331262,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 177,
+      "split": "test",
+      "key": "CC1CC2C3CCC4=CC(=O)C=CC4(C)C3(F)C(O)CC2(C)C1(O)C(=O)CO",
+      "source_id": "",
+      "observed": -3.59,
+      "submitted": -3.1283904836877983,
+      "replayed": -3.1283904836877983,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 178,
+      "split": "test",
+      "key": "CC(C)CNC(=O)N1CCNC1=O",
+      "source_id": "",
+      "observed": -2.15,
+      "submitted": -1.0617278048243057,
+      "replayed": -1.0617278048243057,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 179,
+      "split": "test",
+      "key": "Oc1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl",
+      "source_id": "",
+      "observed": -4.28,
+      "submitted": -5.15920946682638,
+      "replayed": -5.15920946682638,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 180,
+      "split": "test",
+      "key": "O=[N+]([O-])c1cccc(Cl)c1",
+      "source_id": "",
+      "observed": -2.77,
+      "submitted": -2.7867866334512654,
+      "replayed": -2.7867866334512654,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 181,
+      "split": "test",
+      "key": "CC(C)N(C(=O)SCC(Cl)=C(Cl)Cl)C(C)C",
+      "source_id": "",
+      "observed": -4.88,
+      "submitted": -5.409025713710861,
+      "replayed": -5.409025713710861,
+      "absolute_error": 0.0,
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 182,
+      "split": "test",
+      "key": "CSc1nc(N(C)C)nc(N(C)C)n1",
+      "source_id": "",
+      "observed": -2.676,
+      "submitted": -1.3052895659966295,
+      "replayed": -1.3052895659966295,
+      "absolute_error": 0.0,
+      "matching_train_rows": [
+        2
+      ],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 183,
+      "split": "test",
+      "key": "Oc1cccc(Cl)c1Cl",
+      "source_id": "",
+      "observed": -1.3,
+      "submitted": -3.0427687526762233,
+      "replayed": -3.0427687526762233,
+      "absolute_error": 0.0,
+      "matching_train_rows": [
+        3
+      ],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 184,
+      "split": "test",
+      "key": "BrC(Br)Br",
+      "source_id": "",
+      "observed": -1.91,
+      "submitted": -2.6966559154927885,
+      "replayed": -2.6966559154927885,
+      "absolute_error": 0.0,
+      "matching_train_rows": [
+        4
+      ],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 185,
+      "split": "test",
+      "key": "CN(C)C(=O)NC1CCCCCCC1",
+      "source_id": "",
+      "observed": -2.218,
+      "submitted": -2.85477276367983,
+      "replayed": -2.85477276367983,
+      "absolute_error": 0.0,
+      "matching_train_rows": [
+        5
+      ],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 186,
+      "split": "test",
+      "key": "CCCC(C)C1(CC)C(=O)NC(=O)NC1=O",
+      "source_id": "",
+      "observed": -2.39,
+      "submitted": -2.068379352279575,
+      "replayed": -2.068379352279576,
+      "absolute_error": 8.881784197001252e-16,
+      "matching_train_rows": [
+        6
+      ],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    }
+  ],
+  "atol": 1e-06,
+  "coverage": {
+    "test": {
+      "total": 45,
+      "missing_submission": 0,
+      "missing_target": 0,
+      "mismatched": 0
+    }
+  },
+  "compared": 45,
+  "mismatched_rows": []
+}

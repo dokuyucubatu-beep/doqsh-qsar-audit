@@ -1,0 +1,4 @@
+{
+  "endpoint": "Deneysel hidratasyon serbest enerjisi (kcal/mol).",
+  "algorithm": "StandardScaler + RBF-SVR. Yalnızca eğitim kayıtlarında fit."
+}

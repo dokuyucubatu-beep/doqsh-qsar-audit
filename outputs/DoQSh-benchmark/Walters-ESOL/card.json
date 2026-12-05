@@ -1,0 +1,5 @@
+{
+  "endpoint": "Suda çözünürlük, log10(mol/L)",
+  "algorithm": "Walters ESOL, RDKit için yeniden uyarlanmış yayımlanmış katsayılar.",
+  "external_origin": "https://github.com/PatWalters/solubility/blob/d1536c58afe5e0e7ac4c96e2ffef496d5b98664b/solubility_comparison.csv"
+}

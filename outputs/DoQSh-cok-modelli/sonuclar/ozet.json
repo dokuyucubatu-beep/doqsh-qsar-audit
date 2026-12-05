@@ -1,0 +1,139 @@
+{
+  "models": {
+    "esol": {
+      "public_model_api": "ok",
+      "external": {
+        "n": 56,
+        "mse": 1.059742857142857,
+        "rmse": 1.0294381269133455,
+        "r2": 0.615074002401831,
+        "pearson2": 0.6265537558935013,
+        "max_replay_gap": 0.004971432921154761
+      }
+    },
+    "pi3kg": {
+      "public_model_api": "ValueError: Desteklenmeyen model biçimi veya yanlış özellik sırası.",
+      "train": {
+        "n": 196,
+        "mse": 0.35427193877551016,
+        "rmse": 0.5952074754029137,
+        "r2": 0.622940311318841,
+        "pearson2": 0.623150286317133,
+        "max_replay_gap": 0.004979000000000511
+      },
+      "test": {
+        "n": 49,
+        "mse": 0.3631775510204081,
+        "rmse": 0.6026421417561239,
+        "r2": 0.6550667869306366,
+        "pearson2": 0.6621718931859387,
+        "max_replay_gap": 0.00465300000000024
+      },
+      "external": {
+        "n": 45,
+        "mse": 0.6040644444444445,
+        "rmse": 0.7772158287402827,
+        "r2": 0.5014321241543265,
+        "pearson2": 0.5322505181657968,
+        "max_replay_gap": 0.004961999999999911
+      }
+    },
+    "pim1": {
+      "public_model_api": "ValueError: Desteklenmeyen model biçimi veya yanlış özellik sırası.",
+      "train": {
+        "n": 21,
+        "mse": 0.10011414285714293,
+        "rmse": 0.31640819024978306,
+        "r2": 0.7458426331768678,
+        "pearson2": 0.7458426448556055,
+        "max_replay_gap": 0.0330744999999979
+      },
+      "test": {
+        "n": 7,
+        "mse": 0.20477155122857152,
+        "rmse": 0.45251690711902853,
+        "r2": 0.4652572501199118,
+        "pearson2": 0.6313131845441317,
+        "max_replay_gap": 0.01815859999999958
+      }
+    }
+  },
+  "uq": {
+    "esol": {
+      "status": "ok",
+      "cal": 28,
+      "eval": 28,
+      "calibration_evaluation_key_overlap": 0,
+      "train_calibration_key_overlap": 0,
+      "tools": {
+        "ProQSAR": {
+          "covered": 26,
+          "n": 28,
+          "width": 3.287821428571428
+        },
+        "puqsar": {
+          "covered": 25,
+          "n": 28,
+          "width": 2.893193979202546
+        }
+      }
+    },
+    "pi3kg": {
+      "status": "ok",
+      "cal": 49,
+      "eval": 45,
+      "calibration_evaluation_key_overlap": 2,
+      "train_calibration_key_overlap": 1,
+      "tools": {
+        "ProQSAR": {
+          "covered": 35,
+          "n": 45,
+          "width": 1.9599333333333324
+        },
+        "puqsar": {
+          "covered": 35,
+          "n": 45,
+          "width": 1.952881599999999
+        }
+      }
+    },
+    "pim1": {
+      "status": "yetersiz",
+      "n_test": 7
+    }
+  },
+  "counts": {
+    "DoQSh": {
+      "TN": 6,
+      "TP": 6,
+      "NA": 6
+    },
+    "ProQSAR": {
+      "TN": 9,
+      "TP": 9
+    },
+    "puqsar": {
+      "NA": 18
+    }
+  },
+  "files": {
+    "esol-model.json": "44846e58afc16fe14f0b79e8fc8f4a045d7a12766a8de896d1b5fc905e498693",
+    "esol.csv": "b2785188b506c7b3e3768f5d6ef50bb30cbb9af37cd41f0cc76491a80bfacc13",
+    "pi3kg-model.json": "17104fcd54e6888fac4c2ad39a1fbc3672707d348ac27a446544e12a77870b7c",
+    "pi3kg.csv": "e9e68584a919afd4fc5c3a2e7c8631042ca99355f472a7be2b70baadfcdc9ff9",
+    "pim1-model.json": "6d7655eb20d76529c021d74405c7a0cdf4ee3668c169ca79047ea3f20273eb0c",
+    "pim1.csv": "623dccfad16cceb3f904181e27cfe6bf4df16747aab0c8094850bfb59acd7a39",
+    "protokol.md": "f55c0e7fde917484a9ea58d59e9dfe4d192605b6100301886f8eeabcdb1a57c1",
+    "doqsh-0.3.0a9-py3-none-any.whl": "73765cf8257b58cd5eb09d57db363c7a9f10c04191e9956c8449674084f37db9"
+  },
+  "versions": {
+    "numpy": "1.26.4",
+    "pandas": "2.2.2",
+    "rdkit": "2025.3.1",
+    "scikit-learn": "1.5.1",
+    "proqsar": "0.0.9",
+    "MAPIE": "0.9.2"
+  },
+  "doqsh": "0.3.0a9",
+  "puqsar": "6998b6d44a2908c0aa3c26de9d9e731d8e5d1ee2"
+}

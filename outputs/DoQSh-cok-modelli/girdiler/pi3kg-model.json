@@ -1,0 +1,32 @@
+{
+  "source": "https://doi.org/10.1038/s41598-022-09843-0",
+  "equation": 4,
+  "model": "MLR",
+  "endpoint": "pIC50",
+  "features": [
+    "Mor12p",
+    "RDF010e",
+    "Mor14u",
+    "Mor15m",
+    "GATS6p",
+    "Mor19m",
+    "Te",
+    "G2v",
+    "Mor02v",
+    "GATS4p"
+  ],
+  "intercept": 9.67,
+  "coefficients": [
+    -0.891,
+    0.246,
+    -0.604,
+    -0.54,
+    -1.727,
+    -0.732,
+    0.038,
+    -12.244,
+    -0.039,
+    0.718
+  ],
+  "input": "Published descriptor values in supplementary tables S4 and S9, in the listed order. Coefficients are rounded as published."
+}

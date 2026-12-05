@@ -1,0 +1,109 @@
+{
+  "prototype_same_split": {
+    "TN": 3,
+    "TP": 3
+  },
+  "pairs": [
+    {
+      "case": "0be5e002572d",
+      "pairs": []
+    },
+    {
+      "case": "144440039d9f",
+      "pairs": []
+    },
+    {
+      "case": "38cdedef1432",
+      "pairs": []
+    },
+    {
+      "case": "4180316f68ef",
+      "pairs": []
+    },
+    {
+      "case": "5b80a9d07867",
+      "pairs": []
+    },
+    {
+      "case": "699886401c5d",
+      "pairs": [
+        [
+          "ref-195",
+          "added-within"
+        ]
+      ]
+    },
+    {
+      "case": "987a85528efb",
+      "pairs": []
+    },
+    {
+      "case": "9e3a2129cb93",
+      "pairs": []
+    },
+    {
+      "case": "aa8a024776c4",
+      "pairs": []
+    },
+    {
+      "case": "afe5083ed97c",
+      "pairs": []
+    },
+    {
+      "case": "b212d18f7cae",
+      "pairs": []
+    },
+    {
+      "case": "b4b3e3661bfa",
+      "pairs": []
+    },
+    {
+      "case": "b62e153cfa20",
+      "pairs": [
+        [
+          "ref-21",
+          "added-within"
+        ]
+      ]
+    },
+    {
+      "case": "b83320c28da4",
+      "pairs": []
+    },
+    {
+      "case": "d18b4f4e0dc8",
+      "pairs": []
+    },
+    {
+      "case": "e48ed5aa8888",
+      "pairs": [
+        [
+          "ref-1117",
+          "added-within"
+        ]
+      ]
+    },
+    {
+      "case": "e666a4a9e60c",
+      "pairs": []
+    },
+    {
+      "case": "eeca43959cd5",
+      "pairs": []
+    }
+  ],
+  "allchecks": {
+    "DoQSh": {
+      "TN": 30,
+      "NA": 18,
+      "TP": 6
+    },
+    "ProQSAR": {
+      "TN": 45,
+      "TP": 9
+    },
+    "puqsar": {
+      "NA": 54
+    }
+  }
+}

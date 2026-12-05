@@ -1,0 +1,123 @@
+<!doctype html><html lang=tr><meta charset=utf-8><title>PI3Kγ denetimi</title><style>body{max-width:900px;margin:40px auto;padding:0 20px;color:#193d39;font:16px/1.65 system-ui}th,td{padding:8px;text-align:left;border-bottom:1px solid #ccd9d7}th{background:#e7f3ef}a{color:#12605b}</style><main><h1>PI3Kγ modelinin bağımsız sayısal denetimi</h1>
+<p><strong>Karar.</strong> Sadeghi ve arkadaşlarının Denklem 4'ü 49 test tahmininin tamamını tablonun yayımlanma hassasiyetinde yeniden üretti. Aynı 49 bileşik için bildirilen RMSEP, makalenin tanımladığı formül ve yayımladığı değerlerle yeniden elde edilemedi. Ayrıca dış doğrulama kümesinde önceki kümelerde görülen üç yapı var.</p>
+<p><strong>Kaynak ve kapsam.</strong> <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9005662/">Sadeghi ve ark., Scientific Reports (2022)</a>, Denklem 4, Tablo 3, 4, 6 ve 9 ile ek S2, S4, S8 ve S9. Kaynaklar <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> altında paylaşılmıştır. Ekteki birleştirilmiş CSV ve aşağıdaki sonuçlar bu denetim için üretilmiştir. <a href="protokol.md">Önceden kaydedilen kurallar</a>.</p>
+<h2>1. Denklem tablodaki tahminleri veriyor mu?</h2>
+<p>Modeli yeniden eğitmeden, makalede basılan sabite her tanımlayıcının katsayısıyla çarpımını ekledik. Başarı ölçütü yayımlanan MLR tahminine en çok 0,005 pIC50 farktı. Aşağıdaki ölçütlerde deneysel değerler hedef alındı. RMSEP, eğitim kümesi için matematiksel olarak aynı biçimde hesaplanan uyum hatasını (RMSE) ifade eder.</p>
+<table>
+<thead>
+<tr>
+<th>Küme</th>
+<th style="text-align:right">0,005 içinde</th>
+<th style="text-align:right">En büyük tahmin farkı</th>
+<th style="text-align:right">Denklemden RMSE</th>
+<th style="text-align:right">Denklemden R²</th>
+<th style="text-align:right">Pearson r²</th>
+<th style="text-align:right">CCC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Eğitim</td>
+<td style="text-align:right">196/196</td>
+<td style="text-align:right">0,004979</td>
+<td style="text-align:right">0,59528</td>
+<td style="text-align:right">0,62285</td>
+<td style="text-align:right">0,62305</td>
+<td style="text-align:right">0,76785</td>
+</tr>
+<tr>
+<td>Test</td>
+<td style="text-align:right">49/49</td>
+<td style="text-align:right">0,004653</td>
+<td style="text-align:right">0,60309</td>
+<td style="text-align:right">0,65455</td>
+<td style="text-align:right">0,66168</td>
+<td style="text-align:right">0,77728</td>
+</tr>
+<tr>
+<td>Dış doğrulama</td>
+<td style="text-align:right">45/45</td>
+<td style="text-align:right">0,004962</td>
+<td style="text-align:right">0,77737</td>
+<td style="text-align:right">0,50123</td>
+<td style="text-align:right">0,53217</td>
+<td style="text-align:right">0,66756</td>
+</tr>
+</tbody>
+</table>
+<p>Bütün kayıtlar daha dar olan 0,005 sınırını geçti. Katsayı ve tanımlayıcı yuvarlamasına da izin veren daha geniş aralığa başvurmak gerekmedi. En büyük test farkı 164 numaralı bileşikteydi.</p>
+<h2>2. Makaledeki test istatistikleri aynı değer çiftlerinden çıkıyor mu?</h2>
+<table>
+<thead>
+<tr>
+<th>Ölçüt</th>
+<th style="text-align:right">Makalede bildirilen</th>
+<th style="text-align:right">Tablo 6'daki ölçüm ve MLR tahmininden</th>
+<th style="text-align:right">Denklem 4 ve aynı ölçümlerden</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Test RMSEP</td>
+<td style="text-align:right">0,451</td>
+<td style="text-align:right">0,60264</td>
+<td style="text-align:right">0,60309</td>
+</tr>
+<tr>
+<td>Test R², Tablo 3 tanımı</td>
+<td style="text-align:right">0,662</td>
+<td style="text-align:right">0,65507</td>
+<td style="text-align:right">0,65455</td>
+</tr>
+<tr>
+<td>Test Pearson r²</td>
+<td style="text-align:right">Ayrı verilmemiş</td>
+<td style="text-align:right">0,66217</td>
+<td style="text-align:right">0,66168</td>
+</tr>
+</tbody>
+</table>
+<p>Makaledeki R² değeri, Pearson korelasyonunun karesine üç ondalıkta uyuyor. Tablo 3 ise R² için 1−SSE/SST formülünü veriyor. Bu sayısal uyum, yazarların kullandığı yazılım ayarını kesinleştirmez. Test MAE de 0,49939 olduğundan RMSEP farkı, doğrudan MAE kullanılmasına bağlanamaz.</p>
+<p><strong>Yuvarlamaya duyarlılık.</strong> Her basılı ölçüm ve tahminin en yakın 0,01'e yuvarlandığını kabul edersek her artık en çok 0,01 değişebilir. Test tablosundan mümkün olan RMSEP aralığı 0,59438–0,61095'tir. Dolayısıyla 0,451 farkı bu yuvarlamayla açıklanamaz. Ham hesaplama dosyaları olmadan farkın nedeni belirlenemez. Eğitimde de tablodan bulunan 0,59521 RMSE ile bildirilen 0,473 ayrışıyor.</p>
+<h2>3. Dış doğrulama yapıları daha önce görülmüş mü?</h2>
+<p>290 SMILES dizisinin tamamı RDKit ile okundu. Stereokimyayı koruyan kanonik SMILES ile üç birebir eşleşme bulundu. Aşağıda kimlikler makaledeki bileşik numaralarıdır.</p>
+<table>
+<thead>
+<tr>
+<th>Dış bileşik</th>
+<th>Eşleştiği küme ve bileşik</th>
+<th style="text-align:right">Dış ölçüm</th>
+<th style="text-align:right">Önceki ölçüm</th>
+<th>Dış ve önceki yayımlanmış tahmin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>275</td>
+<td>Eğitim 1</td>
+<td style="text-align:right">9,10</td>
+<td style="text-align:right">7,05</td>
+<td>7,55 ve 8,07</td>
+</tr>
+<tr>
+<td>267</td>
+<td>Test 103</td>
+<td style="text-align:right">7,60</td>
+<td style="text-align:right">7,60</td>
+<td>7,11 ve 6,94</td>
+</tr>
+<tr>
+<td>269</td>
+<td>Test 132</td>
+<td style="text-align:right">6,80</td>
+<td style="text-align:right">6,80</td>
+<td>7,53 ve 7,78</td>
+</tr>
+</tbody>
+</table>
+<p>Üç çiftte de yayımlanmış tanımlayıcı değerleri kısmen farklı. Kayıtları yalnızca aynı yapı diye birleştirmek, özellikle 275 ve 1 arasındaki <strong>2,05 pIC50</strong> ölçüm farkını gizler. Kümeler farklı kaynak yayınlara atıf yapıyor. Bu, aynı yapının farklı yayınlarda tekrar görülebileceğini gösteriyor. Hangi deney koşullarının veya üç boyutlu yapı hazırlama tercihlerinin farklara yol açtığı burada doğrulanmadı.</p>
+<p>Dış kümedeki 45 bileşikten 8'i eğitim veya test kümesiyle en az bir Bemis–Murcko iskeleti paylaştı. Eğitim kümesine en yakın Morgan komşusunun medyan Tanimoto değeri 0,486 idi. Ortak iskelet tek başına veri sızıntısı kanıtlamaz. <strong>Ek duyarlılık kontrolünde</strong> üç birebir eşleşmeyi çıkarınca kalan 42 dış kayıtta Denklem 4 RMSEP'si 0,75618 oldu. Tam dış kümede 0,77737 idi. Dolayısıyla bu örnekte tekrarlar skoru iyileştirmiş görünmüyor.</p>
+<h2>Kapsam ve yeniden çalıştırma</h2>
+<p>Metrikler arşivlenmiş DoQSh 0.3.0a9 paketinin regresyon işleviyle hesaplandı. Denklem ve yapı karşılaştırması için ayrı betik kullanıldı. Bu deney DoQSh komut satırının söz konusu modeli doğrudan içeri alabildiğini göstermiyor. Tanımlayıcılar yazarların ek tablolarından alındı. SMILES'tan 3B yapı ve Dragon tanımlayıcılarının yeniden üretimi, genetik algoritmayla özellik seçimi, Y-karıştırma ve LOO bu deneyin kapsamında değil.</p>
+<p>Paketin klasör yapısını koruyarak betiğin yanında <code>python deney.py</code> çalıştırılabilir. Python ortamında NumPy, SciPy, RDKit, lxml ve DoQSh'ın kullandığı scikit-learn bulunmalı. Sayısal sonuçlar için <a href="sonuclar.json">JSON</a>, her tahmin için <a href="tahminler.csv">290 satırlık karşılaştırma</a>, dış bileşiklerin iki ayrı kümeyle karşılaştırılması için <a href="dis-yapi-kontrolu.csv">yapı eşleşmeleri</a> kullanılabilir. Girdi dosyalarının SHA-256 özetleri ve temel yazılım sürümleri JSON dosyasındadır.</p>
+</main></html>

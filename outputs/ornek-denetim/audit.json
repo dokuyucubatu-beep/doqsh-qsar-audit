@@ -1,0 +1,112 @@
+{
+  "version": "0.1",
+  "rdkit": "2025.09.6",
+  "counts": {
+    "train": 3,
+    "test": 2,
+    "external": 1
+  },
+  "inputs": {
+    "data": {
+      "name": "demo.csv",
+      "sha256": "045a0563608b03e7e0e95dcccd0a0fe860877f088d5dc33be3b5db10d270633b"
+    },
+    "model": {
+      "name": "demo_model.json",
+      "sha256": "84843d662ac59d9660fd7778cc017bf2bcac8b0a98e0428b59f03b21f10d4a83"
+    },
+    "metadata": {
+      "name": "demo_card.json",
+      "sha256": "3e8148728b6812e92ff3948c97f44adbcd1e2381f5421489ebc3e3a5c07b90d0"
+    }
+  },
+  "findings": [
+    {
+      "title": "Ölçülen özellik ve birim (endpoint)",
+      "status": "Araştırmacı beyanı",
+      "detail": "Sentetik sayısal yanıt, keyfi birim. Gerçek deneysel ölçüm yok."
+    },
+    {
+      "title": "Algoritma ve ön işleme",
+      "status": "Araştırmacı beyanı",
+      "detail": "Temsili model dosyası. Tahminler arayüzü sınamak için elle oluşturuldu."
+    },
+    {
+      "title": "Moleküler standardizasyon protokolü",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Yapıların okunabilirliği",
+      "status": "Hesaplandı",
+      "detail": "0 satırda yapı okunamadı. Kanonik izomerik SMILES karşılaştırıldı. Tuz ve tautomer eşdeğerliği incelenmedi."
+    },
+    {
+      "title": "Molekül örtüşmesi (train / test)",
+      "status": "Risk tespit edildi",
+      "detail": "1/2 değerlendirme satırı referans kümesinde de var. İlk kayıt numaraları (başlık 1): 5"
+    },
+    {
+      "title": "İskelet ayrımı (train / test)",
+      "status": "Kısmen değerlendirildi",
+      "detail": "0/0 halkalı değerlendirme kaydı ortak Bemis–Murcko iskeleti taşıyor. Halkasız yapılar karşılaştırma dışında. Bu kontrol çapraz doğrulama yapıldığını göstermez."
+    },
+    {
+      "title": "Molekül örtüşmesi (train + test / external)",
+      "status": "Örtüşme gözlenmedi",
+      "detail": "0/1 değerlendirme satırı referans kümesinde de var. "
+    },
+    {
+      "title": "İskelet ayrımı (train + test / external)",
+      "status": "Örtüşme gözlenmedi",
+      "detail": "0/1 halkalı değerlendirme kaydı ortak Bemis–Murcko iskeleti taşıyor. Halkasız yapılar karşılaştırma dışında. Bu kontrol çapraz doğrulama yapıldığını göstermez."
+    },
+    {
+      "title": "Y-randomization",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Uygulanabilirlik alanı",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "SHAP analizi",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Mekanistik yorum",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Tahmin belirsizliği ve kalibrasyon",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Bağımsız dış validasyon",
+      "status": "Köken incelemesi gerekli",
+      "detail": "1 external kaydı. Bağımsız köken doğrulanmadı."
+    }
+  ],
+  "metrics": {
+    "test": {
+      "n_total": 2,
+      "n_scored": 2,
+      "rmse": 0.31622776601683783,
+      "mae": 0.29999999999999993,
+      "r2": 0.6000000000000002
+    },
+    "external": {
+      "n_total": 1,
+      "n_scored": 1,
+      "rmse": 0.2999999999999998,
+      "mae": 0.2999999999999998,
+      "r2": null
+    }
+  },
+  "scope": "Regresyon denetimi. Model dosyası yalnızca SHA-256 ile kaydedildi. Tahminler yeniden üretilmedi. Sonuçlar sunulan veriye ve bölme etiketlerine dayanır. OECD uyumluluk onayı değildir."
+}

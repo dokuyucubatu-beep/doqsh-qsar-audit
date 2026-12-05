@@ -1,0 +1,16 @@
+{
+  "format": "doqsh-walters-esol-v1",
+  "features": [
+    "MolWt",
+    "MolLogP",
+    "NumRotatableBonds",
+    "AromaticAtomFraction"
+  ],
+  "coefficients": [
+    -0.0066138847738667125,
+    -0.7416739523408995,
+    0.003451545565957996,
+    -0.42624840441316975
+  ],
+  "intercept": 0.26121066137801696
+}

@@ -1,0 +1,12 @@
+﻿row,split,key,source_id,source_overlap,observed,submitted,replayed,absolute_error,comparison,replay_status,replay_detail,matching_train_rows,matching_test_rows
+3,test,COc1ccc(C(=O)c2coc(S(N)(=O)=O)c2)cc1,,,8.7,8.335409633256742,8.335409633256742,0.0,within_tolerance,replayed,,,
+10,test,CN(C)Cc1cc(S(=O)(=O)c2coc(S(N)(=O)=O)c2)ccc1O.Cl,,,8.15,7.955343079197209,7.955343079197209,0.0,within_tolerance,replayed,,,
+12,test,Cc1ccc(S(=O)(=O)c2coc(S(N)(=O)=O)c2)cc1,,,8.38,8.324307404895357,8.324307404895357,0.0,within_tolerance,replayed,,,
+13,test,CC(C)CNCc1ccc(C(=O)c2csc(S(N)(=O)=O)c2)cc1.Cl,,,8.32,8.110544003994525,8.110544003994525,0.0,within_tolerance,replayed,,,
+18,test,CC(C)CNCc1ccc(S(=O)(=O)c2csc(S(N)(=O)=O)c2)cc1O.Cl,,,7.85,7.8466907536138635,7.8466907536138635,0.0,within_tolerance,replayed,,,
+22,test,NS(=O)(=O)c1cc(S(=O)(=O)c2ccc(O)cc2)co1,,,8.38,8.212980584467644,8.212980584467644,0.0,within_tolerance,replayed,,,
+24,test,CCCCNCc1ccc(S(=O)(=O)c2csc(S(N)(=O)=O)c2)cc1.Cl,,,7.54,7.915434835487254,7.915434835487254,0.0,within_tolerance,replayed,,,
+30,test,CC(C)CNCc1cccc(S(=O)(=O)c2csc(S(N)(=O)=O)c2)c1.Cl,,,7.92,7.964537711317989,7.964537711317989,0.0,within_tolerance,replayed,,,
+34,test,COc1ccc(S(=O)(=O)c2coc(S(N)(=O)=O)c2)cc1,,,8.6,8.189403340580204,8.189403340580204,0.0,within_tolerance,replayed,,,
+36,test,Cc1ccc(C(=O)c2csc(S(N)(=O)=O)c2)cc1,,,8.7,8.517543384384163,8.517543384384163,0.0,within_tolerance,replayed,,,
+39,test,COc1ccc(C(=O)c2csc(S(N)(=O)=O)c2)cc1,,,8.49,8.38263932006901,8.38263932006901,0.0,within_tolerance,replayed,,,

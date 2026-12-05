@@ -1,0 +1,122 @@
+{
+  "5b80a9d07867": {
+    "model": "esol",
+    "task": "metric",
+    "fault": false,
+    "rows": []
+  },
+  "b4b3e3661bfa": {
+    "model": "esol",
+    "task": "metric",
+    "fault": true,
+    "rows": []
+  },
+  "e666a4a9e60c": {
+    "model": "esol",
+    "task": "cross",
+    "fault": false,
+    "rows": []
+  },
+  "aa8a024776c4": {
+    "model": "esol",
+    "task": "cross",
+    "fault": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  "4180316f68ef": {
+    "model": "esol",
+    "task": "within",
+    "fault": false,
+    "rows": []
+  },
+  "e48ed5aa8888": {
+    "model": "esol",
+    "task": "within",
+    "fault": true,
+    "rows": [
+      "added-within"
+    ]
+  },
+  "144440039d9f": {
+    "model": "pi3kg",
+    "task": "metric",
+    "fault": false,
+    "rows": []
+  },
+  "b212d18f7cae": {
+    "model": "pi3kg",
+    "task": "metric",
+    "fault": true,
+    "rows": []
+  },
+  "38cdedef1432": {
+    "model": "pi3kg",
+    "task": "cross",
+    "fault": false,
+    "rows": []
+  },
+  "eeca43959cd5": {
+    "model": "pi3kg",
+    "task": "cross",
+    "fault": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  "b83320c28da4": {
+    "model": "pi3kg",
+    "task": "within",
+    "fault": false,
+    "rows": []
+  },
+  "699886401c5d": {
+    "model": "pi3kg",
+    "task": "within",
+    "fault": true,
+    "rows": [
+      "added-within"
+    ]
+  },
+  "9e3a2129cb93": {
+    "model": "pim1",
+    "task": "metric",
+    "fault": false,
+    "rows": []
+  },
+  "0be5e002572d": {
+    "model": "pim1",
+    "task": "metric",
+    "fault": true,
+    "rows": []
+  },
+  "987a85528efb": {
+    "model": "pim1",
+    "task": "cross",
+    "fault": false,
+    "rows": []
+  },
+  "d18b4f4e0dc8": {
+    "model": "pim1",
+    "task": "cross",
+    "fault": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  "afe5083ed97c": {
+    "model": "pim1",
+    "task": "within",
+    "fault": false,
+    "rows": []
+  },
+  "b62e153cfa20": {
+    "model": "pim1",
+    "task": "within",
+    "fault": true,
+    "rows": [
+      "added-within"
+    ]
+  }
+}

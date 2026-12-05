@@ -1,0 +1,16 @@
+{
+  "format": "doqsh-linear-v1",
+  "features": [
+    "MolWt",
+    "MolLogP",
+    "TPSA",
+    "NumRotatableBonds"
+  ],
+  "coefficients": [
+    -0.004018180582985864,
+    -0.9228278093069675,
+    -0.00964894808386879,
+    0.04400733810007331
+  ],
+  "intercept": 0.26698887260899706
+}

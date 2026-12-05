@@ -1,0 +1,262 @@
+{
+  "point": {
+    "test": {
+      "proqsar_equation": {
+        "mean_absolute_error": 0.49957612244897953,
+        "r2": 0.6545487441223166,
+        "root_mean_squared_error": 0.6030945152667673
+      },
+      "proqsar_published_predictions": {
+        "r2": 0.6550667869306366,
+        "mean_squared_error": 0.3631775510204081,
+        "root_mean_squared_error": 0.6026421417561239,
+        "mean_absolute_error": 0.49938775510204064,
+        "median_absolute_error": 0.4299999999999997,
+        "mean_absolute_percentage_error": 0.06952911939815556,
+        "max_error": 1.3400000000000007
+      },
+      "doqsh_equation": {
+        "rmsep": 0.6030945152667673,
+        "q2_f2": 0.6545487441223166,
+        "mae": 0.49957612244897953
+      }
+    },
+    "external": {
+      "proqsar_equation": {
+        "mean_absolute_error": 0.6504628,
+        "r2": 0.5012286557715742,
+        "root_mean_squared_error": 0.7773744056606328
+      },
+      "proqsar_published_predictions": {
+        "r2": 0.5014321241543265,
+        "mean_squared_error": 0.6040644444444445,
+        "root_mean_squared_error": 0.7772158287402827,
+        "mean_absolute_error": 0.6504444444444444,
+        "median_absolute_error": 0.6500000000000004,
+        "mean_absolute_percentage_error": 0.08819413139544761,
+        "max_error": 1.5499999999999998
+      },
+      "doqsh_equation": {
+        "rmsep": 0.7773744056606328,
+        "q2_f2": 0.5012286557715742,
+        "mae": 0.6504628
+      }
+    }
+  },
+  "structure": {
+    "ten_descriptors": {
+      "input_rows": 290,
+      "kept": 290,
+      "removed_ids": [],
+      "removed_external": []
+    },
+    "canonical_structure": {
+      "input_rows": 290,
+      "kept": 284,
+      "removed_ids": [
+        146,
+        161,
+        267,
+        269,
+        275,
+        289
+      ],
+      "removed_external": [
+        267,
+        269,
+        275,
+        289
+      ]
+    },
+    "default_standardization": {
+      "input_rows": 290,
+      "kept": 284,
+      "removed_ids": [
+        146,
+        161,
+        267,
+        269,
+        275,
+        289
+      ],
+      "removed_external": [
+        267,
+        269,
+        275,
+        289
+      ]
+    }
+  },
+  "matches": [
+    {
+      "external_id": 267,
+      "prior_id": 103,
+      "prior_split": "test"
+    },
+    {
+      "external_id": 269,
+      "prior_id": 132,
+      "prior_split": "test"
+    },
+    {
+      "external_id": 275,
+      "prior_id": 1,
+      "prior_split": "train"
+    }
+  ],
+  "all_duplicate_groups": [
+    [
+      132,
+      269
+    ],
+    [
+      272,
+      289
+    ],
+    [
+      1,
+      275
+    ],
+    [
+      145,
+      146
+    ],
+    [
+      126,
+      161
+    ],
+    [
+      103,
+      267
+    ]
+  ],
+  "cal_overlap": [
+    146
+  ],
+  "external_internal_removed": [
+    289
+  ],
+  "uq": {
+    "all45": {
+      "pro": {
+        "n": 45,
+        "covered": 35,
+        "coverage": 0.7777777777777778,
+        "mean_width": 1.9599333333333324,
+        "missed_ids": [
+          248,
+          251,
+          253,
+          262,
+          273,
+          275,
+          276,
+          278,
+          279,
+          280
+        ],
+        "wilson95": [
+          0.637307078252437,
+          0.874553144673736
+        ]
+      },
+      "pu": {
+        "n": 45,
+        "covered": 35,
+        "coverage": 0.7777777777777778,
+        "mean_width": 1.952881599999999,
+        "missed_ids": [
+          248,
+          251,
+          253,
+          262,
+          273,
+          275,
+          276,
+          278,
+          279,
+          280
+        ],
+        "wilson95": [
+          0.637307078252437,
+          0.874553144673736
+        ]
+      }
+    },
+    "unique42": {
+      "pro": {
+        "n": 42,
+        "covered": 33,
+        "coverage": 0.7857142857142857,
+        "mean_width": 1.9599761904761899,
+        "missed_ids": [
+          248,
+          251,
+          253,
+          262,
+          273,
+          276,
+          278,
+          279,
+          280
+        ],
+        "wilson95": [
+          0.640601546836771,
+          0.8829420012399696
+        ]
+      },
+      "pu": {
+        "n": 42,
+        "covered": 33,
+        "coverage": 0.7857142857142857,
+        "mean_width": 1.952881599999999,
+        "missed_ids": [
+          248,
+          251,
+          253,
+          262,
+          273,
+          276,
+          278,
+          279,
+          280
+        ],
+        "wilson95": [
+          0.640601546836771,
+          0.8829420012399696
+        ]
+      }
+    },
+    "cal48_ext41": {
+      "pro": {
+        "n": 41,
+        "covered": 32,
+        "coverage": 0.7804878048780488,
+        "mean_width": 1.9599756097560972
+      },
+      "pu": {
+        "n": 41,
+        "covered": 31,
+        "coverage": 0.7560975609756098,
+        "mean_width": 1.9066320000000005
+      }
+    }
+  },
+  "versions": {
+    "proqsar": "0.0.9",
+    "MAPIE": "0.9.2",
+    "numpy": "1.26.4",
+    "pandas": "2.2.2",
+    "scikit-learn": "1.5.1",
+    "rdkit": "2025.3.1"
+  },
+  "python": "3.11.16",
+  "puqsar_commit": "6998b6d44a2908c0aa3c26de9d9e731d8e5d1ee2",
+  "doqsh_version": "0.3.0a9",
+  "sha256": {
+    "PI3Kg-MLR.csv": "e9e68584a919afd4fc5c3a2e7c8631042ca99355f472a7be2b70baadfcdc9ff9",
+    "PI3Kg-MLR-equation.json": "17104fcd54e6888fac4c2ad39a1fbc3672707d348ac27a446544e12a77870b7c",
+    "doqsh-0.3.0a9-py3-none-any.whl": "73765cf8257b58cd5eb09d57db363c7a9f10c04191e9956c8449674084f37db9",
+    "ICP.py": "6a36719330467759eef3185f972117203d99d388e3ab84a064f746fa87ed590e"
+  }
+}

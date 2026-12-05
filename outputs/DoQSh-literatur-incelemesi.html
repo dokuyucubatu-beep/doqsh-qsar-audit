@@ -1,0 +1,119 @@
+<!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>DoQSh | Literatür incelemesi</title><style>body{max-width:900px;margin:3rem auto;padding:0 1rem;color:#20343c;font:17px/1.55 system-ui}h1,h2{color:#15545b;line-height:1.2}h2{margin-top:2em}a{color:#075a83}table{border-collapse:collapse;font-size:.9em}td,th{padding:.6em;text-align:left;border-bottom:1px solid #ccc}tr{break-inside:avoid}</style><main><h1>DoQSh için literatür incelemesi</h1>
+<p><strong>4 Aralık 2026 · Mevcut QSAR/QSPR modellerinin bağımsız denetimi</strong></p>
+<h2>Araştırma sorusu ve kısa yanıt</h2>
+<p>Bir araştırmacı yayımlanmış bir modeli, kullanılan veriyi ve bildirilen tahminleri teslim ettiğinde, hangi bilimsel iddialar otomatik olarak sınanabilir? Hangi durumlarda veri kökeni, deney koşulları veya uzman görüşü gerekir?</p>
+<p>En iyi belgelenmiş ihtiyaç, yayımlanmış sonuçların bağımsız incelemeye elverişli hale getirilmesidir. En yakın öncüller yalnızca yeni model eğiten yazılımlar değildir. QsarDB arşivlenmiş modelleri çalıştırır, XternalValidationPlus dış tahminlerden performans ölçer, ROBERT doğrulama testleri ve rapor sunar. 2026 tarihli bir görüş yazısı doğrudan çalıştırılabilir veri sözleşmeleri ve sızıntı denetimleri önermektedir. Dolayısıyla DoQSh için yenilik iddiası ancak karşılaştırmalı deneyle savunulabilir. Önerilen araştırma ürünü, başka ekiplerin hazırladığı modellerde tahmin uyuşmazlıklarını ve veri bağımlılıklarını satır düzeyinde bulup bulmadığı ölçülmüş bir denetleyicidir. [1–5, 10, 16]</p>
+<h2>Tarama nasıl yapıldı?</h2>
+<p>Consensus’ta iki anlamsal sorgu çalıştırıldı. Her biri 20 sıralanmış sonuç verdi. İki listenin toplamı 40 sonuç gösterimidir; benzersiz çalışma sayısı değildir. Dokuz seçilmiş kaydın ayrıntılı bibliyografik kaydı ve özeti alındı. Bunlara ek olarak yayıncılar, PubMed/PMC’deki özgün makale kayıtları, OECD ve ECHA belgeleri ile araç geliştiricilerinin dokümantasyonu web aramasıyla araştırıldı. Arama dizeleri ve Consensus kimlikleri eşlik eden JSON dosyasındadır.</p>
+<p>Öncelik, deneysel karşılaştırma içeren QSAR/QSPR araştırmalarına, yayımlanmış modellerde raporlama kalitesini doğrudan ölçen çalışmalara, düzenleyici birincil belgelere ve işlevi üreticisinden doğrulanabilen yazılımlara verildi. Yalnız yeni bir hedef için yüksek skor bildiren çalışmalar ana senteze alınmadı. Araç dokümantasyonu bir özelliğin tanımlandığını gösterir; bağımsız başarım karşılaştırması sayılmaz. Görüş yazısı, düzenleyici rehber ve ampirik çalışma aşağıda ayrı yorumlanmıştır.</p>
+<p>Bu, tek değerlendiricili ve amaçlı bir kapsam taramasıdır. Bütün kayıtlar tam metin olarak incelenmedi. Ön kayıt, iki bağımsız hakem, kapsamlı atıf zinciri taraması veya metaanaliz yapılmadı. Dolayısıyla “benzer yazılım hiç yok” sonucuna ulaşılamaz.</p>
+<h2>1. Yeniden üretilebilirlik sorunu ne kadar büyük?</h2>
+<p>Piir ve arkadaşları 79 endpoint’i kapsayan 1.533 makaleyi teknik belgeleme açısından inceledi. Yalnız %42,5’i potansiyel olarak yeniden üretilebilir bulundu. Oran, çalışmadaki fizikokimyasal özelliklerde %39, insan sağlığı endpoint’lerinde %30 ve çevresel kaderde %56 idi. Bunlar araştırmacıların tek tek çalıştırıp doğruladığı modellerin oranları veya bugünkü bütün QSAR yayınlarının prevalansı değildir. Değerlendirilen şey, yeniden kurmayı mümkün kılacak bilginin yayımlanmasıydı. En güçlü ürün gerekçemiz bu ayrımdır: dosyaların yeterliliğini raporlamak ile hesabı fiilen tekrar etmek ayrı sonuçlardır. [1]</p>
+<p>Çalışmanın baktığı beş bilgi sınıfı kimyasal yapılar, deneysel yanıtlar, tanımlayıcı değerleri, matematiksel model ve tahminlerdir. DoQSh bunlara kayıt kimliği, veri bölmesi, birim/dönüşüm, ön işleme sırası, yazılım sürümü ve sayısal tolerans ekleyebilir. Daha değerli çıktı “başarısız” demek yerine ilk eksik bağımlılığı belirtmektir. Örneğin, tanımlayıcı matrisiyle denklem eşleşirken SMILES’tan hesaplanan değerler eşleşmiyorsa arama alanı moleküler temsile kadar daralır. Bu son öneri bizim mühendislik çıkarımımızdır. [1, 2]</p>
+<h2>2. Veri sızıntısını ne zaman söyleyebiliriz?</h2>
+<p>Aynı molekülün eğitim ve testte bulunması, “yeni moleküle genelleme” iddiasıyla doğrudan ilgilidir. Aynı deney serisinden farklı moleküller gelmesi daha zayıf bir bulgudur. Aynı iskeleti paylaşmak ise bazı uygulamalarda amaçlanan kullanımın kendisidir. Wallach ve Heifets ligand sınıflandırma benchmark’larında eğitim-doğrulama benzerliğinin değerlendirmeyi etkileyebildiğini gösterdi. Sonuçları her fizikokimyasal regresyon görevine aynen aktarılamaz. DataSAIL benzerlik ve tabakalaşmayı dikkate alarak bölme oluşturur. DoQSh’un sonradan teslim edilmiş bölmeyi incelemesi bundan farklı bir araştırma sorusudur. [6, 7]</p>
+<p>Mansouri ve arkadaşlarının QSAR-ready iş akışı tuz giderme, tautomer standardizasyonu ve belirli gösterimlerde stereokimyanın kaldırılması gibi kararların tekrarlanabilir şekilde yürütülebildiğini gösterir. Denetimde bu dönüşümler asıl yapının üstüne yazılmamalıdır. Öneri: tam izomerik eşleşme, aynı ana bileşik, tautomer ailesi, yüksek yapısal benzerlik ve ortak kaynak ayrı sütunlar olsun. Hangi kuralın hangi iki kaydı eşlediği saklansın. Örneğin farklı tuz formlarının çözünürlük ölçümlerini tek deney gibi birleştirmek endpoint’i değiştirebilir. [8, 10]</p>
+<p>Kör nokta: Test verisinin özellik seçimi, normalizasyon veya hiperparametre ayarında kullanılıp kullanılmadığı kayıtlı katsayılardan tek başına anlaşılamaz. Eğitim kodu, kat indeksleri ve ön işleme kaydı sunulmadıysa bu madde “değerlendirilemedi” kalmalıdır. Aynı şekilde ortak makale kimliği farklı assay’leri, farklı makaleler ise kopyalanmış aynı ölçümü barındırabilir. Kaynak denetimi belge kimliğini başlangıç kanıtı kabul etmelidir. [9, 10]</p>
+<h2>3. İskelet bölmesi, zaman bölmesi ve dış geçerlilik</h2>
+<p>Sheridan, test bileşiklerinin seçim şeklinin ileriye dönük tahmin gücünü olduğundan yüksek veya düşük gösterebileceğini inceledi. Landrum ve arkadaşları 130’dan fazla ilaç kimyası projesinin erken/geç bileşikleri arasındaki farkları kullanarak simüle zaman bölmeleri geliştirdi ve 99 açık veri kümesi sundu. Bunlar seri içinde ilerleyen ilaç geliştirme projeleri için güçlü dayanaklardır; her regresyon için zaman bölmesini zorunlu kılmaz. [11, 12]</p>
+<p>Li ve Sun’ın beş veri kümesinde yaptığı 2026 çalışmasında, en küçük veri kümesinde iç test R²’si rastgele tohumlar arasında 0,453–0,783, sabit dış kümede 0,633–0,672 aralığında değişti. Bu, tek seçilmiş bölmede görülen kazancın ne kadar yanıltıcı olabileceğini gösterir. Aynı makaledeki koşulların dışına taşan bir evrensel sıralama çıkarılamaz. DoQSh kullanıcıdan önce hedefi almalıdır: bilinen seri içindeki bir sonraki analog mu, yeni iskelet mi, başka laboratuvar mı, gelecekteki proje mi? Sonra mevcut bölmenin bu hedefe neden uygun veya yetersiz olduğunu açıklamalıdır. [13]</p>
+<p>Scaffold split yapılmadığında otomatik eksi puan verilmemeli. Halka içermeyen yapıların nasıl işlendiği, birkaç büyük iskeletin katları domine edip etmediği, eğitim/test en yakın komşu benzerliği ve performansın her alt kümede kaç ölçüme dayandığı birlikte raporlanmalı. Uygulama amacına göre katı bir bölme gereğinden karamsar da olabilir. [11–13]</p>
+<h2>4. Metrikler, negatif kontroller ve belirsizlik</h2>
+<p><strong>Tahmin tekrarının ölçütü.</strong> Referans dosya iki ondalıklıysa mutlak toleransı buna göre önceden belirtmek gerekir. Aynı değerlendirilebilir kayıtlar üzerindeki skorlar, eksik tahmin sayısı, en büyük mutlak fark ve başarısız kayıtlar birlikte verilmelidir. DoQSh’un Walters örneği bu kontrol için uygundur. Yüksek korelasyon, sabit bir ofseti veya yanlış hedef birimini tek başına dışlamaz. Tolerans içindeki her satırın sayılması doğrudan bu soruyu yanıtlar.</p>
+<p><strong>Dış tahmin başarımı.</strong> İç doğrulama skoru dış başarının yerine geçmez. Golbraikh ve Tropsha bu ayrımı erken dönemde ortaya koydu. DoQSh’ta R²’nin formülü, MAE/RMSE’nin birimi, hedef dağılımı, n, eksik kayıtlar ve referans tahminci açık olsun. İki modeli aynı moleküllerde karşılaştırırken farkın eşleştirilmiş belirsizliği raporlansın. Aynı seri veya aynı kaynaktan gelen kayıtlar bağımlıysa molekül bazlı bootstrap aralığı dar kalabilir. Kaynak sayısı çok küçük olduğunda nicel aralığın güvenilirliğini ayrıca tartışmak gerekir. [14]</p>
+<p><strong>Y-randomization.</strong> Rücker ve arkadaşları testin temelini, yanıtı permüte edip özgün model geliştirme prosedürünü yeniden uygulamak olarak tanımlar. Tanımlayıcı seçimi gerçek modelde varsa permütasyonlarda bunun atlanması farklı bir soruyu sınar. Sabit tahmin sütunuyla ölçülen y’yi karıştırmak da bütün eğitim hattının yeniden sınanması değildir. DoQSh, sağlanan eğitim hattının hangi aşamalarını tekrarladığını ve tekrar sayısını kaydetmelidir. Başarılı negatif kontrol gizli sızıntının yokluğunu kanıtlamaz. [15]</p>
+<p><strong>Uygulanabilirlik alanı ve kalibrasyon.</strong> Molekülün eğitim verisine yakınlığı, tek bir tahminin hata aralığı ve bütün test kümesinin RMSE güven aralığı ayrı niceliklerdir. Hirschfeld ve arkadaşları moleküler özellik tahmininde farklı belirsizlik yaklaşımlarını ampirik olarak değerlendirdi. Merck’in puqsar kütüphanesi ve ProQSAR zaten belirsizlik/konformal yöntemler sunuyor. DoQSh’a en anlamlı katkı, araştırmacının teslim ettiği %90 aralığın dış veride hangi oranda ölçümü içerdiğini ve bunun için ne kadar genişlediğini hesaplamaktır. Kullanılan kalibrasyon kayıtları testten ayrılmış mı, düşük kapsama belirli bir seride mi toplanmış, az kayıt nedeniyle sonuç kararsız mı? Bunlar doğrudan denetim sorularıdır. [3, 17, 18]</p>
+<p><strong>Açıklama ve mekanizma.</strong> McCloskey ve arkadaşlarının bilinen bağlanma mantığıyla yaptığı deneyler, yüksek tahmin başarısıyla alakasız korelasyonlara dayanmanın birlikte görülebileceğini gösterir. Çalışma bütün SHAP uygulamalarını sınamaz. Buradan çıkan daha dar ders, bir özellik-atıf grafiğinin mekanistik doğrulama sayılamayacağıdır. SHAP çıktısının örnekleri, arka plan dağılımı, özellik sürümü ve modelle eşleşmesi denetlenebilir; biyolojik yoruma ayrıca kanıt gerekir. [19]</p>
+<h2>5. Rekabet ve en yakın öncüller</h2>
+<table>
+<thead>
+<tr>
+<th>Kaynak</th>
+<th>Doğrulanmış örtüşme</th>
+<th>DoQSh için dürüst karşılaştırma</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QsarDB [2]</td>
+<td>Yayımlanmış modellerin arşivlenmesi, yeniden kullanımı, tahmin ve analiz</td>
+<td>Aynı arşivlenmiş modeli yeniden çalıştırıp dış tahmin farklarını ve eksik girdileri yan yana göster. Sadece yeniden çalıştırma yeni değildir.</td>
+</tr>
+<tr>
+<td>ProQSAR [3]</td>
+<td>Bölme, ön işleme, modelleme, uygulanabilirlik alanı, konformal kalibrasyon, sürümlü model paketi ve rapor</td>
+<td>ProQSAR’ın ürettiği bir modeli bağımsız girdi olarak denetlemeyi dene. Yalnızca özellik listeleri üzerinden üstünlük ilan etme.</td>
+</tr>
+<tr>
+<td>ROBERT [4]</td>
+<td>VERIFY kontrolleri, karıştırılmış yanıt, referans modeller, yorum ve otomatik rapor</td>
+<td>Aynı kusurlu veri paketlerinde hangi alarmı hangi satır için ürettiğini, hangi girdileri istediğini ölç.</td>
+</tr>
+<tr>
+<td>XternalValidationPlus [5]</td>
+<td>Dış doğrulama ölçütleri ve MAE temelli değerlendirme</td>
+<td>Denklemi tekrar çalıştırmadan yalnızca tahmin dosyasıyla yapılabilen denetimler için doğrudan karşılaştırıcıdır.</td>
+</tr>
+<tr>
+<td>QSAR-ready [8] ve DataSAIL [7]</td>
+<td>Kimyasal standardizasyon ve benzerliği dikkate alan bölme</td>
+<td>Girdi işlemenin ve bölme üretmenin zaten mevcut çözümleri var. DoQSh, teslim edilmiş bölmedeki sorunları ölçmekte uzmanlaşabilir.</td>
+</tr>
+<tr>
+<td>puqsar [17]</td>
+<td>QSAR tahmin belirsizliği ve konformal tahmin</td>
+<td>Yeni bir aralık algoritması yerine mevcut aralıkların bağımsız kapsama ve genişlik denetimi denenebilir.</td>
+</tr>
+<tr>
+<td>MoleculeACE [20]</td>
+<td>Üçüncü taraf modellerin aktivite uçurumlarındaki başarısını ölçme</td>
+<td>Üçüncü taraf model değerlendirmesi de başlı başına yeni değil. Aktivite uçurumu tanısı biyolojik aktivite görevlerinde tamamlayıcıdır.</td>
+</tr>
+<tr>
+<td>OPERA [21]</td>
+<td>Açık modeller, uygulama alanı ve dokümantasyon</td>
+<td>Yeni bir endpoint ve model ailesinde taşınabilirlik sınaması için aday; tanımlayıcı uyumu önce kontrol edilmeli.</td>
+</tr>
+</tbody>
+</table>
+<p>Nael ve arkadaşlarının 2026 tarihli makalesi en önemli kavramsal öncüldür. Kimyasal işlem kuralları, endpoint, ölçüm birleştirme, bölmeler ve sızıntı tanılarının çalıştırılabilir veri sözleşmelerinde tanımlanmasını önerir. Bu yayın bir görüş/öneri niteliğindedir. Önerinin varlığı DoQSh’un gereksiz olduğunu göstermez; aynı fikri ilk kez önerdiğimiz iddiasını zayıflatır. Karşılaştırmadaki boş kutulara “rakipte yok” yazmadan önce sürüm sabitleyip uygulamalı test yapmak gerekir. [10]</p>
+<h2>6. OECD ilkelerine nasıl bağlanmalı?</h2>
+<p>OECD QAF ikinci baskı model, tekil tahmin ve birden çok tahminden elde edilen sonucu farklı düzeylerde değerlendirir. QMRF model, QPRF tahmin, QRRF birden çok tahmine dayanan sonuç içindir. Beş model ilkesi tanımlı endpoint, açık algoritma, tanımlı uygulanabilirlik alanı, uygun uyum/sağlamlık/tahmin ölçüleri ve mümkünse mekanistik yorumdur. ECHA da bağımsız değerlendirmeye elverecek dokümantasyonu vurgular. DoQSh’un kendi raporu düzenleyici uygunluk belgesi değildir. [9, 22]</p>
+<p>Önerilen arayüzde her bulguya dört alan eklenebilir: hangi iddia incelendi, hangi girdi kullanıldı, hangi işlem uygulandı, ne doğrulanamadı? Örneğin “kaynaklar farklı” sonucu beyan edilen kimliklere dayanırken “CSV ile model tahmini 0,005 içinde eşleşti” doğrudan hesaplanmıştır. “Ölçüm protokolleri biyolojik olarak eşdeğer” ise uzman kararı gerektirir. Bunları tek yeşil tik altında toplamak denetimin değerini azaltır.</p>
+<h2>7. DoQSh için araştırma tasarımı</h2>
+<p><strong>Birincil soru:</strong> Araştırmacının önceden bilmediği veri ve model kusurları sunulduğunda, DoQSh doğru neden ve kayıtları ne sıklıkta buluyor? Birincil birim model paketi; kayıt düzeyindeki hatalar ayrıca skorlanmalı. Aynı paketin yüz varyantı yüz bağımsız model sayılmamalı.</p>
+<ol>
+<li><strong>Kapsamı sabitle.</strong> Başlangıç paneline çözünürlük dışından bir fizikokimyasal görev ve farklı bir model ailesi ekle. Sonraki aşamada assay ve kaynak bağımlılığını sınamak için iyi belgelenmiş bir biyolojik aktivite regresyonu seç. Açık bir benchmark geliştirmede, ayrı model paketleri kör değerlendirmede kullanılsın.</li>
+<li><strong>Kusurları üçüncü kişi yerleştirsin.</strong> Temiz paketler, değişmiş birim veya log tabanı, satır kayması, eşdeğer SMILES, tuz formu, eksik tahmin, yanlış özellik sırası ve unutulmuş ölçekleme ayrı senaryolar olsun. Eşdeğerlik ve “hata” etiketi endpoint’e göre önceden tanımlansın.</li>
+<li><strong>Sıfırdan kurulum ve veri kaybını ölç.</strong> Doküman dışında yardım almadan rapor üretebilen kullanıcı oranı, gereken el müdahalesi, tamamlanma süresi, dışlanan kayıtlar ve işlenemeyen model biçimleri kaydedilsin. Desteklenmeyen modeli yanlış biçimde “temiz” saymak ağır hata kabul edilsin.</li>
+<li><strong>Adil karşılaştırıcı seç.</strong> Tahmin-metrik görevi için basit bir bağımsız betik ve XternalValidationPlus; yapı işlemede QSAR-ready; bütünleşik kontrollerde ROBERT veya ProQSAR. Aynı girdiyi alamayan araca başarısızlık yazma. Karşılaştırılabilir görevlerin paydasını göster.</li>
+<li><strong>Başarıyı önceden tanımla.</strong> Kusur ailesine göre yakalama oranı, temiz paketlerde yanlış alarm oranı, hatalı kaydın doğru yerelleştirilmesi, nedene doğru açıklama ve “karar verilemez” oranı. Referans satırlarının yuvarlama toleransını sonuçlara bakmadan belirle.</li>
+<li><strong>Negatif bulguları yayımla.</strong> Aynı kaynak kimliğinin meşru olduğu örnekler, iskelet örtüşmesinin hedeflenen kullanım olduğu örnekler ve birbirine çok benzeyen ama ölçümü farklı bileşikler yer alsın. Algılanamayan veri kökeni ve bilimsel belirsizlik raporun parçası olsun.</li>
+</ol>
+<p><strong>Mevcut pilotun yeri.</strong> Walters–ESOL ve bizim Ridge koşusu, 56 dış referansın yeniden üretilebildiğini ve yapay kusur içeren kopyaların yakalandığını gösterdi. Bu oturumda yeniden ölçüm yapılmadı. İki model aynı endpoint’e ve basit doğrusal temsile dayanıyor. Dolayısıyla bu çalışma makalede teknik örnek olarak kullanılabilir; farklı model ailelerinde duyarlılık, yanlış alarm veya bağımsız kullanılabilirlik tahmini olarak kullanılamaz.</p>
+<h2>Kaynaklar</h2>
+<ol>
+<li>Piir ve ark. (2018). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6371683/">Best Practices for QSAR Model Reporting</a>. 1.533 makalelik ampirik belge incelemesi.</li>
+<li>Ruusmann, Sild ve Maran (2015). <a href="https://doi.org/10.1186/s13321-015-0082-6">QSAR DataBank repository</a>. Model deposu ve mimarisi.</li>
+<li>Phan ve ark. (2026). <a href="https://doi.org/10.1186/s13321-026-01175-9">ProQSAR</a>. Araç ve kendi benchmark değerlendirmesi.</li>
+<li>Dalmau ve Alegre-Requena. <a href="https://robert.readthedocs.io/en/latest/">ROBERT dokümantasyonu ve özgün yayın bilgisi</a>, <a href="https://robert.readthedocs.io/en/latest/Report/score.html">VERIFY/CheckML kontrolleri</a>.</li>
+<li>DTC Laboratory. <a href="https://teqip.jdvu.ac.in/QSAR_Tools/DTCLab/">XternalValidationPlus ve diğer QSAR araçlarının geliştirici açıklamaları</a>.</li>
+<li>Wallach ve Heifets (2018). <a href="https://pubmed.ncbi.nlm.nih.gov/29698607/">Most Ligand-Based Classification Benchmarks Reward Memorization Rather than Generalization</a>.</li>
+<li>Joeres ve ark. (2025). <a href="https://doi.org/10.1038/s41467-025-58606-8">Data splitting to avoid information leakage with DataSAIL</a>. Yayıncı sayfası 2026 ek bildirimini de listeler.</li>
+<li>Mansouri ve ark. (2024). <a href="https://doi.org/10.1186/s13321-024-00814-3">Free and open-source QSAR-ready workflow</a>.</li>
+<li>OECD (2024). <a href="https://doi.org/10.1787/bbdac345-en">(Q)SAR Assessment Framework, ikinci baskı</a>.</li>
+<li>Nael, Alakonda ve Elokely (2026). <a href="https://doi.org/10.1021/acs.jcim.6c00514">Defining the Data set Defines the QSAR Claim</a>. Veri sözleşmesi önerisi.</li>
+<li>Sheridan (2013). <a href="https://doi.org/10.1021/ci400084k">Time-split cross-validation as a method for estimating the goodness of prospective prediction</a>.</li>
+<li>Landrum ve ark. (2023). <a href="https://doi.org/10.1186/s13321-023-00787-9">SIMPD</a>.</li>
+<li>Li ve Sun (2026). <a href="https://doi.org/10.1021/acs.jcim.5c02465">Toward More Trustworthy QSAR</a>.</li>
+<li>Golbraikh ve Tropsha (2002). <a href="https://pubmed.ncbi.nlm.nih.gov/11858635/">Beware of q²!</a>.</li>
+<li>Rücker ve ark. (2007). <a href="https://doi.org/10.1021/ci700157b">y-Randomization and its variants in QSPR/QSAR</a>.</li>
+<li><a href="https://robert.readthedocs.io/en/latest/Modules/verify.html">ROBERT VERIFY modülünün belgelenmiş giriş ve testleri</a>. Kaynak 4 ile aynı projeye ait dokümantasyon; bağımsız çalışma değildir.</li>
+<li>Merck. <a href="https://merck.github.io/puqsar/">puqsar yöntemleri ve ilgili özgün yayınlar</a>.</li>
+<li>Hirschfeld ve ark. (2020). <a href="https://doi.org/10.1021/acs.jcim.0c00502">Uncertainty Quantification Using Neural Networks for Molecular Property Prediction</a>.</li>
+<li>McCloskey ve ark. (2019). <a href="https://doi.org/10.1073/pnas.1820657116">Using attribution to decode binding mechanism in neural network models for chemistry</a>.</li>
+<li>van Tilborg, Alenicheva ve Grisoni (2022). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9749029/">Exposing the Limitations of Molecular Machine Learning with Activity Cliffs</a>, <a href="https://github.com/molML/MoleculeACE">MoleculeACE yazılımı</a>.</li>
+<li>Mansouri ve ark. (2018). <a href="https://doi.org/10.1186/s13321-018-0263-1">OPERA models for predicting physicochemical properties and environmental fate endpoints</a>.</li>
+<li>ECHA. <a href="https://echa.europa.eu/support/registration/how-to-avoid-unnecessary-testing-on-animals/qsar-models">QSAR models ve bağımsız değerlendirme için belgeleme</a>.</li>
+</ol>
+</main></html>

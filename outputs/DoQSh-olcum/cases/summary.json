@@ -1,0 +1,53 @@
+{
+  "clean": {
+    "counts": {
+      "train": {
+        "match": 513
+      },
+      "test": {
+        "match": 129
+      }
+    },
+    "alternative_unit_hints": 0,
+    "replay_mismatches": 0
+  },
+  "wrong_label": {
+    "counts": {
+      "train": {
+        "match": 513
+      },
+      "test": {
+        "value_mismatch": 129
+      }
+    },
+    "alternative_unit_hints": 129,
+    "replay_mismatches": 0
+  },
+  "converted_reference": {
+    "counts": {
+      "train": {
+        "match": 513
+      },
+      "test": {
+        "match": 129
+      }
+    },
+    "alternative_unit_hints": 0,
+    "replay_mismatches": 0
+  },
+  "incomplete_reference": {
+    "counts": {
+      "train": {
+        "match": 513
+      },
+      "test": {
+        "reference_missing": 1,
+        "ambiguous_reference": 1,
+        "structure_mismatch": 1,
+        "match": 126
+      }
+    },
+    "alternative_unit_hints": 0,
+    "replay_mismatches": 0
+  }
+}

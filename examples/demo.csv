@@ -1,0 +1,7 @@
+smiles,split,y,y_pred
+CCO,train,1,
+CCC,train,2,
+c1ccccc1,train,4,
+OCC,test,1,1.2
+CCN,test,2,1.6
+C1CCCCC1,external,3,2.7

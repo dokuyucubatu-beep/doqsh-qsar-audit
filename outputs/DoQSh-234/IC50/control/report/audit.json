@@ -1,0 +1,1259 @@
+{
+  "version": "0.3.0a9",
+  "rdkit": "2025.09.6",
+  "counts": {
+    "train": 31,
+    "test": 11,
+    "external": 0
+  },
+  "inputs": {
+    "data": {
+      "name": "submitted.csv",
+      "sha256": "6e2883bd065397dc400eca6aaf51169ef32339b60462ebf3d6ec2c46f779ee4d"
+    },
+    "model": {
+      "name": "model.json",
+      "sha256": "c965a85e02d5c165db28ea82e29e183519aa924f2bbd5b5bb698ffb93ea57efe"
+    }
+  },
+  "findings": [
+    {
+      "title": "RDKit sürümü (model / denetim)",
+      "status": "Aynı sürüm",
+      "detail": "Model dosyasında kayıtlı RDKit sürümü kurulu sürümle aynı."
+    },
+    {
+      "title": "Ölçülen özellik ve birim (endpoint)",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Algoritma ve ön işleme",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Moleküler standardizasyon protokolü",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Yapıların okunabilirliği",
+      "status": "Hesaplandı",
+      "detail": "0 satırda yapı okunamadı. Kanonik izomerik SMILES karşılaştırıldı. Tuz ve tautomer eşdeğerliği incelenmedi."
+    },
+    {
+      "title": "Molekül örtüşmesi (train / test)",
+      "status": "Örtüşme gözlenmedi",
+      "detail": "0/11 değerlendirme satırı referans kümesinde de var. "
+    },
+    {
+      "title": "İskelet ayrımı (train / test)",
+      "status": "Örtüşme gözlendi",
+      "detail": "10/11 halkalı değerlendirme kaydı ortak Bemis–Murcko iskeleti taşıyor. Halkasız yapılar karşılaştırma dışında. Bu kontrol çapraz doğrulama yapıldığını göstermez."
+    },
+    {
+      "title": "Y-randomization",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Uygulanabilirlik alanı",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "SHAP analizi",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Mekanistik yorum",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Tahmin belirsizliği ve kalibrasyon",
+      "status": "Bilgi sunulmadı",
+      "detail": "Model kartında açıklama bulunmuyor."
+    },
+    {
+      "title": "Bağımsız dış validasyon",
+      "status": "Dış küme sunulmadı",
+      "detail": "0 external kaydı. Bağımsız köken doğrulanmadı."
+    }
+  ],
+  "metrics": {
+    "test": {
+      "n_total": 11,
+      "n_scored": 9,
+      "rmse": 0.24834231772238455,
+      "mae": 0.20555138347071178,
+      "r2": 0.5990250551017133
+    }
+  },
+  "scope": "Kayıtlı modelin tahminleri RDKit özellikleriyle yeniden hesaplandı. Eğitim geçmişi doğrulanmadı. OECD uygunluk onayı değildir.",
+  "target_check": {
+    "reference_file": "reference.csv",
+    "sha256": "8cf6f8eaaefe7fa1deb144f5936d89e5dce635465672d4d82c19dd209c2f74a6",
+    "target_unit": "pIC50",
+    "tolerance": 0.00500001,
+    "counts": {
+      "train": {
+        "match": 29,
+        "value_mismatch": 2
+      },
+      "test": {
+        "match": 6,
+        "value_mismatch": 1,
+        "bound_match": 1,
+        "relation_mismatch": 1,
+        "assay_unverified": 1,
+        "endpoint_unverified": 1
+      }
+    },
+    "records": [
+      {
+        "row": 2,
+        "split": "train",
+        "compound_id": "32829",
+        "reference_rows": [
+          2
+        ],
+        "observed": 8.05,
+        "reference_value": 9.0,
+        "reference_unit": "nM",
+        "expected": 8.045757490560675,
+        "abs_delta": 0.004242509439325914,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 3,
+        "split": "test",
+        "compound_id": "36538",
+        "reference_rows": [
+          3
+        ],
+        "observed": 8.7,
+        "reference_value": 0.002,
+        "reference_unit": "uM",
+        "expected": 8.698970004336019,
+        "abs_delta": 0.001029995663980543,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 4,
+        "split": "train",
+        "compound_id": "38973",
+        "reference_rows": [
+          4
+        ],
+        "observed": 8.19,
+        "reference_value": 6.4,
+        "reference_unit": "nM",
+        "expected": 8.193820026016112,
+        "abs_delta": 0.003820026016112976,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 5,
+        "split": "train",
+        "compound_id": "42481",
+        "reference_rows": [
+          5
+        ],
+        "observed": 8.12,
+        "reference_value": 7.6,
+        "reference_unit": "nM",
+        "expected": 8.119186407719209,
+        "abs_delta": 0.0008135922807905871,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 6,
+        "split": "train",
+        "compound_id": "42491",
+        "reference_rows": [
+          6
+        ],
+        "observed": 8.3,
+        "reference_value": 5.0,
+        "reference_unit": "nM",
+        "expected": 8.301029995663981,
+        "abs_delta": 0.001029995663980543,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 7,
+        "split": "train",
+        "compound_id": "44937",
+        "reference_rows": [
+          7
+        ],
+        "observed": 8.05,
+        "reference_value": 9.0,
+        "reference_unit": "nM",
+        "expected": 8.045757490560675,
+        "abs_delta": 0.004242509439325914,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 8,
+        "split": "train",
+        "compound_id": "44945",
+        "reference_rows": [
+          8
+        ],
+        "observed": 7.96,
+        "reference_value": 11.0,
+        "reference_unit": "nM",
+        "expected": 7.958607314841775,
+        "abs_delta": 0.0013926851582253263,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 9,
+        "split": "train",
+        "compound_id": "46040",
+        "reference_rows": [
+          9
+        ],
+        "observed": 7.64,
+        "reference_value": 23.0,
+        "reference_unit": "nM",
+        "expected": 7.638272163982407,
+        "abs_delta": 0.0017278360175927432,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 10,
+        "split": "test",
+        "compound_id": "46046",
+        "reference_rows": [
+          10
+        ],
+        "observed": 8.15,
+        "reference_value": 7.0,
+        "reference_unit": "uM",
+        "expected": 5.154901959985743,
+        "abs_delta": 2.9950980400142573,
+        "hint": null,
+        "status": "value_mismatch"
+      },
+      {
+        "row": 11,
+        "split": "train",
+        "compound_id": "47359",
+        "reference_rows": [
+          11
+        ],
+        "observed": 8.05,
+        "reference_value": 9.0,
+        "reference_unit": "nM",
+        "expected": 8.045757490560675,
+        "abs_delta": 0.004242509439325914,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 12,
+        "split": "test",
+        "compound_id": "47365",
+        "reference_rows": [
+          12
+        ],
+        "observed": 8.38,
+        "reference_value": 4.2,
+        "reference_unit": "nM",
+        "expected": 8.3767507096021,
+        "abs_delta": 0.003249290397901561,
+        "hint": null,
+        "status": "bound_match"
+      },
+      {
+        "row": 13,
+        "split": "test",
+        "compound_id": "50048",
+        "reference_rows": [
+          13
+        ],
+        "observed": 8.32,
+        "reference_value": 4.8,
+        "reference_unit": "nM",
+        "expected": 8.318758762624412,
+        "abs_delta": 0.0012412373755879003,
+        "hint": null,
+        "status": "relation_mismatch"
+      },
+      {
+        "row": 14,
+        "split": "train",
+        "compound_id": "51281",
+        "reference_rows": [
+          14
+        ],
+        "observed": 8.35,
+        "reference_value": 4.5,
+        "reference_unit": "nM",
+        "expected": 8.346787486224656,
+        "abs_delta": 0.003212513775343595,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 15,
+        "split": "train",
+        "compound_id": "51289",
+        "reference_rows": [
+          15
+        ],
+        "observed": 7.92,
+        "reference_value": 12.0,
+        "reference_unit": "nM",
+        "expected": 7.920818753952375,
+        "abs_delta": 0.0008187539523749621,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 16,
+        "split": "train",
+        "compound_id": "52543",
+        "reference_rows": [
+          16
+        ],
+        "observed": 8.68,
+        "reference_value": 2.1,
+        "reference_unit": "nM",
+        "expected": 8.67778070526608,
+        "abs_delta": 0.0022192947339192415,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 17,
+        "split": "train",
+        "compound_id": "53829",
+        "reference_rows": [
+          17
+        ],
+        "observed": 8.4,
+        "reference_value": 4.0,
+        "reference_unit": "nM",
+        "expected": 8.397940008672037,
+        "abs_delta": 0.0020599913279628623,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 18,
+        "split": "test",
+        "compound_id": "53836",
+        "reference_rows": [
+          18
+        ],
+        "observed": 7.85,
+        "reference_value": 14.0,
+        "reference_unit": "nM",
+        "expected": null,
+        "abs_delta": null,
+        "hint": null,
+        "status": "assay_unverified"
+      },
+      {
+        "row": 19,
+        "split": "train",
+        "compound_id": "55011",
+        "reference_rows": [
+          19
+        ],
+        "observed": 7.89,
+        "reference_value": 13.0,
+        "reference_unit": "nM",
+        "expected": 7.886056647693163,
+        "abs_delta": 0.003943352306836623,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 20,
+        "split": "train",
+        "compound_id": "56279",
+        "reference_rows": [
+          20
+        ],
+        "observed": 7.35,
+        "reference_value": 45.0,
+        "reference_unit": "nM",
+        "expected": 7.346787486224656,
+        "abs_delta": 0.003212513775343595,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 21,
+        "split": "train",
+        "compound_id": "58671",
+        "reference_rows": [
+          21
+        ],
+        "observed": 7.82,
+        "reference_value": 15.0,
+        "reference_unit": "nM",
+        "expected": 7.823908740944319,
+        "abs_delta": 0.003908740944318367,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 22,
+        "split": "test",
+        "compound_id": "58680",
+        "reference_rows": [
+          22
+        ],
+        "observed": 8.38,
+        "reference_value": 4.2,
+        "reference_unit": "nM",
+        "expected": null,
+        "abs_delta": null,
+        "hint": null,
+        "status": "endpoint_unverified"
+      },
+      {
+        "row": 23,
+        "split": "train",
+        "compound_id": "60085",
+        "reference_rows": [
+          23
+        ],
+        "observed": 8.3,
+        "reference_value": 5.0,
+        "reference_unit": "nM",
+        "expected": 8.301029995663981,
+        "abs_delta": 0.001029995663980543,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 24,
+        "split": "test",
+        "compound_id": "60093",
+        "reference_rows": [
+          24
+        ],
+        "observed": 7.54,
+        "reference_value": 29.0,
+        "reference_unit": "nM",
+        "expected": 7.537602002101044,
+        "abs_delta": 0.0023979978989556727,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 25,
+        "split": "train",
+        "compound_id": "61419",
+        "reference_rows": [
+          25
+        ],
+        "observed": 8.0,
+        "reference_value": 10.0,
+        "reference_unit": "nM",
+        "expected": 8.0,
+        "abs_delta": 0.0,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 26,
+        "split": "train",
+        "compound_id": "62751",
+        "reference_rows": [
+          26
+        ],
+        "observed": 8.3,
+        "reference_value": 5.0,
+        "reference_unit": "nM",
+        "expected": 8.301029995663981,
+        "abs_delta": 0.001029995663980543,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 27,
+        "split": "train",
+        "compound_id": "62759",
+        "reference_rows": [
+          27
+        ],
+        "observed": 7.89,
+        "reference_value": 13.0,
+        "reference_unit": "nM",
+        "expected": 7.886056647693163,
+        "abs_delta": 0.003943352306836623,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 28,
+        "split": "train",
+        "compound_id": "62768",
+        "reference_rows": [
+          28
+        ],
+        "observed": 7.44,
+        "reference_value": 36.0,
+        "reference_unit": "nM",
+        "expected": 7.443697499232712,
+        "abs_delta": 0.0036974992327118983,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 29,
+        "split": "train",
+        "compound_id": "64104",
+        "reference_rows": [
+          29
+        ],
+        "observed": 8.43,
+        "reference_value": 3.7,
+        "reference_unit": "nM",
+        "expected": 8.431798275933005,
+        "abs_delta": 0.0017982759330053,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 30,
+        "split": "test",
+        "compound_id": "64112",
+        "reference_rows": [
+          30
+        ],
+        "observed": 7.92,
+        "reference_value": 12.0,
+        "reference_unit": "nM",
+        "expected": 7.920818753952375,
+        "abs_delta": 0.0008187539523749621,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 31,
+        "split": "train",
+        "compound_id": "65322",
+        "reference_rows": [
+          31
+        ],
+        "observed": 8.62,
+        "reference_value": 2.4,
+        "reference_unit": "nM",
+        "expected": 8.619788758288394,
+        "abs_delta": 0.00021124171160558092,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 32,
+        "split": "train",
+        "compound_id": "65330",
+        "reference_rows": [
+          32
+        ],
+        "observed": 8.15,
+        "reference_value": 7.0,
+        "reference_unit": "nM",
+        "expected": 8.154901959985743,
+        "abs_delta": 0.004901959985742721,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 33,
+        "split": "train",
+        "compound_id": "65340",
+        "reference_rows": [
+          33
+        ],
+        "observed": 8.05,
+        "reference_value": 9.0,
+        "reference_unit": "nM",
+        "expected": 8.045757490560675,
+        "abs_delta": 0.004242509439325914,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 34,
+        "split": "test",
+        "compound_id": "65346",
+        "reference_rows": [
+          34
+        ],
+        "observed": 8.6,
+        "reference_value": 2.5,
+        "reference_unit": "nM",
+        "expected": 8.602059991327963,
+        "abs_delta": 0.0020599913279628623,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 35,
+        "split": "train",
+        "compound_id": "66637",
+        "reference_rows": [
+          35
+        ],
+        "observed": 8.6,
+        "reference_value": 2.5,
+        "reference_unit": "nM",
+        "expected": 8.602059991327963,
+        "abs_delta": 0.0020599913279628623,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 36,
+        "split": "test",
+        "compound_id": "66642",
+        "reference_rows": [
+          36
+        ],
+        "observed": 8.7,
+        "reference_value": 2.0,
+        "reference_unit": "nM",
+        "expected": 8.698970004336019,
+        "abs_delta": 0.001029995663980543,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 37,
+        "split": "train",
+        "compound_id": "66648",
+        "reference_rows": [
+          37
+        ],
+        "observed": 7.75,
+        "reference_value": 18.0,
+        "reference_unit": "nM",
+        "expected": 7.7447274948966935,
+        "abs_delta": 0.005272505103306457,
+        "hint": null,
+        "status": "value_mismatch"
+      },
+      {
+        "row": 38,
+        "split": "train",
+        "compound_id": "67884",
+        "reference_rows": [
+          38
+        ],
+        "observed": 7.8,
+        "reference_value": 16.0,
+        "reference_unit": "nM",
+        "expected": 7.795880017344075,
+        "abs_delta": 0.0041199826559248365,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 39,
+        "split": "test",
+        "compound_id": "69154",
+        "reference_rows": [
+          39
+        ],
+        "observed": 8.49,
+        "reference_value": 3.2,
+        "reference_unit": "nM",
+        "expected": 8.494850021680094,
+        "abs_delta": 0.004850021680093519,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 40,
+        "split": "train",
+        "compound_id": "69159",
+        "reference_rows": [
+          40
+        ],
+        "observed": 8.49,
+        "reference_value": 3.2,
+        "reference_unit": "nM",
+        "expected": 8.494850021680094,
+        "abs_delta": 0.004850021680093519,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 41,
+        "split": "train",
+        "compound_id": "70596",
+        "reference_rows": [
+          41
+        ],
+        "observed": 7.58,
+        "reference_value": 26.0,
+        "reference_unit": "nM",
+        "expected": 7.585026652029182,
+        "abs_delta": 0.005026652029181733,
+        "hint": null,
+        "status": "value_mismatch"
+      },
+      {
+        "row": 42,
+        "split": "train",
+        "compound_id": "71812",
+        "reference_rows": [
+          42
+        ],
+        "observed": 8.1,
+        "reference_value": 8.0,
+        "reference_unit": "nM",
+        "expected": 8.096910013008056,
+        "abs_delta": 0.0030899869919434053,
+        "hint": null,
+        "status": "match"
+      },
+      {
+        "row": 43,
+        "split": "train",
+        "compound_id": "71819",
+        "reference_rows": [
+          43
+        ],
+        "observed": 7.66,
+        "reference_value": 22.0,
+        "reference_unit": "nM",
+        "expected": 7.657577319177793,
+        "abs_delta": 0.0024226808222067575,
+        "hint": null,
+        "status": "match"
+      }
+    ]
+  },
+  "model_format": "doqsh-model-v2",
+  "estimator": "linear",
+  "n_features": 4,
+  "rdkit_check": {
+    "model": "2025.09.6",
+    "installed": "2025.09.6",
+    "status": "same"
+  },
+  "unreadable_train_rows": [],
+  "scores": {
+    "test": {
+      "submitted": {
+        "n": 9,
+        "molecules": 9,
+        "r2": 0.5990250551017133,
+        "rmse": 0.24834231772238455,
+        "rmse_ci95": [
+          0.15035746020023216,
+          0.32394122286771904
+        ]
+      },
+      "replayed": {
+        "n": 9,
+        "molecules": 9,
+        "r2": 0.5990250551017133,
+        "rmse": 0.24834231772238455,
+        "rmse_ci95": [
+          0.15035746020023216,
+          0.32394122286771904
+        ]
+      },
+      "paired_replayed": {
+        "n": 9,
+        "molecules": 9,
+        "r2": 0.5990250551017133,
+        "rmse": 0.24834231772238455,
+        "rmse_ci95": [
+          0.15035746020023216,
+          0.32394122286771904
+        ]
+      },
+      "unseen": {
+        "n": 9,
+        "molecules": 9,
+        "r2": 0.5990250551017133,
+        "rmse": 0.24834231772238455,
+        "rmse_ci95": [
+          0.15035746020023216,
+          0.32394122286771904
+        ]
+      }
+    }
+  },
+  "records": [
+    {
+      "row": 3,
+      "split": "test",
+      "key": "COc1ccc(C(=O)c2coc(S(N)(=O)=O)c2)cc1",
+      "source_id": "",
+      "observed": 8.7,
+      "submitted": 8.335409633256742,
+      "replayed": 8.335409633256742,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 10,
+      "split": "test",
+      "key": "CN(C)Cc1cc(S(=O)(=O)c2coc(S(N)(=O)=O)c2)ccc1O.Cl",
+      "source_id": "",
+      "observed": 8.15,
+      "submitted": 7.955343079197209,
+      "replayed": 7.955343079197209,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 12,
+      "split": "test",
+      "key": "Cc1ccc(S(=O)(=O)c2coc(S(N)(=O)=O)c2)cc1",
+      "source_id": "",
+      "observed": null,
+      "submitted": 8.324307404895357,
+      "replayed": 8.324307404895357,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 13,
+      "split": "test",
+      "key": "CC(C)CNCc1ccc(C(=O)c2csc(S(N)(=O)=O)c2)cc1.Cl",
+      "source_id": "",
+      "observed": null,
+      "submitted": 8.110544003994525,
+      "replayed": 8.110544003994525,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 18,
+      "split": "test",
+      "key": "CC(C)CNCc1ccc(S(=O)(=O)c2csc(S(N)(=O)=O)c2)cc1O.Cl",
+      "source_id": "",
+      "observed": 7.85,
+      "submitted": 7.8466907536138635,
+      "replayed": 7.8466907536138635,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 22,
+      "split": "test",
+      "key": "NS(=O)(=O)c1cc(S(=O)(=O)c2ccc(O)cc2)co1",
+      "source_id": "",
+      "observed": 8.38,
+      "submitted": 8.212980584467644,
+      "replayed": 8.212980584467644,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 24,
+      "split": "test",
+      "key": "CCCCNCc1ccc(S(=O)(=O)c2csc(S(N)(=O)=O)c2)cc1.Cl",
+      "source_id": "",
+      "observed": 7.54,
+      "submitted": 7.915434835487254,
+      "replayed": 7.915434835487254,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 30,
+      "split": "test",
+      "key": "CC(C)CNCc1cccc(S(=O)(=O)c2csc(S(N)(=O)=O)c2)c1.Cl",
+      "source_id": "",
+      "observed": 7.92,
+      "submitted": 7.964537711317989,
+      "replayed": 7.964537711317989,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 34,
+      "split": "test",
+      "key": "COc1ccc(S(=O)(=O)c2coc(S(N)(=O)=O)c2)cc1",
+      "source_id": "",
+      "observed": 8.6,
+      "submitted": 8.189403340580204,
+      "replayed": 8.189403340580204,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 36,
+      "split": "test",
+      "key": "Cc1ccc(C(=O)c2csc(S(N)(=O)=O)c2)cc1",
+      "source_id": "",
+      "observed": 8.7,
+      "submitted": 8.517543384384163,
+      "replayed": 8.517543384384163,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    },
+    {
+      "row": 39,
+      "split": "test",
+      "key": "COc1ccc(C(=O)c2csc(S(N)(=O)=O)c2)cc1",
+      "source_id": "",
+      "observed": 8.49,
+      "submitted": 8.38263932006901,
+      "replayed": 8.38263932006901,
+      "absolute_error": 0.0,
+      "replay_status": "replayed",
+      "replay_detail": "",
+      "matching_train_rows": [],
+      "matching_test_rows": [],
+      "source_overlap": null,
+      "comparison": "within_tolerance"
+    }
+  ],
+  "atol": 1e-06,
+  "coverage": {
+    "test": {
+      "total": 11,
+      "missing_submission": 0,
+      "missing_target": 2,
+      "unreadable_structure": 0,
+      "not_replayed": 0,
+      "mismatched": 0
+    }
+  },
+  "compared": 11,
+  "mismatched_rows": [],
+  "scientific_checks": {},
+  "classical_validation": {
+    "loo": {
+      "status": "skipped",
+      "reason": "Yalnızca yeniden hesaplama modu seçildi."
+    },
+    "panels": {
+      "test · Model": {
+        "n": 9,
+        "status": "computed",
+        "rmsep": 0.24834231772238455,
+        "mae": 0.20555138347071178,
+        "roy_mae_all": {
+          "n": 9,
+          "mae": 0.20555138347071178,
+          "sd": 0.14781864721890622,
+          "mae_plus_3sd": 0.6490073251274304,
+          "grade": "bad"
+        },
+        "roy_mae_trimmed": {
+          "n": 9,
+          "mae": 0.20555138347071178,
+          "sd": 0.14781864721890622,
+          "mae_plus_3sd": 0.6490073251274304,
+          "grade": "bad"
+        },
+        "bias": -0.11222415084732439,
+        "sse": 0.5550651609455322,
+        "ccc": 0.7147583515387159,
+        "pearson_r": 0.882790708644572,
+        "pearson_r2": 0.7793194352691856,
+        "q2_f2": 0.5990250551017133,
+        "q2_f1": 0.6795720537980048,
+        "q2_f3": 0.45091240883722195,
+        "k": 1.0141785680162074,
+        "k_prime": 0.9853226945226731,
+        "r0_sq": 0.6858343125036424,
+        "r0_prime_sq": 0.05752197762629241,
+        "relative_gap": 0.1199573865795512,
+        "relative_gap_prime": 0.9261894737599817,
+        "roy_raw": {
+          "rm2": 0.5410398922673847,
+          "rm2_prime": 0.11722005533333861,
+          "mean_rm2": 0.32912997380036163,
+          "delta_rm2": 0.42381983693404607
+        },
+        "roy_scaled": {
+          "rm2": 0.6040630620758577,
+          "rm2_prime": 0.3088823108625864,
+          "mean_rm2": 0.456472686469222,
+          "delta_rm2": 0.2951807512132713
+        },
+        "gt": {
+          "status": "fail",
+          "criteria": {
+            "q2_loo_gt_05": null,
+            "pearson_r2_gt_06": true,
+            "slope_and_gap_either": false,
+            "origin_delta_lt_03": false
+          },
+          "forward": false,
+          "reverse": false,
+          "q2_loo": null
+        },
+        "eligible_rows": 11
+      },
+      "test · Bildirilen CSV": {
+        "n": 9,
+        "status": "computed",
+        "rmsep": 0.24834231772238455,
+        "mae": 0.20555138347071178,
+        "roy_mae_all": {
+          "n": 9,
+          "mae": 0.20555138347071178,
+          "sd": 0.14781864721890622,
+          "mae_plus_3sd": 0.6490073251274304,
+          "grade": "bad"
+        },
+        "roy_mae_trimmed": {
+          "n": 9,
+          "mae": 0.20555138347071178,
+          "sd": 0.14781864721890622,
+          "mae_plus_3sd": 0.6490073251274304,
+          "grade": "bad"
+        },
+        "bias": -0.11222415084732439,
+        "sse": 0.5550651609455322,
+        "ccc": 0.7147583515387159,
+        "pearson_r": 0.882790708644572,
+        "pearson_r2": 0.7793194352691856,
+        "q2_f2": 0.5990250551017133,
+        "q2_f1": 0.6795720537980048,
+        "q2_f3": 0.45091240883722195,
+        "k": 1.0141785680162074,
+        "k_prime": 0.9853226945226731,
+        "r0_sq": 0.6858343125036424,
+        "r0_prime_sq": 0.05752197762629241,
+        "relative_gap": 0.1199573865795512,
+        "relative_gap_prime": 0.9261894737599817,
+        "roy_raw": {
+          "rm2": 0.5410398922673847,
+          "rm2_prime": 0.11722005533333861,
+          "mean_rm2": 0.32912997380036163,
+          "delta_rm2": 0.42381983693404607
+        },
+        "roy_scaled": {
+          "rm2": 0.6040630620758577,
+          "rm2_prime": 0.3088823108625864,
+          "mean_rm2": 0.456472686469222,
+          "delta_rm2": 0.2951807512132713
+        },
+        "gt": {
+          "status": "fail",
+          "criteria": {
+            "q2_loo_gt_05": null,
+            "pearson_r2_gt_06": true,
+            "slope_and_gap_either": false,
+            "origin_delta_lt_03": false
+          },
+          "forward": false,
+          "reverse": false,
+          "q2_loo": null
+        },
+        "eligible_rows": 11
+      },
+      "test · Referans kümelerde görülmeyen yapılar": {
+        "n": 9,
+        "status": "computed",
+        "rmsep": 0.24834231772238455,
+        "mae": 0.20555138347071178,
+        "roy_mae_all": {
+          "n": 9,
+          "mae": 0.20555138347071178,
+          "sd": 0.14781864721890622,
+          "mae_plus_3sd": 0.6490073251274304,
+          "grade": "bad"
+        },
+        "roy_mae_trimmed": {
+          "n": 9,
+          "mae": 0.20555138347071178,
+          "sd": 0.14781864721890622,
+          "mae_plus_3sd": 0.6490073251274304,
+          "grade": "bad"
+        },
+        "bias": -0.11222415084732439,
+        "sse": 0.5550651609455322,
+        "ccc": 0.7147583515387159,
+        "pearson_r": 0.882790708644572,
+        "pearson_r2": 0.7793194352691856,
+        "q2_f2": 0.5990250551017133,
+        "q2_f1": 0.6795720537980048,
+        "q2_f3": 0.45091240883722195,
+        "k": 1.0141785680162074,
+        "k_prime": 0.9853226945226731,
+        "r0_sq": 0.6858343125036424,
+        "r0_prime_sq": 0.05752197762629241,
+        "relative_gap": 0.1199573865795512,
+        "relative_gap_prime": 0.9261894737599817,
+        "roy_raw": {
+          "rm2": 0.5410398922673847,
+          "rm2_prime": 0.11722005533333861,
+          "mean_rm2": 0.32912997380036163,
+          "delta_rm2": 0.42381983693404607
+        },
+        "roy_scaled": {
+          "rm2": 0.6040630620758577,
+          "rm2_prime": 0.3088823108625864,
+          "mean_rm2": 0.456472686469222,
+          "delta_rm2": 0.2951807512132713
+        },
+        "gt": {
+          "status": "fail",
+          "criteria": {
+            "q2_loo_gt_05": null,
+            "pearson_r2_gt_06": true,
+            "slope_and_gap_either": false,
+            "origin_delta_lt_03": false
+          },
+          "forward": false,
+          "reverse": false,
+          "q2_loo": null
+        },
+        "eligible_rows": 11
+      }
+    }
+  },
+  "fit_trace": {
+    "status": "unverified",
+    "detail": "Fit kaydı sunulmadı."
+  },
+  "prediction_intervals": {
+    "status": "unverified",
+    "detail": "lower, upper, nominal sütunları gerekli."
+  },
+  "structural_neighbors": {
+    "method": "Morgan r=2, 2048 bit, kiralite açık, en yakın eğitim yapısı",
+    "records": [
+      {
+        "row": 3,
+        "split": "test",
+        "nearest_train_row": 20,
+        "tanimoto": 0.36
+      },
+      {
+        "row": 10,
+        "split": "test",
+        "nearest_train_row": 25,
+        "tanimoto": 0.782608695652174
+      },
+      {
+        "row": 12,
+        "split": "test",
+        "nearest_train_row": 25,
+        "tanimoto": 0.5319148936170213
+      },
+      {
+        "row": 13,
+        "split": "test",
+        "nearest_train_row": 19,
+        "tanimoto": 0.78
+      },
+      {
+        "row": 18,
+        "split": "test",
+        "nearest_train_row": 27,
+        "tanimoto": 0.72
+      },
+      {
+        "row": 22,
+        "split": "test",
+        "nearest_train_row": 25,
+        "tanimoto": 0.5652173913043478
+      },
+      {
+        "row": 24,
+        "split": "test",
+        "nearest_train_row": 27,
+        "tanimoto": 0.7142857142857143
+      },
+      {
+        "row": 30,
+        "split": "test",
+        "nearest_train_row": 43,
+        "tanimoto": 0.7755102040816326
+      },
+      {
+        "row": 34,
+        "split": "test",
+        "nearest_train_row": 20,
+        "tanimoto": 0.5348837209302325
+      },
+      {
+        "row": 36,
+        "split": "test",
+        "nearest_train_row": 35,
+        "tanimoto": 0.75
+      },
+      {
+        "row": 39,
+        "split": "test",
+        "nearest_train_row": 35,
+        "tanimoto": 0.6923076923076923
+      }
+    ],
+    "n_evaluated": 11,
+    "median": 0.7142857142857143
+  }
+}

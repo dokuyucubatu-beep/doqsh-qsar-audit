@@ -1,0 +1,115 @@
+<!doctype html><html lang=tr><meta charset=utf-8><title>Üç modelde DoQSh karşılaştırması</title><style>body{max-width:980px;margin:40px auto;padding:0 24px;font:16px/1.65 system-ui;color:#1b3634}h1,h2{color:#164b45}th,td{padding:9px;text-align:left;vertical-align:top;border-bottom:1px solid #ccdbd7}th{background:#eaf4f1}a{color:#126658}</style><main><h1>DoQSh, ProQSAR ve puqsar üç yayımlanmış modelde</h1>
+<p><strong>Kısa sonuç.</strong> Üç modelde de test hatasını yeniden hesaplama ve eğitim–değerlendirme örtüşmesini bulma görevlerinde DoQSh ile ProQSAR aynı sonuca ulaştı. ProQSAR'ın tekrar temizleme bileşeniyle test kümesinin kendi içindeki üç yapay tekrar da bulundu. DoQSh 0.3.0a9'un denenen raporu bu soruyu yanıtsız bıraktı. puqsar'ı tahmin aralığı ürettiği görevde değerlendirdik. Bu çalışma genel bir araç sıralaması veya kullanıcı deneyimi araştırması değildir.</p>
+<h2>Deney nasıl kuruldu?</h2>
+<p>Önce <a href="protokol.md">protokolü</a> yazdık. PI3Kγ ve ESOL geliştirme sırasında görülmüştü. PIM-1 bu karşılaştırmaya yeni eklendi. Özgün makalelerden yeniden hesaplanan sonuçlar ile yapay kontrol sonuçları ayrı tutuldu. Hiçbir model yeniden eğitilmedi.</p>
+<p>Kontrol kopyalarında her modeli üç soruyla sınadık. Bildirilen RMSE yanlış mı? Eğitimden değerlendirmeye aynı yapı taşınmış mı? Değerlendirme içinde bir yapı iki kez mi var? Her soru için bir bilinen hata ve bir hatasız karşılık oluşturduk. Toplam <strong>9 pozitif, 9 negatif görev</strong> elde edildi. Hatasız karşılıklar aynı modelin aynı yapısal olarak tekilleştirilmiş gözlemlerini yeniden kullanır. Bunlar 18 bağımsız veri kümesi değildir. “Hatasız” yalnızca sınanan hata türü için geçerlidir.</p>
+<p>Kararlar beklenen etiketleri okumayan ayrı işlevlerde üretildi. Tekrarlarda doğru kararla beraber eklenen kaydın kimliği istendi. Makale RMSE'siyle karşılaştırma eşiği kontrol kopyalarında 0,005 olarak sabitlendi. Hatalı kopyaya 0,30 eklendi. Dolayısıyla güç algılanan sınır vakaları veya gerçek dünyadaki yanlış alarm sıklığı burada ölçülmedi.</p>
+<h2>Hangi araç hangi soruyu yanıtladı?</h2>
+<table>
+<thead>
+<tr>
+<th>Görev</th>
+<th>DoQSh 0.3.0a9</th>
+<th>ProQSAR 0.0.9</th>
+<th>Merck puqsar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Yanlış RMSE beyanı</td>
+<td>3/3 hata, 0/3 yanlış alarm</td>
+<td>3/3 hata, 0/3 yanlış alarm</td>
+<td>Denenen işlevin kapsamı dışında</td>
+</tr>
+<tr>
+<td>Eğitimden değerlendirmeye kopya</td>
+<td>3/3 hata, 0/3 yanlış alarm</td>
+<td>3/3 hata, 0/3 yanlış alarm</td>
+<td>Kapsam dışında</td>
+</tr>
+<tr>
+<td>Değerlendirme kümesi içinde kopya</td>
+<td>3 pozitif ve 3 negatif görevde hazır karar yok</td>
+<td>3/3 hata, 0/3 yanlış alarm</td>
+<td>Kapsam dışında</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ek iş miktarı.</strong> DoQSh'ın pakete dahil tahmin tablosu denetimi RMSE'yi hesaplıyor ve kümeler arası örtüşmeyi doğrudan uyarı ve satır numarasıyla raporluyor. ProQSAR için regresyon ölçüm işlevi kullanıldı. İki araçta da makaledeki beyanı sayısal değer olarak vermek ve toleransla karşılaştırmak için bizim kodumuz gerekti. ProQSAR'da ayrıca SMILES standardizasyonunu ve DuplicateHandler'ı çağırıp çıkarılan satırları özgün kayıtlara bağladık. Bir koşu tüm veri üzerinde, bir koşu yalnızca değerlendirme kümesi üzerinde yapıldı. DoQSh'ın hazır çıktısındaki özellik ile ProQSAR üzerindeki bu ek işlemler aynı kullanım biçimi değildir. Dakika, tıklama veya bağımsız kullanıcı başarısı ölçülmedi.</p>
+<p><strong>DoQSh için sınanmış düzeltme adayı.</strong> Sonradan yazılan <a href="ek_kontrol.py">ayrı bir deneme betiği</a>, kanonik yapıyı ve ilk satır kimliğini her kümede tutarak üç küme içi tekrarı da buldu. Üç hedef negatifinde yanlış alarm üretmedi. Bu deney kodu yayımlanmış DoQSh paketine eklenmedi, yukarıdaki sonuçlara da dahil edilmedi.</p>
+<h2>Özgün yayınlardan ne öğrendik?</h2>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Ölçüm ve yayımlanan tahmin çiftleri</th>
+<th>Yeniden hesaplanan</th>
+<th>Yorum</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/PatWalters/solubility/tree/d1536c58afe5e0e7ac4c96e2ffef496d5b98664b">Walters ESOL</a></td>
+<td>56 dış kayıt</td>
+<td>RMSE 1,02944 logS</td>
+<td>Yayımlanan katsayılar 56 tahmini en çok 0,00498 logS farkla yeniden üretti. DoQSh ana API'si mevcut model dosyasını açtı.</td>
+</tr>
+<tr>
+<td><a href="https://doi.org/10.1038/s41598-022-09843-0">PI3Kγ</a></td>
+<td>49 test kaydı</td>
+<td>RMSE 0,60264 pIC50</td>
+<td>Makalede 0,451. Denklemden 0,60309 elde edilmişti. Hazırladığımız ek tablo + sabit denklem JSON'u ana model API'sinde reddedildi. Yayımlanmış tahmin tablosu ayrı işlevle denetlenebildi.</td>
+</tr>
+<tr>
+<td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12796144/">PIM-1</a></td>
+<td>7 test kaydı</td>
+<td><strong>MSE 0,20477 pIC50²</strong>, RMSE 0,45252 pIC50</td>
+<td>Tablo 7 dış MSE'yi 0,42 veriyor. Tablo 6'daki 7 çiftten doğrudan o değer çıkmıyor. Eğitimde 21 çiftten MSE 0,10011 elde edildi ve bu, bildirilen 0,1 ile uyumlu.</td>
+</tr>
+</tbody>
+</table>
+<p>PIM-1 için test Pearson r² değeri 0,63131. Klasik 1−SSE/SST ise 0,46526. Makaledeki 0,63 Pearson r² ile uyumlu. MSE uyuşmazlığının nedeni kaynak hesap dosyaları olmadan belli değil. Ek 4S'deki tanımlayıcılar ve basılı Denklem 2 kullanıldığında en yüksek test tahmin farkı 0,01816 pIC50 oldu. Denklem katsayıları basılı hassasiyette olduğundan bu gözlem bir hesaplama hatası kararı değildir. MSE kontrolü doğrudan yayımlanmış ölçüm–tahmin çiftlerine dayanır. PIM-1 için molekül yapıları 28 ChEMBL kimliği üzerinden alındı.</p>
+<p><strong>Ürün açısından önemli sınır.</strong> Ana model API'si üç dosyanın yalnızca ESOL olanını kabul etti. Diğer iki dosya, literatürde basılan tanımlayıcı değerleriyle çalışmak için bizim hazırladığımız JSON'lar. Bu, iki makalenin hiçbir yolla desteklenemeyeceği anlamına gelmez. Denenen kurulumda tablodan denetime sorunsuz geçiş sağlanamadığını gösterir. Kontrol puanlarında iki denklem için de paket içindeki tablo denetim işlevi kullanıldı. Bu işlev model dosyasını kimliklendirmek için okuyor, tahminleri yeniden üretmiyor.</p>
+<h2>%90 tahmin aralıkları</h2>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align:right">Kalibrasyon / değerlendirme</th>
+<th>ProQSAR kapsama · tam genişlik</th>
+<th>puqsar kapsama · tam genişlik</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESOL</td>
+<td style="text-align:right">28 / 28</td>
+<td>26/28 (%92,9) · 3,288 logS</td>
+<td>25/28 (%89,3) · 2,893 logS</td>
+</tr>
+<tr>
+<td>PI3Kγ</td>
+<td style="text-align:right">49 / 45</td>
+<td>35/45 (%77,8) · 1,960 pIC50</td>
+<td>35/45 (%77,8) · 1,953 pIC50</td>
+</tr>
+<tr>
+<td>PIM-1</td>
+<td style="text-align:right">7 toplam test kaydı</td>
+<td>Yetersiz ayrı kalibrasyon ve değerlendirme verisi</td>
+<td>Aynı nedenle hesaplanmadı</td>
+</tr>
+</tbody>
+</table>
+<p>Her iki araca da sabit denklemin aynı nokta tahminleri verildi. ESOL'da dış tabloyu sonradan ikiye böldük. PI3Kγ'da test tablosunu kalibrasyon için yeniden kullandık. Bu küme eğitimle bir yapı, dış kümeyle iki yapı paylaşıyor. Dolayısıyla dış bağımsızlık veya ileriye dönük kapsama garantisi çıkarılamaz. ProQSAR'ın ConformalPredictor bileşeni ve puqsar'ın CP_homo işlevi aralıkları üretti. DoQSh, sunulan sınırlar ve ölçümlerden kapsanan örnek sayılarını doğruladı. Daha geniş bir aralık daha fazla örneği kapsayabildiğinden yalnızca kapsama yüzdesine göre sıralama yapılmadı.</p>
+<h2>Geliştirme sırası</h2>
+<ol>
+<li><strong>Küme içi ve kümeler arası tekrarları tek raporda ayır.</strong> İlk kayıt, eşleşen kayıt, küme, iki ölçüm ve fark görülsün. Varsayılan olarak hiçbir kaydı silme.</li>
+<li><strong>Yayımlanmış tahmin tablosunu bağımsız bir giriş türü yap.</strong> İkinci giriş türü adlandırılmış tanımlayıcılar ve katsayılar olsun. “Tablo yeniden puanlandı”, “denklemden çıktı üretildi” ve “SMILES'tan tanımlayıcı yeniden üretildi” ifadelerini kanıt düzeyine göre ayır.</li>
+<li><strong>Beyan edilen metriği rapora al.</strong> Ölçüt adı, formül, küme, kayıt sayısı ve yayımlanma hassasiyeti tutulursa RMSE–MSE ve Pearson r²–R² farkları görünür olur.</li>
+<li>Bu düzeltmelerden sonra aynı kontrol kopyalarını regresyon testleri olarak sakla. Başarı iddiasını daha önce görülmemiş modeller ve aracı geliştirmeyen araştırmacıların kurulumu ile ayrıca sına.</li>
+</ol>
+<h2>Kanıt dosyaları</h2>
+<p><a href="sonuclar/vaka-puanlari.csv">Görev bazında puanlar</a> · <a href="sonuclar/arac-kararlari.json">Araç kararları</a> · <a href="sonuclar/beklenen.json">Beklenen cevaplar</a> · <a href="sonuclar/ozet.json">Sayısal özet ve girdi özetleri</a> · <a href="sonuclar/pim1-denklem.csv">PIM-1 satırları</a> · <a href="sonuclar/ek-kontrol.json">Ek kontrol</a></p>
+<p><strong>Kaynaklar.</strong> PI3Kγ verisi Sadeghi ve arkadaşlarının <a href="https://doi.org/10.1038/s41598-022-09843-0">Scientific Reports makalesinden</a>, PIM-1 sayıları ve tanımlayıcıları <a href="https://doi.org/10.1177/11779322251410083">özgün makalenin</a> Tablo 5–7 ve ek Tablo 4S'sinden alınmıştır. PIM-1 yayını <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> altında paylaşılmıştır. Bu denetim ticari yeniden dağıtım izni vermez. Yapılar <a href="https://www.ebi.ac.uk/chembl/">ChEMBL</a> üzerinden kimlikle eşleştirilmiştir. ESOL, <a href="https://github.com/PatWalters/solubility/tree/d1536c58afe5e0e7ac4c96e2ffef496d5b98664b">Walters'ın sabit depo sürümündeki</a> uyarlama ve <a href="https://doi.org/10.17630/3a3a5abc-8458-4924-8e6c-b804347605e8">DLS-100</a> alt kümesidir. <a href="https://pypi.org/project/proqsar/0.0.9/">ProQSAR dağıtımı</a> ve <a href="https://github.com/Merck/puqsar/tree/6998b6d44a2908c0aa3c26de9d9e731d8e5d1ee2">puqsar'ın sabit kaynak sürümü</a> kullanılmıştır.</p>
+</main></html>

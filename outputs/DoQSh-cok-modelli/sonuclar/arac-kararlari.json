@@ -1,0 +1,1154 @@
+[
+  {
+    "case": "5b80a9d07867",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "5b80a9d07867",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "5b80a9d07867",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "5b80a9d07867",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "5b80a9d07867",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "5b80a9d07867",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "5b80a9d07867",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "5b80a9d07867",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "5b80a9d07867",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": true,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": true,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b4b3e3661bfa",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "e666a4a9e60c",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "aa8a024776c4",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "4180316f68ef",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": true,
+    "rows": [
+      "added-within"
+    ]
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "e48ed5aa8888",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "144440039d9f",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": true,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": true,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b212d18f7cae",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "38cdedef1432",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "eeca43959cd5",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b83320c28da4",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": true,
+    "rows": [
+      "added-within"
+    ]
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "699886401c5d",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "9e3a2129cb93",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": true,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": true,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "0be5e002572d",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "987a85528efb",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": true,
+    "rows": [
+      "added-cross"
+    ]
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "d18b4f4e0dc8",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "afe5083ed97c",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "DoQSh",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "DoQSh",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "DoQSh",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "ProQSAR",
+    "task": "metric",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "ProQSAR",
+    "task": "cross",
+    "flag": false,
+    "rows": []
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "ProQSAR",
+    "task": "within",
+    "flag": true,
+    "rows": [
+      "added-within"
+    ]
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "puqsar",
+    "task": "metric",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "puqsar",
+    "task": "cross",
+    "flag": null,
+    "rows": []
+  },
+  {
+    "case": "b62e153cfa20",
+    "tool": "puqsar",
+    "task": "within",
+    "flag": null,
+    "rows": []
+  }
+]

@@ -1,0 +1,28 @@
+import json,tempfile,unittest
+from pathlib import Path
+from doqsh.extra_checks import fit_trace,intervals,neighborhood
+from doqsh.targets import compare
+
+class ThreeChecks(unittest.TestCase):
+    def test_trace(self):
+        rows=[{"record_id":"a","split":"train"},{"record_id":"b","split":"external"}]
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"events.json"
+            for ids,expected in [(["a"],"no_overlap_in_log"),(["z"],"unverified"),(["b"],"leakage")]:
+                p.write_text(json.dumps([dict(stage="selection",fit_ids=ids)]))
+                self.assertEqual(fit_trace(rows,p)["status"],expected)
+        self.assertEqual(fit_trace(rows,None)["status"],"unverified")
+    def test_intervals(self):
+        rows=[dict(lower="1",upper="2",nominal=".9"),dict(lower="4",upper="1",nominal=".9"),dict(lower="0",upper="1",nominal=".9")]
+        rr=[dict(row=i+2,observed=2,split="test") for i in range(3)]
+        d=intervals(rows,rr);self.assertEqual(d["groups"][0]["coverage"],.5)
+        self.assertEqual(d["unusable_rows"],[3])
+    def test_neighbor(self):
+        d=neighborhood([dict(smiles="CCO",split="train"),dict(smiles="OCC",split="test")],[dict(row=3,key="CCO",split="test")])
+        self.assertEqual(d["records"][0]["nearest_train_row"],2);self.assertEqual(d["median"],1)
+    def test_potency(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"source.csv";p.write_text("compound_id,smiles,y,unit,endpoint,assay_id,relation\na,CC,10,uM,IC50,A,>\n")
+            row=dict(compound_id="a",smiles="CC",y=5,assay_id="A",split="test",relation="<")
+            for kw,s in [({},"bound_match"),({"relation":"="},"relation_mismatch"),({"assay_id":"B"},"assay_unverified")]:
+                self.assertEqual(compare([{**row,**kw}],p,"pIC50",1e-6)["records"][0]["status"],s)

@@ -1,0 +1,6 @@
+{
+  "endpoint": "ESOL · deneysel suda çözünürlük, log10(mol/L).",
+  "algorithm": "140 benzersiz yapı üzerinde en küçük kareler regresyonu. Teste 5 eğitim kaydı bilerek eklendi.",
+  "source": "DeepChem delaney-processed.csv / Delaney 2004, DOI 10.1021/ci034243x.",
+  "source_sha256": "8c06a76f0c6487d29ab0f903e6a7a7139f189ab3c1178f159c8be8964602f189"
+}

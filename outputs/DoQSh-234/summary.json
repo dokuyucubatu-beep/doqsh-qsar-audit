@@ -1,0 +1,237 @@
+{
+  "bio": {
+    "train": 31,
+    "test": 11,
+    "original": {
+      "train": {
+        "match": 29,
+        "value_mismatch": 2
+      },
+      "test": {
+        "match": 11
+      }
+    },
+    "original_flags": [
+      "66648",
+      "70596"
+    ],
+    "controls": {
+      "train": {
+        "match": 29,
+        "value_mismatch": 2
+      },
+      "test": {
+        "match": 6,
+        "value_mismatch": 1,
+        "bound_match": 1,
+        "relation_mismatch": 1,
+        "assay_unverified": 1,
+        "endpoint_unverified": 1
+      }
+    },
+    "test_scores": {
+      "n": 11,
+      "molecules": 11,
+      "r2": 0.5698718503069323,
+      "rmse": 0.2339461166317165,
+      "rmse_ci95": [
+        0.14830261818895013,
+        0.30269944419036077
+      ]
+    }
+  },
+  "leakage": {
+    "clean": {
+      "test_r2": -0.32897977491235,
+      "finding": {
+        "status": "no_overlap_in_log",
+        "events": [
+          {
+            "stage": "SelectKBest",
+            "n": 160,
+            "heldout": [],
+            "unknown": []
+          },
+          {
+            "stage": "Ridge",
+            "n": 160,
+            "heldout": [],
+            "unknown": []
+          }
+        ],
+        "sha256": "39ca219c1486e4383d1ab56fed70a8e9b25ef5d031357a65ef6580ac0828ffee",
+        "detail": "Yalnızca beyan edilen fit olayları ve dış bölme üyeliği denetlendi."
+      }
+    },
+    "leaky": {
+      "test_r2": 0.24614357616088067,
+      "finding": {
+        "status": "leakage",
+        "events": [
+          {
+            "stage": "SelectKBest",
+            "n": 240,
+            "heldout": [
+              "160",
+              "161",
+              "162",
+              "163",
+              "164",
+              "165",
+              "166",
+              "167",
+              "168",
+              "169",
+              "170",
+              "171",
+              "172",
+              "173",
+              "174",
+              "175",
+              "176",
+              "177",
+              "178",
+              "179",
+              "180",
+              "181",
+              "182",
+              "183",
+              "184",
+              "185",
+              "186",
+              "187",
+              "188",
+              "189",
+              "190",
+              "191",
+              "192",
+              "193",
+              "194",
+              "195",
+              "196",
+              "197",
+              "198",
+              "199",
+              "200",
+              "201",
+              "202",
+              "203",
+              "204",
+              "205",
+              "206",
+              "207",
+              "208",
+              "209",
+              "210",
+              "211",
+              "212",
+              "213",
+              "214",
+              "215",
+              "216",
+              "217",
+              "218",
+              "219",
+              "220",
+              "221",
+              "222",
+              "223",
+              "224",
+              "225",
+              "226",
+              "227",
+              "228",
+              "229",
+              "230",
+              "231",
+              "232",
+              "233",
+              "234",
+              "235",
+              "236",
+              "237",
+              "238",
+              "239"
+            ],
+            "unknown": []
+          },
+          {
+            "stage": "Ridge",
+            "n": 160,
+            "heldout": [],
+            "unknown": []
+          }
+        ],
+        "sha256": "b04f7142a57d386feee6b0c649d44c7ae29785b95c7e7a23aa4325f60fa57d7a",
+        "detail": "Yalnızca beyan edilen fit olayları ve dış bölme üyeliği denetlendi."
+      }
+    },
+    "absent": {
+      "status": "unverified",
+      "detail": "Fit kaydı sunulmadı."
+    }
+  },
+  "uncertainty": {
+    "train": 410,
+    "calibration": 103,
+    "test": 129,
+    "rank": 94,
+    "q": 2.9256443725664902,
+    "nominal90": {
+      "interval": {
+        "split": "test",
+        "nominal": 0.9,
+        "n": 129,
+        "covered": 117,
+        "coverage": 0.9069767441860465,
+        "mean_width": 5.851288745132981
+      },
+      "similarity_subgroups": {
+        "below_0.5": {
+          "n": 51,
+          "mae": 1.4140268150551896,
+          "covered": 44
+        },
+        "at_least_0.5": {
+          "n": 78,
+          "mae": 1.1038279514035945,
+          "covered": 73
+        }
+      },
+      "median_similarity": 0.52
+    },
+    "narrow_control": {
+      "interval": {
+        "split": "test",
+        "nominal": 0.9,
+        "n": 129,
+        "covered": 56,
+        "coverage": 0.43410852713178294,
+        "mean_width": 1.4628221862832453
+      },
+      "similarity_subgroups": {
+        "below_0.5": {
+          "n": 51,
+          "mae": 1.4140268150551896,
+          "covered": 20
+        },
+        "at_least_0.5": {
+          "n": 78,
+          "mae": 1.1038279514035945,
+          "covered": 36
+        }
+      },
+      "median_similarity": 0.52
+    }
+  },
+  "versions": {
+    "doqsh": "0.3.0a9",
+    "rdkit": "2025.09.6",
+    "numpy": "2.4.6",
+    "sklearn": "1.9.0"
+  },
+  "input_hashes": {
+    "activity.json": "c5327c195fa4df08d4184af033839ef3c5497efde302991c4cef911b74ebac64",
+    "freesolv.txt": "2d13f095713bc39b85f85dd7b4e5483fbb12fc694bf253bb1d92a4c4d484f260"
+  }
+}

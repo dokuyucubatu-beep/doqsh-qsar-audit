@@ -1,0 +1,251 @@
+{
+  "date": "2026-12-04",
+  "method": "Hedefli kapsam taraması; sıralanmış sonuçlar. Tam sistematik derleme değildir.",
+  "consensus": [
+    {
+      "query": "QSAR model validation scaffold split temporal split chemical series leakage external validation Sheridan Wallach Heifets SIMPD",
+      "results": [
+        {
+          "title": "SIMPD: an algorithm for generating simulated time splits for validating machine learning approaches",
+          "id": "w:5803666e-c092-430c-8bed-f8feb4523f01"
+        },
+        {
+          "title": "Validation Strategy Dominates Model Choice in Chronological QSAR Evaluation",
+          "id": "w:fbd85f08-4b18-4685-8aab-951bdcc9cd5d"
+        },
+        {
+          "title": "Defining the Data set Defines the QSAR Claim",
+          "id": "w:c18058f4-c69b-4cc5-8d1a-d41ad32dea0a"
+        },
+        {
+          "title": "ProQSAR: A modular and reproducible framework for small-data QSAR modeling with fit-and-use models",
+          "id": "w:263fb239-35f6-40ae-a8ae-68a875976966"
+        },
+        {
+          "title": "Structure-aware, leakage-resistant QSAR modelling pipeline: reference implementation",
+          "id": "w:577d4e64-1d80-49e1-980c-4f8b2343092b"
+        },
+        {
+          "title": "Toward More Trustworthy QSAR: A Systematic Discussion on Data Set Partitioning",
+          "id": "w:8671d04c-8701-40c2-8e8f-51cb9912de3b"
+        },
+        {
+          "title": "Train–test splits matter more for evaluation than for performance",
+          "id": "w:9196f6d1-f63d-49a5-b588-bcf4e91c3c0e"
+        },
+        {
+          "title": "Comparison of various methods for validity evaluation of QSAR models",
+          "id": "w:edad068f-37a2-4713-956a-9c775b64834c"
+        },
+        {
+          "title": "Systematic Multi-Target QSAR Benchmarking: Machine Learning Algorithms, Molecular Descriptors, and Validation",
+          "id": "w:9330a8c9-21f9-43ce-9501-cd8e24e47ba1"
+        },
+        {
+          "title": "Model Validation Protocols for Machine Learning in Small Molecule Drug Discovery",
+          "id": "w:13f43fc1-2164-41e8-9eb7-8ab3f7c0a389"
+        },
+        {
+          "title": "Clever Hans in Chemistry: Chemist Style Signals Confound Activity Prediction on Public Benchmarks",
+          "id": "w:1b146fc6-a5ff-43dc-8ea9-b72772583625"
+        },
+        {
+          "title": "Best Practices for QSAR Model Development, Validation, and Exploitation",
+          "id": "w:3a3b7454-2e2b-49aa-ad8d-5dd680c08921"
+        },
+        {
+          "title": "Activity Cliffs and Machine Learning Generalization in QSAR: Why Similar Molecules Remain Difficult to Predict",
+          "id": "w:4ca9db25-f961-4190-9134-8a644a830616"
+        },
+        {
+          "title": "Investigating the influence of data splitting on the predictive ability of QSAR/QSPR models",
+          "id": "w:1423f4ee-1c1b-4927-8cf9-e50157423e53"
+        },
+        {
+          "title": "Scaffold-Aware Machine Learning QSAR Models for Adenosine A2A Receptor Ligands: Addressing Overfitting Through Rigorous Validation",
+          "id": "w:efd4f87d-c280-4ba3-9501-665091fcee65"
+        },
+        {
+          "title": "ProCMT-QSAR: An Interpretable Target-Aware Protein-Conditioned Multimodal Multi-Task QSAR Model for Toxicity Assessment of Endocrine-Disrupting Chemicals",
+          "id": "w:bcd633e9-48c5-440d-8871-afa87da0b76e"
+        },
+        {
+          "title": "Principles of QSAR models validation: internal and external",
+          "id": "w:fc4b0e1a-f66f-4bd2-9aa4-f97f431fc91f"
+        },
+        {
+          "title": "QUAD: a composite risk framework integrating uncertainty, applicability domain, and model disagreement for reliable QSAR predictions",
+          "id": "w:989832e2-801b-4121-bc80-a70158cb6057"
+        },
+        {
+          "title": "Rational selection of training and test sets for the development of validated QSAR models",
+          "id": "w:cd86c6b7-2598-4873-b417-fd957a16c570"
+        },
+        {
+          "title": "QUANTITATIVE STRUCTURE-ACTIVITY RELATIONSHIP (QSAR) MODELING OF BIOACTIVE COMPOUNDS FROM MANGIFERA INDICA FOR ANTI-DIABETIC DRUG DEVELOPMENT",
+          "id": "w:5b5f2ee6-ec30-47b3-994c-6ca04a74f00c"
+        }
+      ]
+    },
+    {
+      "query": "QSAR independent reproducibility published models QSAR DataBank QMRF curated chemical structures Fourches validation software",
+      "results": [
+        {
+          "title": "QSAR DataBank repository: open and linked qualitative and quantitative structure–activity relationship models",
+          "id": "w:0d2eb6ec-a165-42a2-ab43-ba15e1893a23"
+        },
+        {
+          "title": "Moving towards making (quantitative) structure-activity relationships ((Q)SARs) for toxicity-related endpoints findable, accessible, interoperable and reusable (FAIR)",
+          "id": "w:1a569fd4-3edf-4eaf-94aa-fec56f9bcd72"
+        },
+        {
+          "title": "Best Practices for QSAR Model Reporting: Physical and Chemical Properties, Ecotoxicity, Environmental Fate, Human Health, and Toxicokinetics Endpoints",
+          "id": "w:952aac55-e60e-4f38-8bc5-5b01b9be9a0c"
+        },
+        {
+          "title": "QSAR DataBank - an approach for the digital organization and archiving of QSAR model information",
+          "id": "w:80e912fc-26e7-4913-9f01-b8a46056f784"
+        },
+        {
+          "title": "ProQSAR: A modular and reproducible framework for small-data QSAR modeling with fit-and-use models",
+          "id": "w:263fb239-35f6-40ae-a8ae-68a875976966"
+        },
+        {
+          "title": "Free and open-source QSAR-ready workflow for automated standardization of chemical structures in support of QSAR modeling",
+          "id": "w:8b774892-8596-4ffb-b2a3-384e635c2f8d"
+        },
+        {
+          "title": "Data curation in cheminformatics: importance and implementation",
+          "id": "w:8e7e34b3-48f3-4dec-a7aa-d0df82a237ea"
+        },
+        {
+          "title": "OPERA models for predicting physicochemical properties and environmental fate endpoints",
+          "id": "w:c2ca3d1a-a823-4e85-8d42-f0d769d586f0"
+        },
+        {
+          "title": "Origin of the OECD Principles for QSAR Validation and Their Role in Changing the QSAR Paradigm Worldwide: An Historical Overview",
+          "id": "w:06811a13-0824-4ce8-9145-38a167368693"
+        },
+        {
+          "title": "Defining the Data set Defines the QSAR Claim",
+          "id": "w:c18058f4-c69b-4cc5-8d1a-d41ad32dea0a"
+        },
+        {
+          "title": "AlvaQSAR: A Web-Based Platform for Molecular Prediction of Environmental and Toxicological Endpoints Aligned with OECD Principles",
+          "id": "w:2a9d1be9-a403-4ebd-94ec-8f271e3f9dd8"
+        },
+        {
+          "title": "Best Practices for Constructing Reproducible QSAR Models",
+          "id": "w:aca35442-ed25-4804-8131-0734489563d9"
+        },
+        {
+          "title": "STopTox: An in Silico Alternative to Animal Testing for Acute Systemic and Topical Toxicity",
+          "id": "w:5ea33f44-5c69-4c3c-90e9-04b4c9d045a9"
+        },
+        {
+          "title": "Transparency in Modeling through Careful Application of OECD’s QSAR/QSPR Principles via a Curated Water Solubility Data Set",
+          "id": "w:4120144d-7030-491d-8fe6-47ea9a53a456"
+        },
+        {
+          "title": "QSAR Modeling: Where Have You Been? Where Are You Going To?",
+          "id": "w:39f21a13-53ff-43fb-a959-bd34123db4a8"
+        },
+        {
+          "title": "QSARINS: A new software for the development, analysis, and validation of QSAR MLR models",
+          "id": "w:5b31d2f1-e809-422e-9d40-058d4a60c982"
+        },
+        {
+          "title": "Best Practices for QSAR Model Development, Validation, and Exploitation",
+          "id": "w:3a3b7454-2e2b-49aa-ad8d-5dd680c08921"
+        },
+        {
+          "title": "The Findable, Accessible, Interoperable, Reusable (FAIR) Lite Principles to ensure utility of computational toxicology models",
+          "id": "w:72affe65-c793-4787-9190-e08f559dac08"
+        },
+        {
+          "title": "Validation Strategy Dominates Model Choice in Chronological QSAR Evaluation",
+          "id": "w:fbd85f08-4b18-4685-8aab-951bdcc9cd5d"
+        },
+        {
+          "title": "QSARINS‐chem: Insubria datasets and new QSAR/QSPR models for environmental pollutants in QSARINS",
+          "id": "w:3d0cabde-32f2-4027-ba90-84f68418b38a"
+        }
+      ]
+    }
+  ],
+  "fetched": [
+    {
+      "title": "SIMPD: an algorithm for generating simulated time splits for validating machine learning approaches",
+      "doi": "10.1186/s13321-023-00787-9",
+      "year": "2023",
+      "id": "w:5803666e-c092-430c-8bed-f8feb4523f01"
+    },
+    {
+      "title": "Defining the Data set Defines the QSAR Claim",
+      "doi": "10.1021/acs.jcim.6c00514",
+      "year": "2026",
+      "id": "w:c18058f4-c69b-4cc5-8d1a-d41ad32dea0a"
+    },
+    {
+      "title": "ProQSAR: A modular and reproducible framework for small-data QSAR modeling with fit-and-use models",
+      "doi": "10.1186/s13321-026-01175-9",
+      "year": "2026",
+      "id": "w:263fb239-35f6-40ae-a8ae-68a875976966"
+    },
+    {
+      "title": "Toward More Trustworthy QSAR: A Systematic Discussion on Data Set Partitioning",
+      "doi": "10.1021/acs.jcim.5c02465",
+      "year": "2026",
+      "id": "w:8671d04c-8701-40c2-8e8f-51cb9912de3b"
+    },
+    {
+      "title": "Train–test splits matter more for evaluation than for performance",
+      "doi": "10.1186/s13321-026-01266-7",
+      "year": "2026",
+      "id": "w:9196f6d1-f63d-49a5-b588-bcf4e91c3c0e"
+    },
+    {
+      "title": "QSAR DataBank repository: open and linked qualitative and quantitative structure–activity relationship models",
+      "doi": "10.1186/s13321-015-0082-6",
+      "year": "2015",
+      "id": "w:0d2eb6ec-a165-42a2-ab43-ba15e1893a23"
+    },
+    {
+      "title": "Best Practices for QSAR Model Reporting: Physical and Chemical Properties, Ecotoxicity, Environmental Fate, Human Health, and Toxicokinetics Endpoints",
+      "doi": "10.1289/ehp3264",
+      "year": "2018",
+      "id": "w:952aac55-e60e-4f38-8bc5-5b01b9be9a0c"
+    },
+    {
+      "title": "Free and open-source QSAR-ready workflow for automated standardization of chemical structures in support of QSAR modeling",
+      "doi": "10.1186/s13321-024-00814-3",
+      "year": "2024",
+      "id": "w:8b774892-8596-4ffb-b2a3-384e635c2f8d"
+    },
+    {
+      "title": "OPERA models for predicting physicochemical properties and environmental fate endpoints",
+      "doi": "10.1186/s13321-018-0263-1",
+      "year": "2018",
+      "id": "w:c2ca3d1a-a823-4e85-8d42-f0d769d586f0"
+    }
+  ],
+  "web_queries": [
+    "ROBERT machine learning VERIFY flawed models y shuffle onehot PFIRM AQME externally generated models VERIFY chemistry official",
+    "independent validation QSAR software uploaded predictions validation metrics XternalValidationPlus Roy DTC Lab external validation predictions applicability domain",
+    "Merck puqsar evaluation uncertainty QSAR paper calibrated uncertainty molecular property prediction Hirschfeld benchmark",
+    "OECD QAF 2024 QMRF QPRF QRRF second edition VEGA QSAR reliability assessment applicability domain official",
+    "QSAR machine learning data leakage DataSAIL primary paper chemical similarity splitting Wallach Heifets memorization",
+    "Merck puqsar prediction uncertainty evaluation QSAR Hirschfeld uncertainty molecular property prediction doi",
+    "Y randomization QSAR Rucker Rucker Meringer DOI model selection randomization SHAP limitations interpretation chemical machine learning ground truth attribution",
+    "QSAR published model reproducibility repeatability independent validation model predictions resampling missing descriptors model audit platform Chembench OCHEM",
+    "DataSAIL data splitting to prevent information leakage life sciences Nature Communications",
+    "MoleculeACE activity cliffs on machine learning molecular property prediction van Tilborg performance doi",
+    "Sheridan time split cross validation estimating goodness prospective prediction Wallach Heifets most ligand based classification benchmarks",
+    "SHAP explainability molecular machine learning ground truth attribution benchmarks wrong reasons McCloskey ligand based interpretability",
+    "QSAR model assessment platform independent validation third party QSAR models QAF EURL ECVAM QSAR database JRC QSAR model reporting software EASIS",
+    "site:oecd.org QAF checklist 2025 2026 QSAR assessment framework illustrative case studies third edition",
+    "McCloskey Using Attribution to Decode Binding Mechanism in Neural Network Models for Chemistry doi",
+    "external predictivity QSAR beware of q2 Golbraikh Tropsha Roy MAE external validation QSAR primary",
+    "OECD QSAR Toolbox VEGA applicability domain index reliability prediction VEGA official"
+  ]
+}

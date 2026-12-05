@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+.env
+.env.*
+vendor/
+kaynak-onbellek/
+rapor-demo/
+rapor-model/
+ilk-rapor/
+.DS_Store
