@@ -1,3 +1,4 @@
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,7 +8,9 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 
-import split_gap as pilot
+# split_gap.py is a research script; it stays in pilot/ next to its results.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pilot"))
+import split_gap as pilot  # noqa: E402
 
 
 class PilotTests(unittest.TestCase):

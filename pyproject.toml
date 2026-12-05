@@ -19,6 +19,7 @@ qsar-inspector = "qsar_inspector:cli"
 
 [tool.setuptools]
 packages = ["qsar_inspector", "doqsh"]
+package-dir = {"doqsh" = "src/doqsh"}
 py-modules = ["audit_model"]
 
 [tool.setuptools.package-data]
