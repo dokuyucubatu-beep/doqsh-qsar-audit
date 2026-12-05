@@ -29,6 +29,14 @@ class DeepChemAuditTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             audit_predictions(self.data, output=self.out)
 
+    def test_blank_weight_cell_counts_as_one(self):
+        self.data.write_text("smiles,split,y,y_pred,w\nCC,train,1,1,\nCCC,test,2,3, \nCCCC,test,5,5,0\n")
+        audit_predictions(self.data, output=self.out)
+        r = json.loads((self.out/"audit.json").read_text(encoding="utf-8"))
+        self.assertEqual([x["masked"] for x in r["records"]], [False, False, True])
+        self.assertEqual(r["classical"]["test"]["n"], 1)
+        self.assertEqual(r["classical"]["test"]["rmsep"], 1)
+
     def replay(self, preds, **kwargs):
         dc = SimpleNamespace(__version__="fixture", data=SimpleNamespace(NumpyDataset=lambda **kw: kw))
         transform = SimpleNamespace(transform_y=True)

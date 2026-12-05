@@ -14,7 +14,7 @@ CCO,test,0.4,0.3
 doqsh predictions tahminler.csv --output rapor
 ```
 
-`split` alanı `train`, `test` veya `external` olabilir. Eğitim ve model seçimi sırasında kullanılan bir doğrulama kümesini bağımsız dış test diye etiketlemeyin. Her CSV tek bir sürekli uç noktayı ve tek bir ölçü birimini temsil eder. Ölçüm ve sunulan tahmin aynı, özgün birimde olmalıdır. Boş ölçüm veya tahmin puanlamaya girmez. İsteğe bağlı `w` alanında sıfır ölçümü maskeler. Pozitif ağırlıklı kayıtlar eşit ağırlıkla puanlanır. Yapı örtüşmesi ölçümü olmayan kayıtlarda da incelenir.
+`split` alanı `train`, `test` veya `external` olabilir. Eğitim ve model seçimi sırasında kullanılan bir doğrulama kümesini bağımsız dış test diye etiketlemeyin. Her CSV tek bir sürekli uç noktayı ve tek bir ölçü birimini temsil eder. Ölçüm ve sunulan tahmin aynı, özgün birimde olmalıdır. Boş ölçüm veya tahmin puanlamaya girmez. İsteğe bağlı `w` alanında sıfır ölçümü maskeler. `w` sütunu yoksa veya hücre boşsa ağırlık 1 sayılır. Pozitif ağırlıklı kayıtlar eşit ağırlıkla puanlanır. Yapı örtüşmesi ölçümü olmayan kayıtlarda da incelenir.
 
 ## Eğitilmiş DeepChem modeli açıksa
 

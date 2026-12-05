@@ -38,7 +38,8 @@ def _read(data, replay):
             split = row["split"].strip().lower()
             if split not in {"train", "test", "external"}:
                 raise ValueError(f"Satır {i}: bilinmeyen split.")
-            weight = _number(row.get("w", "1"), "w", i)
+            # A blank weight cell counts as 1, the same as a missing w column.
+            weight = _number((row.get("w") or "").strip() or "1", "w", i)
             if weight < 0:
                 raise ValueError(f"Satır {i}: negatif ağırlık.")
             point = (row.get("relation") or "=").strip() == "="
