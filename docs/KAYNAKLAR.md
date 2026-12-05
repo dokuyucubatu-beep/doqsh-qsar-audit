@@ -1,6 +1,6 @@
 # Kaynaklar ve veri kullanım koşulları
 
-Kaynak kodu, yayınlardan türetilen tablolar ve harici veri kaynakları farklı koşullara sahiptir. Bu depo için yeni bir genel yazılım lisansı seçilmedi. Makale ve veri lisansları DoQSh koduna veya diğer kaynaklara otomatik olarak uygulanmaz.
+Kaynak kodu, yayınlardan türetilen tablolar ve harici veri kaynakları farklı koşullara sahiptir. DoQSh kaynak kodu [MIT lisansı](../LICENSE) altındadır. MIT lisansı aşağıdaki veri setlerine, yayınlardan türetilen tablolara ve üçüncü taraf yazılımlara uygulanmaz; onlar kendi koşullarında kalır. Makale ve veri lisansları da DoQSh koduna otomatik olarak uygulanmaz.
 
 - **PI3Kγ.** Fereydoun Sadeghi, Abbas Afkhami, Tayyebeh Madrakian ve Raouf Ghavami, [Scientific Reports 12, 6090 (2022)](https://doi.org/10.1038/s41598-022-09843-0). Makale [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) altında. Ek tablolar birleştirildi, kanonik yapı eşleşmeleri, ölçütler ve deney raporları üretildi. Yayının üçüncü taraf materyal notları geçerlidir.
 - **PIM-1.** [Özgün makale ve yazar listesi](https://doi.org/10.1177/11779322251410083), [PMC kaydı](https://pmc.ncbi.nlm.nih.gov/articles/PMC12796144/). Makale [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) altında. Tablo 5–7 ve ek tablo 4S sayıları işlenmiş, yapı kimlikleri ChEMBL ile eşleştirilmiştir. PIM-1 verileri, türetilmiş kontrol kopyaları ve ilgili tablolar ticari kullanım için ayrıca değerlendirilmelidir. Tam makale önbelleği depoda yoktur.
