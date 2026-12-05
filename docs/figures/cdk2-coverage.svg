@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="652" viewBox="0 0 1120 652" role="img" aria-labelledby="title desc"><title id="title">Eğitim verisine uzak moleküllerde kapsama</title><desc id="desc">B vakasında aynı uzak test grubunda iki kalibrasyon yönteminin kapsaması ve ortalama aralık genişliği.</desc>
+<rect width="1120" height="652" fill="#f8f5ed"/>
+<text x="48" y="51" font-family="Georgia, serif" font-size="27" font-weight="700" text-anchor="start" letter-spacing="0" fill="#122e36">DoQSh</text>
+<text x="165" y="50" font-family="Consolas, monospace" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435e62">CDK2  /  MODEL DENETİMİ</text>
+<text x="1072" y="50" font-family="Consolas, monospace" font-size="17" font-weight="400" text-anchor="end" letter-spacing="0" fill="#12665f">02  /  BELİRSİZLİK</text>
+<line x1="48" y1="72" x2="1072" y2="72" stroke="#c1c9bf" stroke-width="1" stroke-dasharray="none"/>
+<text x="48" y="134" font-family="Georgia, serif" font-size="46" font-weight="400" text-anchor="start" letter-spacing="0" fill="#122e36">Uzak moleküllerde aralık kapsaması</text>
+<text x="48" y="172" font-family="Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435e62">B vakası  ·  Eğitim verisine benzerliği düşük aynı 55 test molekülü</text>
+<line x1="48" y1="201" x2="1072" y2="201" stroke="#c1c9bf" stroke-width="1" stroke-dasharray="none"/>
+<text x="48" y="245" font-family="Arial, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435e62">Kalibrasyon yöntemi</text>
+<text x="440" y="245" font-family="Arial, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435e62">Kapsanan ölçüm</text>
+<text x="794" y="245" font-family="Arial, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435e62">Ortalama tam genişlik</text>
+<text x="48" y="322" font-family="Georgia, serif" font-size="32" font-weight="400" text-anchor="start" letter-spacing="0" fill="#122e36">Ortak aralık</text>
+<text x="440" y="322" font-family="Arial, sans-serif" font-size="47" font-weight="700" text-anchor="start" letter-spacing="0" fill="#122e36">47 / 55</text>
+<text x="794" y="322" font-family="Arial, sans-serif" font-size="47" font-weight="700" text-anchor="start" letter-spacing="0" fill="#122e36">3,45</text>
+<text x="909" y="322" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435e62">pIC50</text>
+<circle cx="442.00" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="450.30" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="458.60" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="466.90" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="475.20" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="483.50" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="491.80" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="500.10" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="508.40" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="516.70" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="525.00" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="533.30" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="541.60" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="549.90" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="558.20" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="566.50" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="574.80" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="583.10" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="591.40" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="599.70" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="608.00" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="616.30" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="624.60" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="632.90" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="641.20" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="649.50" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="657.80" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="666.10" cy="349.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="442.00" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="450.30" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="458.60" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="466.90" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="475.20" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="483.50" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="491.80" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="500.10" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="508.40" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="516.70" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="525.00" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="533.30" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="541.60" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="549.90" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="558.20" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="566.50" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="574.80" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="583.10" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="591.40" cy="359.00" r="2.7" fill="#122e36" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="599.70" cy="359.00" r="2.7" fill="#f8f5ed" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="608.00" cy="359.00" r="2.7" fill="#f8f5ed" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="616.30" cy="359.00" r="2.7" fill="#f8f5ed" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="624.60" cy="359.00" r="2.7" fill="#f8f5ed" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="632.90" cy="359.00" r="2.7" fill="#f8f5ed" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="641.20" cy="359.00" r="2.7" fill="#f8f5ed" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="649.50" cy="359.00" r="2.7" fill="#f8f5ed" stroke="#122e36" stroke-width="1" opacity="1"/>
+<circle cx="657.80" cy="359.00" r="2.7" fill="#f8f5ed" stroke="#122e36" stroke-width="1" opacity="1"/>
+<line x1="48" y1="392" x2="1072" y2="392" stroke="#c1c9bf" stroke-width="1" stroke-dasharray="none"/>
+<text x="48" y="452" font-family="Georgia, serif" font-size="32" font-weight="400" text-anchor="start" letter-spacing="0" fill="#12665f">Gruba özgü aralık</text>
+<text x="440" y="452" font-family="Arial, sans-serif" font-size="47" font-weight="700" text-anchor="start" letter-spacing="0" fill="#12665f">50 / 55</text>
+<text x="794" y="452" font-family="Arial, sans-serif" font-size="47" font-weight="700" text-anchor="start" letter-spacing="0" fill="#12665f">4,16</text>
+<text x="909" y="452" font-family="Arial, sans-serif" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435e62">pIC50</text>
+<circle cx="442.00" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="450.30" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="458.60" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="466.90" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="475.20" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="483.50" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="491.80" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="500.10" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="508.40" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="516.70" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="525.00" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="533.30" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="541.60" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="549.90" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="558.20" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="566.50" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="574.80" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="583.10" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="591.40" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="599.70" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="608.00" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="616.30" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="624.60" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="632.90" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="641.20" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="649.50" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="657.80" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="666.10" cy="479.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="442.00" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="450.30" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="458.60" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="466.90" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="475.20" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="483.50" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="491.80" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="500.10" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="508.40" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="516.70" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="525.00" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="533.30" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="541.60" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="549.90" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="558.20" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="566.50" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="574.80" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="583.10" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="591.40" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="599.70" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="608.00" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="616.30" cy="489.00" r="2.7" fill="#12665f" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="624.60" cy="489.00" r="2.7" fill="#f8f5ed" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="632.90" cy="489.00" r="2.7" fill="#f8f5ed" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="641.20" cy="489.00" r="2.7" fill="#f8f5ed" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="649.50" cy="489.00" r="2.7" fill="#f8f5ed" stroke="#12665f" stroke-width="1" opacity="1"/>
+<circle cx="657.80" cy="489.00" r="2.7" fill="#f8f5ed" stroke="#12665f" stroke-width="1" opacity="1"/>
+<line x1="48" y1="522" x2="1072" y2="522" stroke="#c1c9bf" stroke-width="1" stroke-dasharray="none"/>
+<text x="48" y="570" font-family="Georgia, serif" font-size="32" font-weight="400" text-anchor="start" letter-spacing="0" fill="#122e36">Daha geniş aralık, üç ek ölçümü kapsadı.</text>
+<text x="48" y="617" font-family="Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435e62">Hedef %90 kapsama. Uzak grup: en yakın eğitim molekülüyle Tanimoto &lt; 0,70.</text>
+</svg>
