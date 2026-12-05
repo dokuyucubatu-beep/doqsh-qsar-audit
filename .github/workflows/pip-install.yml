@@ -28,3 +28,8 @@ jobs:
           doqsh demo --output demo-report
           test -s demo-report/report.html
           test -s demo-report/audit.json
+      - name: Check stereo matches and CDK2 fit evidence
+        run: |
+          python -m unittest discover -s tests -p test_extra_checks.py -v
+          python -m unittest discover -s tests -p test_stereo.py -v
+          python -m unittest discover -s tests/cdk2_validation -v

@@ -25,6 +25,21 @@ def fit_trace(rows,path):
     status="leakage" if any(e["heldout"] for e in out) else ("unverified" if any(e["unknown"] for e in out) else "no_overlap_in_log")
     return dict(status=status,events=out,sha256=digest(path),detail="Yalnızca beyan edilen fit olayları ve dış bölme üyeliği denetlendi.")
 
+def skipped_refit_note(trace, robustness, loo):
+    if trace["status"] != "leakage":
+        return None
+    skipped = [name for name, check in (("Y-karıştırma ve iskelet çapraz doğrulaması", robustness),
+                                         ("LOO", loo))
+               if check.get("status") == "skipped" and check.get("reason_code") == "refit_mismatch"]
+    if not skipped:
+        return None
+    events = ", ".join(f"{e['stage']} ({len(e['heldout'])} ayrılmış kayıt)"
+                       for e in trace["events"] if e["heldout"])
+    return (f"Atlanan kontroller: {', '.join(skipped)}. Eğitim tarifi kayıtlı modelin eğitim "
+            f"tahminlerini yeniden üretemedi. Fit kaydında ayrılmış kayıt kullanan aşamalar: {events}. "
+            "Bu durum tahmin farkını açıklayabilir. Farkın nedeni bağımsız olarak doğrulanmadı.")
+
+
 def neighborhood(rows,results):
     gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
     def fp(key):return gen.GetFingerprint(Chem.MolFromSmiles(key))

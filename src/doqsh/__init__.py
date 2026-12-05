@@ -11,7 +11,7 @@ import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
-from . import targets, science, validation, extra_checks
+from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
@@ -273,6 +273,14 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     report["classical_validation"]=dict(loo=leave,panels=panels)
     extra+=validation.section(panels,leave)
     trace=extra_checks.fit_trace(records,fit_manifest)
+    note=extra_checks.skipped_refit_note(trace,scientific_results.get("robustness",{}),leave)
+    if note:
+        trace["skipped_checks_note"]=note
+        report["findings"].append(dict(title="Atlanan testler ve fit kaydı",status="İnceleme gerekli",detail=note))
+    stereo_by_row={s["row"]:s["train_rows"] for s in report["stereo_overlap"]}
+    stereo.analyze(report, [r["smiles"] for r in records], model=replay, atol=atol)
+    for r in results:
+        r["stereo_only_train_rows"]=stereo_by_row.get(r["row"],[])
     interval=extra_checks.intervals(records,results)
     near=extra_checks.neighborhood(records,results)
     report.update(fit_trace=trace,prediction_intervals=interval,structural_neighbors=near)
@@ -290,6 +298,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     payload = json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)
     dest = Path(output) if output else Path(datetime.now().strftime("doqsh-%Y%m%d-%H%M%S-%f"))
     dest.mkdir(parents=True,exist_ok=False)
+    stereo.write_pairs(dest,report)
     (dest/"audit.json").write_text(payload,encoding="utf-8")
     if leave["status"]=="computed":
         with (dest/"loo_predictions.csv").open("w",encoding="utf-8-sig",newline="") as handle:
@@ -302,7 +311,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         targets.write_csv(dest/"measurements.csv",target_check["records"])
     with (dest/"records.csv").open("w",encoding="utf-8-sig",newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=["row","split","key","source_id","source_overlap","observed","submitted","replayed",
-            "absolute_error","comparison","replay_status","replay_detail","matching_train_rows","matching_test_rows"])
+            "absolute_error","comparison","replay_status","replay_detail","matching_train_rows","matching_test_rows","stereo_only_train_rows"])
         writer.writeheader()
         for row in results:
             exported = dict(row)
@@ -311,7 +320,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                 if exported[k].lstrip().startswith(("=", "+", "-", "@")):
                     exported[k] = "'" + exported[k]
             writer.writerow({**exported, **{k:" ".join(map(str,row[k])) for k in
-                            ("matching_train_rows","matching_test_rows")}})
+                            ("matching_train_rows","matching_test_rows","stereo_only_train_rows")}})
     (dest/"report.html").write_text(page,encoding="utf-8")
     return dest/"report.html"
 

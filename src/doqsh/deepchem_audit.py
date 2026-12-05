@@ -9,6 +9,7 @@ from rdkit import Chem
 
 from audit_model import audit, digest, render
 from .validation import metrics
+from . import stereo
 
 
 def _number(value, name, line, optional=False):
@@ -64,6 +65,7 @@ def _save(data, rows, values, output, provenance, atol=None):
             w.writerows((r["smiles"], r["split"], r["y"], v) for r,v in zip(rows, values))
         result = audit(path, None, require_train=False)
     replay = atol is not None
+    stereo.analyze(result, [r["smiles"] for r in rows], predictions=values if replay else None, atol=atol)
     result.update(version=__version__, inputs={"data": {"name": Path(data).name, "sha256": digest(data)}},
                   adapter=provenance, classical={}, scope=(
                       "Yüklü DeepChem modeli sunulan SMILES kayıtlarında tekrar çalıştırıldı." if replay else
@@ -74,11 +76,13 @@ def _save(data, rows, values, output, provenance, atol=None):
                  and r["y"] is not None and v is not None]
         result["classical"][split] = metrics([y for y,v in pairs], [v for y,v in pairs], train)
     records = []
+    stereo_by_row = {s["row"]:s["train_rows"] for s in result["stereo_overlap"]}
     for r,v in zip(rows, values):
         delta = abs(r["submitted"]-v) if replay and r["submitted"] is not None else None
         records.append(dict(row=r["row"], split=r["split"], observed=r["y"], masked=r["masked"],
                             submitted=r["submitted"], replayed=v if replay else None,
-                            abs_delta=delta, mismatch=None if delta is None else delta>atol))
+                            abs_delta=delta, mismatch=None if delta is None else delta>atol,
+                            stereo_only_train_rows=stereo_by_row.get(r["row"], [])))
     compared = [r for r in records if r["mismatch"] is not None]
     result["comparison"] = dict(n=len(compared), mismatches=sum(r["mismatch"] for r in compared), atol=atol)
     result["records"] = records
@@ -100,11 +104,13 @@ def _save(data, rows, values, output, provenance, atol=None):
         page = page.replace("Sunulan tahminlerin performansı", "Yeniden üretilen tahminlerin performansı")
     payload = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2)
     dest.mkdir(parents=True, exist_ok=False)
+    stereo.write_pairs(dest,result)
     (dest/"audit.json").write_text(payload, encoding="utf-8")
     with (dest/"records.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(records[0]))
         w.writeheader()
-        w.writerows(records)
+        w.writerows({**r, "stereo_only_train_rows":" ".join(map(str, r["stereo_only_train_rows"]))}
+                    for r in records)
     (dest/"report.html").write_text(page, encoding="utf-8")
     return dest/"report.html"
 

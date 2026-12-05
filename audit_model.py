@@ -5,7 +5,7 @@ import hashlib
 import html
 import json
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from rdkit import Chem, rdBase
@@ -26,6 +26,29 @@ def number(value):
         return x if math.isfinite(x) else None
     except (TypeError, ValueError):
         return None
+
+
+def stereo_overlap(parts):
+    """Compare train/evaluation pairs after removing only stereochemistry."""
+    index = defaultdict(list)
+    cache = {}
+    def without_stereo(key):
+        if key not in cache:
+            mol = Chem.MolFromSmiles(key)
+            Chem.RemoveStereochemistry(mol)
+            cache[key] = Chem.MolToSmiles(mol, isomericSmiles=True)
+        return cache[key]
+    for row, key, *_ in parts["train"]:
+        if key:
+            index[without_stereo(key)].append((row, key))
+    matches = []
+    for split in ("test", "external"):
+        for row, key, *_ in parts[split]:
+            if key:
+                other = [i for i, train_key in index.get(without_stereo(key), ()) if key != train_key]
+                if other:
+                    matches.append(dict(row=row, split=split, train_rows=other))
+    return matches
 
 
 def audit(data, model, metadata=None, *, require_train=True):
@@ -72,6 +95,14 @@ def audit(data, model, metadata=None, *, require_train=True):
     add("Yapıların okunabilirliği", "Eksik yapı bilgisi" if invalid else "Hesaplandı",
         f"{invalid} satırda yapı okunamadı. Kanonik izomerik SMILES karşılaştırıldı. Tuz ve tautomer eşdeğerliği incelenmedi.")
     metrics = {}
+    stereo = stereo_overlap(parts)
+    partial = invalid or not parts["train"]
+    status = "Eşleşme gözlendi" if stereo else ("Veri yetersiz" if partial else "Eşleşme gözlenmedi")
+    add("Stereokimya farkıyla eğitim kümesine eşleşen kayıtlar", status,
+        f"{len(stereo)} değerlendirme kaydı en az bir farklı eğitim yapısıyla stereokimya kaldırılınca eşleşti. "
+        "İzotop etiketleri korundu. Belirtilmemiş stereokimya da fark sayılır. "
+        "Bu eşleşme tek başına sızıntı kanıtı değildir. Tam yapı kopyaları ayrıca sayılır."
+        + (" Eksik eğitim verisi veya okunamayan yapılar karşılaştırmayı sınırlar." if partial else ""))
     for name in ("test", "external"):
         rows = parts[name]
         if not rows:
@@ -110,7 +141,7 @@ def audit(data, model, metadata=None, *, require_train=True):
     return dict(version="0.1", rdkit=rdBase.rdkitVersion, counts={k:len(v) for k,v in parts.items()},
                 inputs={k:dict(name=Path(p).name, sha256=digest(p)) for k,p in
                         [("data",data),("model",model),("metadata",metadata)] if p},
-                findings=findings, metrics=metrics, scope="Regresyon denetimi. Model dosyası yalnızca SHA-256 ile kaydedildi. "
+                findings=findings, metrics=metrics, stereo_overlap=stereo, scope="Regresyon denetimi. Model dosyası yalnızca SHA-256 ile kaydedildi. "
                 "Tahminler yeniden üretilmedi. Sonuçlar sunulan veriye ve bölme etiketlerine dayanır. "
                 "OECD uyumluluk onayı değildir.")
 

@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import json
 import tempfile
@@ -33,8 +34,11 @@ class CDK2Validation(unittest.TestCase):
             for case, count in [("A_temiz_iskelet_ridge", 0), ("B_temiz_rastgele_svr", 0), ("C_sizinti_svr", 25)]:
                 with self.subTest(case=case):
                     d = CASES / case
+                    recipe = dict(estimator="SVR", params=dict(C=5., gamma=.1, epsilon=.1),
+                                  scaler=dict(with_mean=True, with_std=True)) if count else None
                     page = audit(d/"data.csv", d/"model.json", metadata=d/"card.json",
-                                 fit_manifest=d/"fit_manifest.json", scientific=False, output=Path(tmp)/case)
+                                 fit_manifest=d/"fit_manifest.json", scientific=bool(count),
+                                 training_recipe=recipe, output=Path(tmp)/case)
                     result = read(page.with_name("audit.json"))
                     independent = read(d/"bagimsiz_dogrulama.json")
                     # The independent script uses zero-based data indices. CSV header is row 1.
@@ -47,3 +51,24 @@ class CDK2Validation(unittest.TestCase):
                     self.assertEqual(trace["status"], "leakage" if count else "no_overlap_in_log")
                     scaler = next(e for e in trace["events"] if e["stage"] == "StandardScaler")
                     self.assertEqual(len(scaler["heldout"]), 403 if count else 0)
+                    if case.startswith("B"):
+                        expected = [i+2 for i in independent["overlap_connectivity"]]
+                        self.assertEqual(len(expected), 28)
+                        self.assertEqual([r["row"] for r in result["stereo_overlap"]], expected)
+                        sensitivity = result["stereo_sensitivity"]
+                        self.assertEqual(sensitivity["n_pairs"],31)
+                        self.assertEqual(sensitivity["predicted_pairs"],31)
+                        self.assertEqual(sensitivity["equal_within_atol"],31)
+                        self.assertGreater(sensitivity["classes"]["incomplete"],0)
+                        with page.with_name("stereo_pairs.csv").open(encoding="utf-8",newline="") as f:
+                            self.assertEqual(len(list(csv.DictReader(f))),31)
+                        with page.with_name("records.csv").open(encoding="utf-8-sig", newline="") as f:
+                            self.assertEqual([int(r["row"]) for r in csv.DictReader(f)
+                                              if r["stereo_only_train_rows"]], expected)
+                    if count:
+                        note = trace["skipped_checks_note"]
+                        for term in ("LOO", "Y-karıştırma", "iskelet", "StandardScaler", "403"):
+                            self.assertIn(term, note)
+                        self.assertIn(note, page.read_text(encoding="utf-8"))
+                    else:
+                        self.assertNotIn("skipped_checks_note", trace)
