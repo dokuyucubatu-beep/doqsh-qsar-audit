@@ -6,7 +6,7 @@ IC₅₀ için referans CSV'sinde endpoint=IC50, assay_id, birim (M, mM, uM/µM,
 
 Tüm girdi kayıtlarında benzersiz record_id varsa `--fit-manifest olaylar.json` ile scaler veya özellik seçimine hangi kayıtların girdiğini kontrol edin. JSON örneği: `[{"stage":"SelectKBest","fit_ids":["train-1","train-2"]}]`. Yalnız bildirilen fit olayları ve dış bölme incelenir. Kayıt bulunmadığında sızıntının yokluğu doğrulanmaz.
 
-Her test/dış molekül için en yakın eğitim komşusu ve Morgan–Tanimoto benzerliği audit.json içinde bulunur. CSV'de lower, upper, nominal sütunları varsa örneğin nominal=0.9 için kapsama ve genişlik bölme bazında hesaplanır. Uygulanabilirlik alanı için evrensel eşik veya aralık kalibrasyonu garantisi verilmez. Tekrar deneyleri benchmark_three.py içindedir.
+Her test/dış molekül için en yakın eğitim komşusu ve Morgan–Tanimoto benzerliği audit.json içinde bulunur. CSV'de lower, upper, nominal sütunları varsa örneğin nominal=0.9 için kapsama ve genişlik bölme bazında hesaplanır. Uygulanabilirlik alanı için evrensel eşik veya aralık kalibrasyonu garantisi verilmez. Tekrar deneyleri [benchmarks/benchmark_three.py](../benchmarks/benchmark_three.py) içindedir.
 
 ## 0.3.0a8 · Klasik validasyon paneli
 
@@ -68,11 +68,11 @@ rapor = demo()
 
 Terminal kullanımı: `doqsh demo` veya `doqsh audit veri.csv --model model.json`. Bu sürüm PyPI'a yayımlanmadı. Önceki QSAR-Inspector arayüzü ayrıca korunur.
 
-**Doğrusal olmayan modeller.** Yeni doqsh-scaled-rbf-svr-v1 biçimi dört RDKit özelliği, eğitim ortalamaları ve ölçekleri, standartlaştırılmış destek vektörleri, çift katsayılar, gamma ve sabit terim ile yeniden hesaplama yapar. Walters–ESOL için doqsh-walters-esol-v1 biçimi ayrıca desteklenir. benchmark_freesolv.py deney betiğidir.
+**Doğrusal olmayan modeller.** Yeni doqsh-scaled-rbf-svr-v1 biçimi dört RDKit özelliği, eğitim ortalamaları ve ölçekleri, standartlaştırılmış destek vektörleri, çift katsayılar, gamma ve sabit terim ile yeniden hesaplama yapar. Walters–ESOL için doqsh-walters-esol-v1 biçimi ayrıca desteklenir. [benchmarks/benchmark_freesolv.py](../benchmarks/benchmark_freesolv.py) deney betiğidir.
 
 **Doğrusal model.** DoQSh alfa, `doqsh-linear-v1` JSON biçimindeki doğrusal regresyonu yeniden çalıştırır. Alanlar `format`, `features`, `coefficients`, `intercept` şeklindedir. Ham RDKit özellik sırası tam olarak MolWt, MolLogP, TPSA, NumRotatableBonds olmalıdır. Tahmin, sabit terim artı dört özelliğin katsayılarla çarpımlarının toplamıdır. Ölçekleme veya başka bir ön işlem otomatik eklenmez. ONNX ve pickle desteklenmez. Genel amaçlı beyan/tahmin denetimi için önceki API aşağıda anlatılır.
 
-**Örnek.** [ESOL kaynağı](https://github.com/deepchem/deepchem/blob/master/datasets/delaney-processed.csv) deneysel çözünürlük ölçümleri içerir. Sabit tohumla seçilen 180 benzersiz molekülün 140'ı eğitim, 40'ı test içindir. Denetim testi için beş eğitim kaydı ayrıca test kümesine kopyalanmıştır. Eğitim betiği bağımsız scikit-learn tahminlerini CSV'ye yazar. Model ve veri pakette bulunur. Bu bir başarı sıralaması veya dış validasyon değildir. Dosyaları yeniden üretmek için kaynak CSV ile `python build_esol_demo.py delaney-processed.csv doqsh/example` çalıştırılır. DeepChem kaynak dosyasının SHA-256 özeti örnek model kartındadır.
+**Örnek.** [ESOL kaynağı](https://github.com/deepchem/deepchem/blob/master/datasets/delaney-processed.csv) deneysel çözünürlük ölçümleri içerir. Sabit tohumla seçilen 180 benzersiz molekülün 140'ı eğitim, 40'ı test içindir. Denetim testi için beş eğitim kaydı ayrıca test kümesine kopyalanmıştır. Eğitim betiği bağımsız scikit-learn tahminlerini CSV'ye yazar. Model ve veri pakette bulunur. Bu bir başarı sıralaması veya dış validasyon değildir. Dosyaları yeniden üretmek için kaynak CSV ile `python benchmarks/build_esol_demo.py delaney-processed.csv src/doqsh/example` çalıştırılır. DeepChem kaynak dosyasının SHA-256 özeti örnek model kartındadır.
 
 **Çıktı.** CSV tahminlerinden elde edilen skor, modelden yeniden üretilen skor ve eğitimde görülmeyen yapılardaki skor ayrı gösterilir. Sonlu hedefi veya tahmini bulunmayan satırlar ilgili skorun dışında kalır. Tahmin karşılaştırmasının varsayılan mutlak toleransı 1e-6'dır. Rapor, her örtüşen kaydın eğitim kayıt numarasını verir. Girdiler beyan edilen bölmelerdir; gizli eğitim verisi, tuz/tautomer eşdeğerliği, kaynak bağımsızlığı ve modelin gerçek eğitim geçmişi doğrulanmaz.
 
