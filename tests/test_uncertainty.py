@@ -2,6 +2,7 @@ import csv
 import json
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -30,6 +31,16 @@ class ConformalTests(unittest.TestCase):
         self.assertIsNone(_radius(range(8))["radius"])
         self.assertEqual(_radius(range(1,10)),dict(n=9,rank=9,radius=9))
         self.assertEqual(_radius(range(1,20)),dict(n=19,rank=18,radius=18))
+
+    def test_cli_blocks_overlap_and_writes_report(self):
+        from doqsh import cli
+        self.rows[-1][1]=self.rows[0][1]
+        self.run_case("input")
+        with patch.object(sys,"argv",["doqsh","intervals",str(self.root/"input.csv"),"--output",str(self.root/"cli")]):
+            with self.assertRaises(SystemExit) as exc: cli()
+        self.assertEqual(exc.exception.code,2)
+        self.assertTrue((self.root/"cli/report.html").is_file())
+        self.assertFalse((self.root/"cli/intervals.csv").exists())
 
     def test_no_test_target_used_to_calibrate(self):
         a=self.run_case("a")

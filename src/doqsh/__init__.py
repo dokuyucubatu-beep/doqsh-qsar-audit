@@ -336,7 +336,7 @@ def cli():
     parser=argparse.ArgumentParser(prog="doqsh")
     sub=parser.add_subparsers(dest="command",required=True)
     d=sub.add_parser("demo")
-    uq=sub.add_parser("intervals",help="Regresyon için %90 tahmin aralığı ve grup kapsaması")
+    uq=sub.add_parser("intervals",help="Regresyon için yüzde 90 tahmin aralığı ve grup kapsaması")
     uq.add_argument("data")
     uq.add_argument("--output",required=True)
     uq.add_argument("--fit-manifest")
