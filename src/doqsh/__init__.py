@@ -13,6 +13,7 @@ from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
+from . import refit
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
@@ -273,6 +274,16 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
             panels[f"{split} · {name}"]=m
     report["classical_validation"]=dict(loo=leave,panels=panels)
     extra+=validation.section(panels,leave)
+    checks=(leave, scientific_results.get("robustness",{}))
+    if scientific and any(c.get("reason_code")=="refit_mismatch" for c in checks):
+        diagnosis=refit.diagnose(science_train,key_by_row,[r["key"] for r in results],recipe,permutations,
+                                 len(science_train)!=report["counts"]["train"])
+        report["recipe_refit"]=diagnosis
+        extra+=refit.section(diagnosis)
+        report["findings"].append(dict(title="Yalnız eğitim tarifinin doğrulaması",
+            status={"computed":"Hesaplandı","partial":"Kısmen hesaplandı","skipped":"Hesaplanamadı"}[diagnosis["status"]],
+            detail=diagnosis.get("reason",f"{diagnosis['n_train_used']} eğitim satırı kullanıldı. "
+                "Sonuçlar ayrı tarif doğrulaması bölümündedir. Kayıtlı modelin sonuçları değişmedi.")))
     trace=extra_checks.fit_trace(records,fit_manifest)
     note=extra_checks.skipped_refit_note(trace,scientific_results.get("robustness",{}),leave)
     if note:
@@ -299,6 +310,8 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     payload = json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)
     dest = Path(output) if output else Path(datetime.now().strftime("doqsh-%Y%m%d-%H%M%S-%f"))
     dest.mkdir(parents=True,exist_ok=False)
+    if "recipe_refit" in report:
+        refit.write_predictions(dest,report["recipe_refit"])
     stereo.write_pairs(dest,report)
     (dest/"audit.json").write_text(payload,encoding="utf-8")
     if leave["status"]=="computed":

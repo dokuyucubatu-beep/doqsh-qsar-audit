@@ -74,10 +74,11 @@ def loo(model,rows,recipe,incomplete,keys):
     if np.ptp(y)==0:return skip("Sabit eğitim hedefinde Q² tanımsız.")
     try:
         est=build(recipe)
-        ref=np.asarray(clone(est).fit(X,y).predict(X)).reshape(-1)
-        if not np.allclose(ref,model.predict(X),rtol=0,atol=1e-6):
-            return dict(status="skipped", reason_code="refit_mismatch",
-                        reason="Tarif kayıtlı modelin eğitim tahminlerini üretmedi.")
+        if model is not None:
+            ref=np.asarray(clone(est).fit(X,y).predict(X)).reshape(-1)
+            if not np.allclose(ref,model.predict(X),rtol=0,atol=1e-6):
+                return dict(status="skipped", reason_code="refit_mismatch",
+                            reason="Tarif kayıtlı modelin eğitim tahminlerini üretmedi.")
         def evaluate(splits):
             oof=np.full(len(y),np.nan)
             for tr,te in splits:

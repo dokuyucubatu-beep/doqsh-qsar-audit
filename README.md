@@ -27,6 +27,8 @@ Grafik arayüzü için `doqsh-gui` komutunu çalıştırın. CSV'de asgari alanl
 
 ## Neler denetlenebilir?
 
+**Eğitim tarifi kayıtlı tahminleri yeniden üretmezse** DoQSh, desteklenen JSON regresyon modellerinde tarifi ayrıca sınar. Eğitimden test ve dış kümedeki yapılara birebir eşleşen satırlar çıkarılır. Kalan eğitim kayıtlarıyla LOO, iskelet çapraz doğrulaması ve Y-karıştırma hesaplanır. Tarif veya gerekli veriler yoksa sebep raporda yer alır. Sonuçlar `audit.json` içinde `recipe_refit`, HTML'de “Eğitim tarifinin ayrı doğrulaması” altında gösterilir. Tarifin Q²LOO değeri kayıtlı modelin Golbraikh–Tropsha kararına aktarılmaz. Tarifteki ön işleme her eğitim katında yeniden öğrenilir. Önceki model seçiminin veya tüm veri kökeninin bağımsız olduğu bu yolla doğrulanamaz.
+
 **%90 tahmin aralıkları.** `doqsh intervals tahminler.csv --output aralik-raporu` sabit regresyon tahminlerini ayrı bir kalibrasyon kümesiyle kalibre eder. Rapor genel kapsamayı ve eğitim moleküllerine yakın/uzak grupların kapsamasını verir. [Veri düzeni, sızıntı kontrolleri ve CDK2 karşılaştırması](docs/TAHMIN-ARALIKLARI.md).
 
 **Stereokimya.** Eğitim ve değerlendirme kümeleri arasında yalnız stereokimya kaldırılınca eşleşen çiftler için araç, her iki kaydın da stereo bilgisinin belirtilip belirtilmediğini inceler. Desteklenen JSON modellerinde özgün modelin özellik vektörleri ve yeniden hesaplanan tahminler karşılaştırılır. Böylece modelin aynı girdiyi görmesi ile farklı girdilere aynı tahmini vermesi ayrı incelenebilir. Eşleşme varsa çiftlerin kayıt numaraları, türleri, özellik ve tahmin farkları `stereo_pairs.csv` içinde yer alır. DeepChem tekrarında yalnız tahmin farkı ölçülür. Salt tahmin tablosunda yapı sınıfı gösterilir, model duyarlılığı ölçülmez.
