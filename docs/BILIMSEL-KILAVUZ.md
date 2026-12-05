@@ -1,124 +1,124 @@
-# DoQSh · QSAR model denetimi
+# DoQSh · QSAR model audit
 
-## 0.3.0a9 · Üç yeni kontrol
+## 0.3.0a9 · Three new checks
 
-IC₅₀ için referans CSV'sinde endpoint=IC50, assay_id, birim (M, mM, uM/µM, nM, pM), relation ve pozitif ölçüm bulunmalıdır. Girdide y pIC₅₀ biriminde, aynı assay_id ve uygun relation ile verilir. `--reference kaynak.csv --target-unit pIC50` kullanın. Kimlik tek bir ölçüme bağlanmalıdır (örnekte ChEMBL activity_id). Eşitsizlik log dönüşümünde tersine döner. Sınır olarak işaretlenmiş hedefler nokta metriklerinin dışında kalır. Veri bütünlüğü kontrolü protokollerin biyolojik eşdeğerliğini doğrulamaz.
+For IC₅₀, the reference CSV must contain endpoint=IC50, assay_id, unit (M, mM, uM/µM, nM, pM), relation and a positive measurement. In the input, y is given in pIC₅₀ units with the same assay_id and a suitable relation. Use `--reference source.csv --target-unit pIC50`. Each ID must map to a single measurement (ChEMBL activity_id in the example). Inequalities are reversed by the log transform. Targets marked as bounds are excluded from point metrics. The data integrity check does not verify the biological equivalence of protocols.
 
-Tüm girdi kayıtlarında benzersiz record_id varsa `--fit-manifest olaylar.json` ile scaler veya özellik seçimine hangi kayıtların girdiğini kontrol edin. JSON örneği: `[{"stage":"SelectKBest","fit_ids":["train-1","train-2"]}]`. Yalnız bildirilen fit olayları ve dış bölme incelenir. Kayıt bulunmadığında sızıntının yokluğu doğrulanmaz.
+If every input record has a unique record_id, use `--fit-manifest events.json` to check which records entered the scaler or feature selection. JSON example: `[{"stage":"SelectKBest","fit_ids":["train-1","train-2"]}]`. Only the reported fit events and the held-out split are examined. Without a log, the absence of leakage is not verified.
 
-Her test/dış molekül için en yakın eğitim komşusu ve Morgan–Tanimoto benzerliği audit.json içinde bulunur. CSV'de lower, upper, nominal sütunları varsa örneğin nominal=0.9 için kapsama ve genişlik bölme bazında hesaplanır. Uygulanabilirlik alanı için evrensel eşik veya aralık kalibrasyonu garantisi verilmez. Tekrar deneyleri [benchmarks/benchmark_three.py](../benchmarks/benchmark_three.py) içindedir.
+For every test/external molecule, the nearest training neighbour and its Morgan–Tanimoto similarity are in audit.json. If the CSV has lower, upper and nominal columns, coverage and width are computed per split, for example for nominal=0.9. No universal threshold for the applicability domain and no guarantee of interval calibration is given. The repeat experiments are in [benchmarks/benchmark_three.py](../benchmarks/benchmark_three.py).
 
-## 0.3.0a8 · Klasik validasyon paneli
+## 0.3.0a8 · Classical validation panel
 
-`doqsh-gui` içindeki **Tüm analizleri çalıştır** düğmesi ve `doqsh audit` aynı paneli üretir. Model ve sunulan tahminler için test ve dış küme ayrı değerlendirilir. Kullanılabilir çiftlerin sayısı değişebilir. Eğitim/test referanslarında görülmemiş yapılar için de ayrı satır grubu verilir. Dış küme etiketi bağımsızlık kanıtı değildir.
+The **Run all analyses** button in `doqsh-gui` and `doqsh audit` produce the same panel. Test and external sets are evaluated separately for the model and for the submitted predictions. The number of usable pairs can differ. A separate group of rows is also given for structures not seen in the training/test references. An external-set label is not evidence of independence.
 
-- RMSEP = √(SSE/n), MAE, tahmin eksi gözlem yönünde ortalama hata ve Lin CCC raporlanır. CCC için n paydalı varyans ve kovaryans kullanılır. Pearson r², 1−SSE/SST ile aynı olmak zorunda değildir.
-- Q²F1 için payda test gözlemlerinin eğitim ortalamasından kareli sapmalar toplamıdır. Q²F2 için test ortalaması, Q²F3 için test kayıt sayısı × eğitim varyansı (n paydalı) kullanılır.
-- Golbraikh–Tropsha için kullanılan sürüm: Q²LOO > 0,5; dış Pearson r² > 0,6; en az bir yönde (r²−r₀²)/r² < 0,1 ve aynı yönde 0,85 ≤ k ≤ 1,15; ayrıca |r₀²−r′₀²| < 0,3. k, gözlem = k × tahmin yönündedir. Ters yönde k′ kullanılır. r₀², orijinden geçen doğrunun artık karelerini ilgili bağımlı değişkenin merkezlenmiş kareler toplamına oranlayarak hesaplanır. Tek başına eşik geçmek bilimsel onay değildir.
-- Roy için iki yönde rₘ² = r²(1−√(r²−r₀²)), ortalama ve mutlak fark ham ve ölçekli olarak verilir. Ölçekli sürümde hem tahmin hem gözlem eğitim gözlemlerinin minimumu ve aralığı ile dönüştürülür. Roy MAE sınıfı bütün hatalar ve ayrıca en yüksek floor(n/20) mutlak hata çıkarılarak verilir. Mutlak hataların örneklem SD'si kullanılır. Eğitim yanıt aralığı R için MAE ≤ 0,1R ve MAE+3SD ≤ 0,2R ise good; MAE > 0,15R veya MAE+3SD > 0,25R ise bad; diğerleri moderate. Kırpılmış sonuç ana sonucun yerini almaz.
-- LOO için yalnız eğitim verisi kullanılır. Doğrulanmış tarifin ön işleme ve regresyon adımları her turda yeniden eğitilir. PRESS = kat dışı artık kareleri toplamı, RMSECV = √(PRESS/n), Q²LOO = 1−PRESS/SST(eğitim). En az üç eksiksiz eğitim satırı ve değişken hedef gerekir. Yinelenen moleküller varsa en az iki benzersiz yapı olduğunda aynı molekülü topluca dışarıda bırakan ek kontrol yapılır. Bu hesap büyük modellerde eğitim satırı sayısı kadar yeniden eğitim gerektirir. Önceki özellik/hiperparametre araması tekrarlanmaz. Tanımsız ölçütler sıfıra çevrilmez.
+- RMSEP = √(SSE/n), MAE, mean error in the prediction-minus-observation direction, and Lin's CCC are reported. CCC uses variance and covariance with an n denominator. Pearson r² need not equal 1−SSE/SST.
+- For Q²F1 the denominator is the sum of squared deviations of the test observations from the training mean. Q²F2 uses the test mean, and Q²F3 uses the number of test records × the training variance (n denominator).
+- Golbraikh–Tropsha version used: Q²LOO > 0.5; external Pearson r² > 0.6; in at least one direction (r²−r₀²)/r² < 0.1 together with 0.85 ≤ k ≤ 1.15 in the same direction; and |r₀²−r′₀²| < 0.3. k is in the observation = k × prediction direction. k′ is used in the reverse direction. r₀² is computed as the ratio of the residual squares of the line through the origin to the centred sum of squares of the relevant dependent variable. Passing a threshold alone is not scientific approval.
+- For Roy, rₘ² = r²(1−√(r²−r₀²)) in both directions, plus the mean and absolute difference, are given raw and scaled. In the scaled version both prediction and observation are transformed with the minimum and range of the training observations. The Roy MAE class is given for all errors and also with the largest floor(n/20) absolute errors removed. The sample SD of the absolute errors is used. For a training response range R: good if MAE ≤ 0.1R and MAE+3SD ≤ 0.2R; bad if MAE > 0.15R or MAE+3SD > 0.25R; otherwise moderate. The trimmed result does not replace the main result.
+- LOO uses training data only. The preprocessing and regression steps of the verified recipe are refit in each round. PRESS = sum of squared out-of-fold residuals, RMSECV = √(PRESS/n), Q²LOO = 1−PRESS/SST(training). At least three complete training rows and a non-constant target are required. If there are repeated molecules and at least two unique structures, an extra check leaves out all copies of the same molecule together. For large models this calculation needs as many refits as there are training rows. Earlier feature/hyperparameter searches are not repeated. Undefined metrics are not converted to zero.
 
-Kaynaklar: [Golbraikh ve Tropsha](https://pubmed.ncbi.nlm.nih.gov/11858635/), [Tropsha](https://doi.org/10.1002/minf.201000061), [Roy ve ark.](https://doi.org/10.1002/jcc.23231), [Lin](https://pubmed.ncbi.nlm.nih.gov/2720055/), [Consonni ve ark.](https://doi.org/10.1002/cem.1290).
+References: [Golbraikh and Tropsha](https://pubmed.ncbi.nlm.nih.gov/11858635/), [Tropsha](https://doi.org/10.1002/minf.201000061), [Roy et al.](https://doi.org/10.1002/jcc.23231), [Lin](https://pubmed.ncbi.nlm.nih.gov/2720055/), [Consonni et al.](https://doi.org/10.1002/cem.1290).
 
-## 0.3.0a7 · Tek düğmeyle bilimsel denetim
+## 0.3.0a7 · One-button scientific audit
 
-Notebook kurulumu `%pip install ./doqsh-0.3.0a7-py3-none-any.whl`. Masaüstünde terminalden `doqsh-gui` çalıştırın. DoQSh JSON modelini ve CSV'yi seçip **Tüm analizleri çalıştır** düğmesine basın. Alanlar boşsa paket içindeki ESOL örneği çalışır. Arayüz Tk gerektirir. Aynı denetim terminalde `doqsh demo`, kendi verinizle `doqsh audit veri.csv --model model.json` veya Python'da `doqsh.audit("veri.csv","model.json")` ile yapılır.
+Notebook installation: `%pip install ./doqsh-0.3.0a7-py3-none-any.whl`. On the desktop, run `doqsh-gui` from a terminal. Choose the DoQSh JSON model and the CSV and press **Run all analyses**. If the fields are empty, the bundled ESOL example runs. The interface needs Tk. The same audit runs in the terminal with `doqsh demo`, with your own data via `doqsh audit data.csv --model model.json`, or in Python with `doqsh.audit("data.csv","model.json")`.
 
-İskelet çapraz doğrulaması ve Y-scrambling için özgün eğitim verisi ve desteklenen eğitim tarifi gerekir. Uygun sklearn regresörlerinde export_model bu tarifi modele ekler. Eski bir modelin bilinen tarifi `--training-recipe tarif.json` ile verilebilir. Örnek doğrusal regresyon tarifi:
+Scaffold cross-validation and Y-scrambling need the original training data and a supported training recipe. For suitable sklearn regressors, export_model adds this recipe to the model. The known recipe of an older model can be passed with `--training-recipe recipe.json`. Example linear regression recipe:
 
 ```json
 {"estimator":"LinearRegression","params":{},"scaler":null}
 ```
 
-Özgün eğitim kaydında aynı tahminler üretilemezse bu test atlanır. En fazla beş iskelet katı, eğitim-verisi permütasyonları ve kat dışı RMSE kullanılır. Başlangıçta 19 permütasyon vardır (en küçük p=0,05); örn. `--permutations 199` ile artırılabilir. Sonuç geçmişteki hiperparametre seçimini kapsamaz; aynı seri veya deneyde bağımlı gözlemler için satır bazlı permütasyon uygun olmayabilir.
+If the same predictions cannot be reproduced on the original training records, this test is skipped. At most five scaffold folds, training-data permutations and out-of-fold RMSE are used. The default is 19 permutations (smallest p=0.05); it can be raised, e.g. with `--permutations 199`. The result does not cover past hyperparameter selection; row-wise permutation may be unsuitable for dependent observations from the same series or experiment.
 
-SHAP doğrusal modellerde analitik, en fazla sekiz özellikli diğer modellerde tüm özellik alt kümeleri üzerinden hesaplanır. Arka plan eğitimden en fazla 16, açıklama değerlendirme kümesinden en fazla 32 kayıt içerir (tohum 42). Özellik aralıkları kimyasal alanın sadece kaba bir göstergesidir. SHAP mekanistik kanıt değildir. [OECD QAF](https://doi.org/10.1787/bbdac345-en) ile ilişki raporlanır; resmî uygunluk onayı verilmez. Hesaplanan değerler ve atlanan testlerin nedenleri audit.json dosyasındadır. Yalnız eski tahmin denetimi için `--replay-only` kullanın.
+SHAP is computed analytically for linear models, and over all feature subsets for other models with at most eight features. The background contains at most 16 training records and the explanation at most 32 evaluation records (seed 42). Feature ranges are only a rough indicator of the chemical domain. SHAP is not mechanistic evidence. The relation to the [OECD QAF](https://doi.org/10.1787/bbdac345-en) is reported; no formal compliance approval is given. Computed values and the reasons for skipped tests are in audit.json. Use `--replay-only` for the old prediction audit only.
 
-## Kaynak ölçümü denetimi
+## Source measurement audit
 
-doqsh audit veri.csv --model model.json --reference referans.csv --target-unit kcal/mol komutu hedef değerlerini ayrı bir referans CSV ile karşılaştırır. Girdide compound_id gereklidir. Referans sütunları compound_id, smiles, y, unit olmalıdır. Yalnızca kcal/mol ve kJ/mol desteklenir. Beyan edilen birim y sütununa aittir. Ölçümün ve tahminlerin skor için aynı birimde olması ayrıca gereklidir. Otomatik veri düzeltmesi yapılmaz. Bir kimlik için birden fazla referans varsa karar verilmez. Ölçüm toleransı --target-atol ile hedef biriminde ayarlanır. Aynı kaynağın kontrolü özgün deneyin doğruluğunu veya bağımsızlığını kanıtlamaz.
+The command doqsh audit data.csv --model model.json --reference reference.csv --target-unit kcal/mol compares target values with a separate reference CSV. compound_id is required in the input. The reference columns must be compound_id, smiles, y, unit. Only kcal/mol and kJ/mol are supported. The declared unit belongs to the y column. For scoring, measurements and predictions must also be in the same unit. No automatic data correction is made. No decision is made if an ID has more than one reference. The measurement tolerance is set in the target unit with --target-atol. Checking against the same source does not prove the accuracy or independence of the original experiment.
 
-## 0.3.0a6 · Genişletilmiş yeniden hesaplama
+## 0.3.0a6 · Extended replay
 
-**Model biçimi `doqsh-model-v2`.** Özellikler serbestçe seçilir: `descriptors` alanına kurulu RDKit'in `Descriptors.descList` adları ve `AromaticAtomFraction` yazılabilir; `morgan` alanı `radius`, `n_bits`, `counts` ve `chirality` ile Morgan parmak izini ekler. Vektör sırası önce tanımlayıcılar, sonra bitlerdir. İsteğe bağlı `preprocess` (mean, scale) standartlaştırmayı uygular. Desteklenen tahminciler doğrusal modeller (LinearRegression, Ridge, Lasso, ElasticNet, SGDRegressor, LinearSVR vb.), RBF çekirdekli SVR/NuSVR ve karar ağacı toplulukları (DecisionTree, RandomForest, ExtraTrees, GradientBoosting) olarak tanımlanır. Ağaçlar sklearn'deki gibi float32 girdiyle dallanır. Model dosyası kod olarak açılmaz; yalnızca sayılar okunur. Önceki üç biçim (`doqsh-linear-v1`, `doqsh-walters-esol-v1`, `doqsh-scaled-rbf-svr-v1`) aynen desteklenir.
+**Model format `doqsh-model-v2`.** Features can be chosen freely: the `descriptors` field accepts the `Descriptors.descList` names of the installed RDKit and `AromaticAtomFraction`; the `morgan` field adds a Morgan fingerprint with `radius`, `n_bits`, `counts` and `chirality`. The vector order is descriptors first, then bits. The optional `preprocess` (mean, scale) applies standardization. Supported estimators are defined as linear models (LinearRegression, Ridge, Lasso, ElasticNet, SGDRegressor, LinearSVR, etc.), SVR/NuSVR with an RBF kernel, and decision-tree ensembles (DecisionTree, RandomForest, ExtraTrees, GradientBoosting). Trees split on float32 input, as in sklearn. The model file is never opened as code; only numbers are read. The three earlier formats (`doqsh-linear-v1`, `doqsh-walters-esol-v1`, `doqsh-scaled-rbf-svr-v1`) are still supported unchanged.
 
 ```python
 import doqsh
-ozellik = {"descriptors": ["MolLogP", "TPSA"], "morgan": {"radius": 2, "n_bits": 2048, "counts": True}}
-X, gecerli = doqsh.featurize(egitim_smiles, ozellik)          # aynı özelliklerle eğitin
-model.fit(X[gecerli], y[gecerli])                              # tek regresör veya StandardScaler + regresör
-doqsh.export_model(model, ozellik, "model.json", check_smiles=test_smiles)
+features = {"descriptors": ["MolLogP", "TPSA"], "morgan": {"radius": 2, "n_bits": 2048, "counts": True}}
+X, valid = doqsh.featurize(train_smiles, features)          # train on the same features
+model.fit(X[valid], y[valid])                              # single regressor or StandardScaler + regressor
+doqsh.export_model(model, features, "model.json", check_smiles=test_smiles)
 ```
 
-`export_model` yazmadan önce sklearn tahminlerini DoQSh hesabıyla karşılaştırır; fark 1e-6'yı aşarsa dosya yazılmaz. Var olan dosyanın üzerine yazmaz. Diğer sklearn modelleri (KNN, GP, HistGradientBoosting, sinir ağları) ve hedef dönüşümleri bu sürümde desteklenmez.
+Before writing, `export_model` compares the sklearn predictions with the DoQSh calculation; if the difference exceeds 1e-6 the file is not written. It never overwrites an existing file. Other sklearn models (KNN, GP, HistGradientBoosting, neural networks) and target transformations are not supported in this version.
 
-**RDKit sürümü.** `export_model` ve paketteki üretim betikleri modele `rdkit_version` yazar. Rapor bu değeri kurulu sürümle karşılaştırır: aynı sürüm, sürüm farkı veya sürüm kaydı yok. Fark ya da eksik kayıt durumunda tolerans dışı tahminlerin tanımlayıcı hesabındaki sürüm değişikliğinden kaynaklanabileceği belirtilir. Paketteki ESOL örnek modeli sürüm kaydı içermez; rapor bunu "Sürüm kaydı yok" olarak gösterir.
+**RDKit version.** `export_model` and the bundled build scripts write `rdkit_version` into the model. The report compares this value with the installed version: same version, version mismatch or no version recorded. On a mismatch or a missing record, the report notes that out-of-tolerance predictions may stem from a version change in descriptor calculation. The bundled ESOL example model has no version record; the report shows this as "No version recorded".
 
-**Okunamayan yapılar.** Okunamayan veya boş SMILES artık denetimi durdurmaz. Eğitim kaydı örtüşme karşılaştırmasının dışında kalır ve kayıt numarası raporlanır. Değerlendirme kaydı `records.csv` dosyasında `replay_status=unreadable_structure` ve `comparison=not_replayed` olarak işaretlenir. Tanımlayıcısı hesaplanamayan veya sonlu olmayan kayıtlar `feature_error` olarak ayrılır. Bu kayıtlar skor dışında kalır; CSV ve model skorları yine aynı kayıt çiftlerini kapsar. Kapsam satırı okunamayan ve yeniden hesaplanamayan kayıt sayılarını gösterir.
+**Unreadable structures.** Unreadable or empty SMILES no longer stop the audit. A training record is left out of the overlap comparison and its row number is reported. An evaluation record is marked in `records.csv` with `replay_status=unreadable_structure` and `comparison=not_replayed`. Records whose descriptors cannot be computed or are not finite are set apart as `feature_error`. These records are excluded from scores; the CSV and model scores still cover the same record pairs. The coverage line shows the counts of unreadable and non-recomputed records.
 
-## Önceki alfa sürümü (0.3.0a5)
+## Earlier alpha version (0.3.0a5)
 
-Wheel dosyasını notebook çalışma klasörüne yükleyip `%pip install ./doqsh-0.3.0a6-py3-none-any.whl` çalıştırın. Yeni sürüm CSV ve model skorlarını aynı puanlanabilir kayıtlar üzerinde karşılaştırır. Eksik/geçersiz tahmin ve hedef sayıları ayrı gösterilir. Her değerlendirme kaydı için tahmin farklarını ve karşılık gelen eğitim/test kayıtlarını `records.csv` dosyasında bulabilirsiniz. İsteğe bağlı `source_id` sütunu yayın veya deney kimliklerini karşılaştırmayı sağlar. Boş kimlikler ortak kaynak sayılmaz. Dış kümede hem eğitim hem testte görülmemiş yapıların skoru ayrıca raporlanır.
+Upload the wheel to the notebook working folder and run `%pip install ./doqsh-0.3.0a6-py3-none-any.whl`. The new version compares CSV and model scores on the same scorable records. Counts of missing/invalid predictions and targets are shown separately. For each evaluation record, the prediction differences and the matching training/test records are in `records.csv`. The optional `source_id` column lets you compare publication or experiment IDs. Empty IDs do not count as a shared source. For the external set, the score on structures seen in neither training nor test is reported separately.
 
 ```python
 from doqsh import demo, audit
-rapor = demo()
-# Kendi verinizle: rapor = audit("veri.csv", "model.json")
+report = demo()
+# With your own data: report = audit("data.csv", "model.json")
 ```
 
-Terminal kullanımı: `doqsh demo` veya `doqsh audit veri.csv --model model.json`. Bu sürüm PyPI'a yayımlanmadı. Önceki QSAR-Inspector arayüzü ayrıca korunur.
+Terminal use: `doqsh demo` or `doqsh audit data.csv --model model.json`. This version was not published to PyPI. The earlier QSAR-Inspector interface is kept separately.
 
-**Doğrusal olmayan modeller.** Yeni doqsh-scaled-rbf-svr-v1 biçimi dört RDKit özelliği, eğitim ortalamaları ve ölçekleri, standartlaştırılmış destek vektörleri, çift katsayılar, gamma ve sabit terim ile yeniden hesaplama yapar. Walters–ESOL için doqsh-walters-esol-v1 biçimi ayrıca desteklenir. [benchmarks/benchmark_freesolv.py](../benchmarks/benchmark_freesolv.py) deney betiğidir.
+**Non-linear models.** The new doqsh-scaled-rbf-svr-v1 format replays using four RDKit features, training means and scales, standardized support vectors, dual coefficients, gamma and the intercept. The doqsh-walters-esol-v1 format for Walters–ESOL is also supported. [benchmarks/benchmark_freesolv.py](../benchmarks/benchmark_freesolv.py) is the experiment script.
 
-**Doğrusal model.** DoQSh alfa, `doqsh-linear-v1` JSON biçimindeki doğrusal regresyonu yeniden çalıştırır. Alanlar `format`, `features`, `coefficients`, `intercept` şeklindedir. Ham RDKit özellik sırası tam olarak MolWt, MolLogP, TPSA, NumRotatableBonds olmalıdır. Tahmin, sabit terim artı dört özelliğin katsayılarla çarpımlarının toplamıdır. Ölçekleme veya başka bir ön işlem otomatik eklenmez. ONNX ve pickle desteklenmez. Genel amaçlı beyan/tahmin denetimi için önceki API aşağıda anlatılır.
+**Linear model.** DoQSh alpha reruns a linear regression in the `doqsh-linear-v1` JSON format. The fields are `format`, `features`, `coefficients`, `intercept`. The raw RDKit feature order must be exactly MolWt, MolLogP, TPSA, NumRotatableBonds. The prediction is the intercept plus the sum of the four features multiplied by their coefficients. No scaling or other preprocessing is added automatically. ONNX and pickle are not supported. The earlier API for general declaration/prediction audits is described below.
 
-**Örnek.** [ESOL kaynağı](https://github.com/deepchem/deepchem/blob/master/datasets/delaney-processed.csv) deneysel çözünürlük ölçümleri içerir. Sabit tohumla seçilen 180 benzersiz molekülün 140'ı eğitim, 40'ı test içindir. Denetim testi için beş eğitim kaydı ayrıca test kümesine kopyalanmıştır. Eğitim betiği bağımsız scikit-learn tahminlerini CSV'ye yazar. Model ve veri pakette bulunur. Bu bir başarı sıralaması veya dış validasyon değildir. Dosyaları yeniden üretmek için kaynak CSV ile `python benchmarks/build_esol_demo.py delaney-processed.csv src/doqsh/example` çalıştırılır. DeepChem kaynak dosyasının SHA-256 özeti örnek model kartındadır.
+**Example.** The [ESOL source](https://github.com/deepchem/deepchem/blob/master/datasets/delaney-processed.csv) contains experimental solubility measurements. Of 180 unique molecules selected with a fixed seed, 140 are for training and 40 for testing. For the audit test, five training records were also copied into the test set. The training script writes independent scikit-learn predictions to the CSV. The model and data are in the package. This is not a performance ranking or external validation. To regenerate the files, run `python benchmarks/build_esol_demo.py delaney-processed.csv src/doqsh/example` with the source CSV. The SHA-256 digest of the DeepChem source file is in the example model card.
 
-**Çıktı.** CSV tahminlerinden elde edilen skor, modelden yeniden üretilen skor ve eğitimde görülmeyen yapılardaki skor ayrı gösterilir. Sonlu hedefi veya tahmini bulunmayan satırlar ilgili skorun dışında kalır. Tahmin karşılaştırmasının varsayılan mutlak toleransı 1e-6'dır. Rapor, her örtüşen kaydın eğitim kayıt numarasını verir. Girdiler beyan edilen bölmelerdir; gizli eğitim verisi, tuz/tautomer eşdeğerliği, kaynak bağımsızlığı ve modelin gerçek eğitim geçmişi doğrulanmaz.
+**Output.** The score from the CSV predictions, the score reproduced from the model and the score on structures not seen in training are shown separately. Rows without a finite target or prediction are excluded from the relevant score. The default absolute tolerance for the prediction comparison is 1e-6. The report gives the training row number for every overlapping record. The inputs are the declared splits; hidden training data, salt/tautomer equivalence, source independence and the model's actual training history are not verified.
 
-## Önceki QSAR-Inspector sürümü
+## Earlier QSAR-Inspector version
 
-## Notebook ve pip kurulumu
+## Notebook and pip installation
 
-Wheel dosyasını notebook çalışma klasörüne yükleyin ve `%pip install ./qsar_inspector-0.2.0-py3-none-any.whl` çalıştırın. Proje klasöründen yerel kurulum için `python -m pip install .` kullanabilirsiniz. Ardından tek çağrı bir HTML raporu ve yanında JSON oluşturur.
+Upload the wheel to the notebook working folder and run `%pip install ./qsar_inspector-0.2.0-py3-none-any.whl`. For a local install from the project folder you can use `python -m pip install .`. A single call then produces an HTML report with a JSON file next to it.
 
 ```python
 from qsar_inspector import inspect_model, demo
-demo()  # Paket içindeki sentetik örnek
-rapor = inspect_model("veri.csv", "model.onnx", metadata="model_karti.json")
+demo()  # Synthetic example bundled with the package
+report = inspect_model("data.csv", "model.onnx", metadata="model_card.json")
 ```
 
-Model kartı isteğe bağlıdır. Terminal karşılıkları `qsar-inspector demo` ve `qsar-inspector audit veri.csv model.onnx` komutlarıdır. Dosya biçiminden bağımsız olarak model kimliği kaydedilir. Yeniden eğitim için aynı çağrıya `estimator=egitim_hatti, permutations=19` ekleyin. Bu nesne tek boyutlu ham SMILES dizisi kabul eden, tüm ön işlemeyi içeren, klonlanabilir bir scikit-learn regresyon hattı olmalıdır. Rastgele adımların tohumlarını sabitleyin. Yazılım yalnızca eğitim kayıtlarında en fazla beş iskelet katında modeli yeniden eğitir ve hedefleri permüte ederek aynı katlardaki RMSE ile karşılaştırır. Hiperparametre seçimi otomatik tekrarlanmaz. Bağımlı gözlemler varsa satır bazlı permütasyon testi uygun olmayabilir.
+The model card is optional. The terminal equivalents are `qsar-inspector demo` and `qsar-inspector audit data.csv model.onnx`. The model identity is recorded whatever the file format. To refit, add `estimator=training_pipeline, permutations=19` to the same call. This object must be a cloneable scikit-learn regression pipeline that accepts a one-dimensional array of raw SMILES and contains all preprocessing. Fix the seeds of random steps. The software refits the model only on training records in at most five scaffold folds, and compares the RMSE in the same folds against permuted targets. Hyperparameter selection is not repeated automatically. If there are dependent observations, a row-wise permutation test may be unsuitable.
 
-Mevcut bir regresyon modeli için yerel ve izlenebilir bir denetim raporu oluşturur. Eğitim yapılmaz. CSV, model ve isteğe bağlı model kartını seçmek için proje klasöründe aşağıdaki komutu çalıştırın. Python, RDKit ve grafik arayüz için Tk gerekir.
+It produces a local, traceable audit report for an existing regression model. No training is done. To choose the CSV, model and optional model card, run the command below in the project folder. Python, RDKit and Tk (for the graphical interface) are required.
 
 ```powershell
 python audit_gui.py
 ```
 
-Komut satırından örnek kullanım (çıktı klasörü yeni olmalıdır)
+Example command-line use (the output folder must be new)
 
 ```powershell
-python audit_model.py examples/demo.csv examples/demo_model.json rapor-demo --metadata examples/demo_card.json
+python audit_model.py examples/demo.csv examples/demo_model.json demo-report --metadata examples/demo_card.json
 python -m unittest -v test_audit
 ```
 
-UTF-8 CSV sütunları `smiles,split,y,y_pred` olmalıdır. Bölme etiketleri `train`, `test` ve isteğe bağlı `external` değerlerini alır. Eğitim tahminleri boş olabilir. En az bir eğitim satırı ve bir değerlendirme satırı gerekir. Eksik hedef veya tahminle performans hesaplanmaz, payda raporda gösterilir. Dış küme hem eğitim hem de test kayıtlarıyla karşılaştırılır.
+The UTF-8 CSV columns must be `smiles,split,y,y_pred`. Split labels take the values `train`, `test` and optionally `external`. Training predictions may be blank. At least one training row and one evaluation row are required. Performance is not computed with a missing target or prediction; the denominator is shown in the report. The external set is compared with both training and test records.
 
-Model dosyası herhangi bir biçimde olabilir ve yalnızca SHA-256 özeti alınır. Yazılım bu dosyadan tahmin üretmez veya CSV'deki tahminlerin o dosyadan geldiğini doğrulamaz. Örnek pakette ölçümler ve tahminler sentetiktir. Model kartı bir JSON nesnesidir. İsteğe bağlı metin alanları: endpoint, algorithm, standardization, y_randomization, applicability_domain, shap, mechanism, uncertainty, external_origin.
+The model file can be in any format and only its SHA-256 digest is taken. The software does not produce predictions from this file or verify that the predictions in the CSV came from it. In the bundled example, measurements and predictions are synthetic. The model card is a JSON object. Optional text fields: endpoint, algorithm, standardization, y_randomization, applicability_domain, shap, mechanism, uncertainty, external_origin.
 
-HTML raporu ve makinece okunabilir JSON aynı klasöre yazılır. Yapı ve iskelet örtüşmesi sızıntı incelemesinin ilk adımıdır. Ön işleme sırasında sızıntı, hiperparametre seçiminde test kullanımı ve deneysel kaynak bağımsızlığı bu girdilerle belirlenemez. SHAP, Y-randomization ve kalibrasyon ilk sürümde yalnızca beyan olarak kaydedilir. SHAP mekanistik yorumun doğrulaması değildir.
+The HTML report and machine-readable JSON are written to the same folder. Structure and scaffold overlap are the first step of a leakage review. Leakage during preprocessing, use of the test set in hyperparameter selection and the independence of experimental sources cannot be determined from these inputs. In the first version, SHAP, Y-randomization and calibration are recorded only as declarations. SHAP is not a validation of a mechanistic interpretation.
 
-## Bilimsel çerçeve ve kapsam
+## Scientific framework and scope
 
-[OECD QAF ikinci baskısı](https://doi.org/10.1787/bbdac345-en) model, tahmin ve birden çok tahmine dayalı sonuç değerlendirmesini ele alır. Bu araç bir ön inceleme sağlar. Resmî onay vermez. Model geliştirme ve validasyon iş akışları için [ProQSAR](https://doi.org/10.1186/s13321-026-01175-9), belirsizlik yöntemleri için [puqsar](https://github.com/Merck/puqsar) karşılaştırma kaynaklarıdır.
+The [second edition of the OECD QAF](https://doi.org/10.1787/bbdac345-en) covers the assessment of models, predictions and results based on multiple predictions. This tool provides a preliminary review. It does not give formal approval. Reference points for comparison are [ProQSAR](https://doi.org/10.1186/s13321-026-01175-9) for model development and validation workflows and [puqsar](https://github.com/Merck/puqsar) for uncertainty methods.
 
-Pilot klasöründeki araç kendi rastgele orman modelini eğitir. Sonuçları yüklenen modelin validasyon kanıtı olarak kullanılmaz.
+The tool in the pilot folder trains its own random forest model. Its results are not used as validation evidence for the uploaded model.
 
-## Sonraki sürüm için önerilen çalışma sırası
+## Suggested work order for the next version
 
-1. hafta: Araştırmacıyla veri sözleşmesi, endpoint, birim, ölçüm kaynağı ve model eğitim geçmişini netleştirme.
-2. hafta: Kaynak/yayın örtüşmesi, tuz ve tautomer politikası, kimlik bazlı kayıt dökümü.
-3. hafta: Desteklenen bir model biçimi için tahminleri yeniden üretme, özellik sırası ve ön işleme zincirini kontrol etme.
-4. hafta: Eğitim protokolü mevcutsa Y-randomization ve iskelet bazlı yeniden validasyon. Veri alanı ve test örneklerinin alan kapsamı.
-5–6. haftalar: Kalibrasyon ve dış küme kanıtları, uzman değerlendirmesiyle karşılaştırma, yanlış alarm analizi ve sürümlü rapor.
+Week 1: Agree the data contract, endpoint, unit, measurement source and model training history with the researcher.
+Week 2: Source/publication overlap, salt and tautomer policy, per-ID record listing.
+Week 3: Reproduce predictions for a supported model format; check feature order and the preprocessing chain.
+Week 4: If a training protocol is available, Y-randomization and scaffold-based revalidation. Data domain and domain coverage of test samples.
+Weeks 5–6: Calibration and external-set evidence, comparison with expert assessment, false-alarm analysis and a versioned report.

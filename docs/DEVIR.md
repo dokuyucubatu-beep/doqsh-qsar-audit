@@ -1,29 +1,29 @@
-# Geliştirici devir notu
+# Developer handoff note
 
-## İlk oturum
+## First session
 
-1. Depoyu klonlayın, ayrı bir sanal ortamda kökten `python -m pip install -e .` çalıştırın. `doqsh demo --output ilk-rapor` ile örneği açın.
-2. [Çok modelli raporda](../outputs/DoQSh-cok-modelli/rapor.md) sonuçları okuyun. Bilinen eksiklikleri doğrulamak için [puan tablosunu](../outputs/DoQSh-cok-modelli/sonuclar/vaka-puanlari.csv) kullanın. NA, o çağrıdan karar alınamadığı anlamına gelir.
-3. Bir değişiklik öncesinde depo kökündeki testleri ve ayrı pilot testlerini çalıştırın. Ardından yeni bir çıktı klasöründe kendi denemenizi yapın. Arşivlenmiş raporları temel karşılaştırma olarak koruyun.
+1. Clone the repository and run `python -m pip install -e .` from the root in a separate virtual environment. Open the example with `doqsh demo --output first-report`.
+2. Read the results in the [multi-model report](../outputs/DoQSh-cok-modelli/rapor.md) (in Turkish). Use the [score table](../outputs/DoQSh-cok-modelli/sonuclar/vaka-puanlari.csv) to confirm known gaps. NA means no decision could be taken from that call.
+3. Before a change, run the tests in the repository root and the separate pilot tests. Then run your own trial in a new output folder. Keep the archived reports as the baseline for comparison.
 
-## İlk üç iş ve kabul koşulları
+## First three tasks and acceptance criteria
 
-| Öncelik | İş | Tamamlandı saymak için |
+| Priority | Task | Done when |
 |---|---|---|
-| 1 | Küme içi tekrarları ana rapora entegre et | Eğitim, test ve dış kümeleri ayrı tara. İki satırın kimliğini, iki ölçümü ve farkı göster. Kayıt silme. [Deneme betiğinin](../outputs/DoQSh-cok-modelli/ek_kontrol.py) yakaladığı üç pozitif ve üç negatif görev ile, girdinin satır sırasını değiştiren ek testler geçmeli. |
-| 2 | Yayımlanmış tablodan denetime doğrudan giriş sağla | Model dosyası olmadan ölçüm–tahmin çiftleri puanlanabilmeli. Ayrıca adlandırılmış tanımlayıcılar ve katsayılarla sabit denklem çalıştırılabilmeli. Özellik adı veya birim eksikse açık hata ver. İki yolu SMILES'tan yeniden üretimden ayrı raporla. |
-| 3 | Makaledeki beyanı hesaplanan değerle karşılaştır | Metrik, tanım, küme, örnek sayısı, tolerans ve kaynak tablo birlikte saklanmalı. PI3Kγ RMSEP ve PIM-1 MSE örneklerinde fark görünmeli. PIM-1 eğitim MSE örneğinde yanlış alarm verilmemeli. |
+| 1 | Integrate within-set duplicates into the main report | Scan the training, test and external sets separately. Show the IDs of both rows, both measurements and the difference. Do not delete records. The three positive and three negative tasks caught by the [trial script](../outputs/DoQSh-cok-modelli/ek_kontrol.py) must pass, plus extra tests that shuffle the input row order. |
+| 2 | Allow direct input from a published table into the audit | Measurement–prediction pairs must be scorable without a model file. A fixed equation with named descriptors and coefficients must also be runnable. Give a clear error if a feature name or unit is missing. Report both paths separately from replay from SMILES. |
+| 3 | Compare the claim in a paper with the computed value | Metric, definition, set, sample size, tolerance and source table must be stored together. The difference must show in the PI3Kγ RMSEP and PIM-1 MSE examples. No false alarm may be raised for the PIM-1 training MSE example. |
 
-İlk iş için eldeki prototip **ana paket özelliği değildir**. İkinci iş için mevcut temel tablo denetimi `audit_model.py` içindedir. Üçüncü işte rakip karşılaştırma betiğindeki eşik yalnızca kontrollü deney içindir. Evrensel tolerans olarak taşımayın.
+The existing prototype for the first task **is not a feature of the main package**. For the second task, the current basic table audit is in `audit_model.py`. For the third task, the threshold in the competitor comparison script is only for the controlled experiment. Do not carry it over as a universal tolerance.
 
-## Son bilinen karşılaştırma
+## Last known comparison
 
-DoQSh 0.3.0a9, karar verdiği altı hata görevini buldu. Üç küme içi tekrar görevinde hazır karar yoktu. ProQSAR 0.0.9, ek standardizasyon ve satır eşleme koduyla dokuzunu buldu. İki araç da puanlanan negatiflerinde yanlış alarm üretmedi. puqsar aralık oluşturma görevinde çalıştırıldı. Bu küçük, kısmen geliştirme sırasında görülmüş veri kümeleri genel bir ürün sıralaması sağlamaz.
+DoQSh 0.3.0a9 found the six error tasks it gave a decision on. It had no ready decision on the three within-set duplicate tasks. ProQSAR 0.0.9 found nine, with extra standardization and row-matching code. Neither tool raised false alarms on its scored negatives. puqsar was run on the interval-building task. These small datasets, partly seen during development, do not provide a general product ranking.
 
-## Arşivi kullanma
+## Using the archive
 
-- Karşılaştırma betikleri sürüm değişikliklerinden etkilenmemek için `outputs/` altındaki sabit wheel dosyasını yükler. Kaynak kodunda yapılan bir düzeltme eski wheel ile çalışan rapora kendiliğinden yansımaz. Geliştirme testlerini geçirdikten sonra ayrı bir sürüm ve sonuç klasörü kullanın.
-- [PI3Kγ deney klasöründe](../outputs/PI3Kg-Sadeghi-2022/) ilk sayısal denetim, eğitim kümesinde model varyantı ve aynı denklemde rakiplerin sınanması ayrı tutulur.
-- [Çok modelli protokol](../outputs/DoQSh-cok-modelli/protokol.md), [beklenen cevaplar](../outputs/DoQSh-cok-modelli/sonuclar/beklenen.json) ve [araç kararları](../outputs/DoQSh-cok-modelli/sonuclar/arac-kararlari.json) birlikte saklanır. Yeni denetimi beklenen cevaba göre ayarlamadan önce kuralları kaydedin.
-- Geçmiş alpha wheel'leri deney tekrarı içindir. Arkadaşınız geliştirmeye **depo kökündeki kaynak kodundan** başlamalıdır.
-- Yeni bir PyPI sürümü, lisans seçimi veya kullanıcıya erişim yetkisi verme işlemi yapılmadı.
+- The comparison scripts install the pinned wheel under `outputs/` so that version changes do not affect them. A fix in the source code does not automatically show up in a report run with the old wheel. After the development tests pass, use a separate version and results folder.
+- The [PI3Kγ experiment folder](../outputs/PI3Kg-Sadeghi-2022/) keeps the first numeric audit, the model variant on the training set and the test of competitors on the same equation separate.
+- The [multi-model protocol](../outputs/DoQSh-cok-modelli/protokol.md), [expected answers](../outputs/DoQSh-cok-modelli/sonuclar/beklenen.json) and [tool decisions](../outputs/DoQSh-cok-modelli/sonuclar/arac-kararlari.json) are stored together. Record the rules before tuning a new audit against the expected answer.
+- Past alpha wheels are for repeating experiments. New development should start from **the source code in the repository root**.
+- No new PyPI release, licence choice or granting of user access has been made.
