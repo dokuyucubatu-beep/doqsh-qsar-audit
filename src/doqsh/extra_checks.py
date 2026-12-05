@@ -35,7 +35,7 @@ def skipped_refit_note(trace, robustness, loo):
         return None
     events = ", ".join(f"{e['stage']} ({len(e['heldout'])} ayrılmış kayıt)"
                        for e in trace["events"] if e["heldout"])
-    return (f"Atlanan kontroller: {', '.join(skipped)}. Eğitim tarifi kayıtlı modelin eğitim "
+    return (f"Kayıtlı modele atfedilemeyen kontroller: {', '.join(skipped)}. Eğitim tarifi kayıtlı modelin eğitim "
             f"tahminlerini yeniden üretemedi. Fit kaydında ayrılmış kayıt kullanan aşamalar: {events}. "
             "Bu durum tahmin farkını açıklayabilir. Farkın nedeni bağımsız olarak doğrulanmadı.")
 

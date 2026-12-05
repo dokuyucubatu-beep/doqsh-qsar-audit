@@ -67,8 +67,22 @@ class CDK2Validation(unittest.TestCase):
                                               if r["stereo_only_train_rows"]], expected)
                     if count:
                         note = trace["skipped_checks_note"]
+                        refit = result["recipe_refit"]
+                        self.assertEqual(refit["scope"],"recipe_only")
+                        self.assertEqual(refit["status"],"computed")
+                        self.assertEqual(refit["n_train_used"],1609)
+                        self.assertEqual(len(refit["excluded_train_rows"]),25)
+                        self.assertTrue(set(refit["loo"]["rows"]).isdisjoint(refit["excluded_train_rows"]))
+                        self.assertEqual(refit["robustness"]["permutations"],19)
+                        self.assertEqual(refit["loo"]["n"],1609)
+                        self.assertTrue(page.with_name("recipe_loo_predictions.csv").is_file())
+                        self.assertFalse(page.with_name("loo_predictions.csv").exists())
+                        self.assertIsNone(result["classical_validation"]["loo"].get("q2"))
+                        self.assertTrue(all(m["gt"]["q2_loo"] is None for m in
+                            result["classical_validation"]["panels"].values() if m["n"]))
                         for term in ("LOO", "Y-karıştırma", "iskelet", "StandardScaler", "403"):
                             self.assertIn(term, note)
                         self.assertIn(note, page.read_text(encoding="utf-8"))
                     else:
                         self.assertNotIn("skipped_checks_note", trace)
+                        self.assertNotIn("recipe_refit",result)

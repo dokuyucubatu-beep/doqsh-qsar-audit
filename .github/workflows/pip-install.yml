@@ -32,6 +32,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_extra_checks.py -v
           python -m unittest discover -s tests -p test_stereo.py -v
+          python -m unittest discover -s tests -p test_recipe_refit.py -v
           python -m unittest discover -s tests -p test_uncertainty.py -v
           doqsh intervals examples/intervals-demo.csv --output interval-smoke
           test -s interval-smoke/intervals.csv

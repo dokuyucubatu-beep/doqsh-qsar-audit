@@ -78,10 +78,12 @@ def robustness(model,rows,recipe,n):
     k=min(5,len(set(g)))
     if k<2 or np.ptp(y)==0:return dict(status="skipped",detail="En az iki iskelet grubu ve değişken hedef gerekiyor.")
     estimator=build(recipe)
-    same=clone(estimator).fit(X,y).predict(X)
-    maxerr=float(np.max(np.abs(same-model.predict(X))))
-    if not np.isfinite(maxerr) or maxerr>1e-6:
-        return dict(status="skipped",reason_code="refit_mismatch",detail="Tarifle yeniden eğitilen model eğitim tahminlerini üretmedi.",refit_max_error=maxerr)
+    maxerr=None
+    if model is not None:
+        same=clone(estimator).fit(X,y).predict(X)
+        maxerr=float(np.max(np.abs(same-model.predict(X))))
+        if not np.isfinite(maxerr) or maxerr>1e-6:
+            return dict(status="skipped",reason_code="refit_mismatch",detail="Tarifle yeniden eğitilen model eğitim tahminlerini üretmedi.",refit_max_error=maxerr)
     folds=list(GroupKFold(k).split(X,y,g))
     def rmse(response):
         pred=np.empty(len(y))
