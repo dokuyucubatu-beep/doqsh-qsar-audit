@@ -1,0 +1,92 @@
+{
+  "case": "B_temiz_rastgele_svr",
+  "n_train": 1609,
+  "n_test": 403,
+  "overlap_inchikey": [],
+  "overlap_connectivity": [
+    1661,
+    1672,
+    1679,
+    1686,
+    1691,
+    1713,
+    1717,
+    1742,
+    1749,
+    1769,
+    1774,
+    1781,
+    1797,
+    1799,
+    1801,
+    1830,
+    1834,
+    1862,
+    1876,
+    1908,
+    1914,
+    1920,
+    1931,
+    1933,
+    1956,
+    1961,
+    2001,
+    2004
+  ],
+  "overlap_n": 0,
+  "overlap_n_connectivity": 28,
+  "scaffold_overlap_test_records": 277,
+  "submitted_all": {
+    "n": 403,
+    "rmse": 1.0705846872025946,
+    "mae": 0.8571982358411274,
+    "pearson_r2": 0.2148248616679501,
+    "r2_testmean": 0.20053112137640894,
+    "q2_f1": 0.20200738521388117,
+    "q2_f3": 0.13877761553298795,
+    "ccc": 0.4033570861807911
+  },
+  "submitted_no_overlap": {
+    "n": 403,
+    "rmse": 1.0705846872025946,
+    "mae": 0.8571982358411274,
+    "pearson_r2": 0.2148248616679501,
+    "r2_testmean": 0.20053112137640894,
+    "q2_f1": 0.20200738521388117,
+    "q2_f3": 0.13877761553298795,
+    "ccc": 0.4033570861807911
+  },
+  "replay_max_abs_diff": 3.161915174132446e-13,
+  "scaler_dev_train_only": 0.0,
+  "scaler_dev_train_plus_test": 0.9011336644831545,
+  "scaler_dev_unique_all_rows": 0.9011336644831545,
+  "manifest": [
+    {
+      "stage": "StandardScaler",
+      "n": 1609,
+      "test_ids_in_fit": 0
+    },
+    {
+      "stage": "SVR",
+      "n": 1609,
+      "test_ids_in_fit": 0
+    }
+  ],
+  "honest_refit_no_overlap": {
+    "n": 403,
+    "rmse": 1.0705846872025946,
+    "mae": 0.8571982358411274,
+    "pearson_r2": 0.2148248616679501,
+    "r2_testmean": 0.20053112137640894,
+    "q2_f1": 0.20200738521388117,
+    "q2_f3": 0.13877761553298795,
+    "ccc": 0.4033570861807911
+  },
+  "honest_refit_n_train": 1609,
+  "scaffold_cv_rmse": 1.1114326068188258,
+  "scramble_median_rmse": 1.206214288938791,
+  "scramble_p": 0.05,
+  "median_nn_tanimoto": 0.7837837837837838,
+  "share_nn_ge_0.99": 0.07692307692307693,
+  "outside_train_range": 1
+}

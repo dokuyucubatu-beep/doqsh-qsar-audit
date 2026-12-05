@@ -1,0 +1,16 @@
+{
+  "leakage": true,
+  "planted": [
+    {
+      "type": "structure_overlap",
+      "detail": "25 test yapısı eğitim kümesine de kopyalandı (record_id C-dup-*)",
+      "n": 25
+    },
+    {
+      "type": "preprocessing_leakage",
+      "detail": "StandardScaler eğitim+test üzerinde fit edildi; fit_manifest bunu bildirir",
+      "n": 403
+    }
+  ],
+  "note": "Beklenen: yapı örtüşmesi 25, fit_manifest 'leakage' durumu, sızıntılı test skoru temiz vakalardan iyimser."
+}

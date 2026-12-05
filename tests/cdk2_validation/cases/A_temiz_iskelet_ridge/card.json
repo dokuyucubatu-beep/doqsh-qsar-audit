@@ -1,0 +1,6 @@
+{
+  "endpoint": "CDK2 pIC50 (ChEMBL)",
+  "algorithm": "StandardScaler + Ridge, iskelet bölmesi",
+  "source": "cdk2_qsar/cdk2_ic50.csv",
+  "standardization": "RDKit kanonik SMILES, yinelenen yapılar atıldı"
+}

@@ -1,0 +1,3 @@
+# Preserve the bytes hashed in the original audit reports on all platforms.
+cases/** -text
+source/** -text
