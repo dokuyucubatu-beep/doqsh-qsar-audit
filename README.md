@@ -6,7 +6,7 @@ DoQSh, araştırmacının verdiği molekül, ölçüm ve tahmin kayıtlarından 
 
 **DeepChem ve diğer regresyon modelleri.** Dışarıdan gelen bir CSV için `doqsh predictions tahminler.csv --output rapor` yeterlidir. Eğitilmiş bir DeepChem modelini yeniden çalıştırmak için [DeepChem kılavuzundaki](docs/DEEPCHEM.md) Python çağrısını kullanın.
 
-**Mevcut sürüm 0.3.0a9, alfa.** Geliştirmeyi devralıyorsanız önce [devir notunu](docs/DEVIR.md), ardından [üç model karşılaştırmasını](outputs/DoQSh-cok-modelli/rapor.md) okuyun. Otomatik rapor OECD sertifikası vermez.
+**Mevcut sürüm 0.3.0a10.dev0, alfa (geliştirme sürümü).** Geliştirmeyi devralıyorsanız önce [devir notunu](docs/DEVIR.md), ardından [üç model karşılaştırmasını](outputs/DoQSh-cok-modelli/rapor.md) okuyun. Otomatik rapor OECD sertifikası vermez.
 
 ## İlk raporu üretme
 
@@ -22,7 +22,7 @@ doqsh demo --output rapor-demo
 Kendi girdilerinizle örnek kullanım:
 
 ```bash
-doqsh audit doqsh/example/data.csv --model doqsh/example/model.json --metadata doqsh/example/card.json --output rapor-model
+doqsh audit src/doqsh/example/data.csv --model src/doqsh/example/model.json --metadata src/doqsh/example/card.json --output rapor-model
 ```
 
 Grafik arayüzü için `doqsh-gui` komutunu çalıştırın. CSV'de asgari alanlar `smiles`, `split`, `y` ve `y_pred`. Girdi türleri ve isteğe bağlı alanlar [bilimsel kılavuzda](docs/BILIMSEL-KILAVUZ.md) açıklanır.
@@ -50,7 +50,7 @@ Denetim kayıtlı stereokimyayı kullanır, bilinmeyen konfigürasyonu tahmin et
 
 | İçerik | Konum |
 |---|---|
-| Ana Python paketi, CLI, GUI ve örnek veriler | [doqsh](doqsh/) |
+| Ana Python paketi, CLI, GUI ve örnek veriler | [doqsh](src/doqsh/) |
 | İlk tablo denetimi ve eski arayüz | [audit_model.py](audit_model.py), [qsar_inspector](qsar_inspector/) |
 | Veri bölme pilotu | [pilot](pilot/README.md) |
 | Üç araç, üç model, 18 kontrollü görev | [Rapor](outputs/DoQSh-cok-modelli/rapor.md), [tekrar talimatı](outputs/DoQSh-cok-modelli/TEKRAR.md), [satır bazında puanlar](outputs/DoQSh-cok-modelli/sonuclar/vaka-puanlari.csv) |
