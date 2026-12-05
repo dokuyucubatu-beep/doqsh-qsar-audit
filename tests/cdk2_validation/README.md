@@ -16,6 +16,8 @@ C vakasında temiz eğitimle test R² değeri 0,201 oldu. Skordaki küçük değ
 
 ### Çalıştırma
 
+Güncel araçta B vakası için tam yapı kopyası sayısı 0, stereokimya kaldırılınca eğitimle eşleşen test kaydı sayısı 28'dir. İzotop etiketleri korunur. Eşleşen eğitim satırlarının numaraları `records.csv` içinde `stereo_only_train_rows` sütununda yer alır. C vakasında rapor, Y-karıştırma, iskelet çapraz doğrulaması ve LOO'nun atlanma nedenini ölçekleyicinin fit kaydındaki 403 ayrılmış kayıtla birlikte verir. Bu kayıtlar, eğitim tahminlerindeki farkın tek nedeninin sızıntı olduğunu göstermez. Arşivlenen HTML ve JSON dosyaları ilk sürümün çıktılarıdır.
+
 Depo kökünde, paket kurulu bir ortamda aşağıdaki komut güncel DoQSh ile üç modelin tahminlerini yeniden hesaplar ve bulunan sızıntı kayıtlarını bağımsız sonuçlarla karşılaştırır. Ayrıca arşivlenen girdilerin SHA-256 değerlerini doğrular. Tarihsel sonuçları değiştirmez.
 
 ```sh

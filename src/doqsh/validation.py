@@ -76,7 +76,8 @@ def loo(model,rows,recipe,incomplete,keys):
         est=build(recipe)
         ref=np.asarray(clone(est).fit(X,y).predict(X)).reshape(-1)
         if not np.allclose(ref,model.predict(X),rtol=0,atol=1e-6):
-            return skip("Tarif kayıtlı modelin eğitim tahminlerini üretmedi.")
+            return dict(status="skipped", reason_code="refit_mismatch",
+                        reason="Tarif kayıtlı modelin eğitim tahminlerini üretmedi.")
         def evaluate(splits):
             oof=np.full(len(y),np.nan)
             for tr,te in splits:

@@ -81,7 +81,7 @@ def robustness(model,rows,recipe,n):
     same=clone(estimator).fit(X,y).predict(X)
     maxerr=float(np.max(np.abs(same-model.predict(X))))
     if not np.isfinite(maxerr) or maxerr>1e-6:
-        return dict(status="skipped",detail="Tarifle yeniden eğitilen model eğitim tahminlerini üretmedi.",refit_max_error=maxerr)
+        return dict(status="skipped",reason_code="refit_mismatch",detail="Tarifle yeniden eğitilen model eğitim tahminlerini üretmedi.",refit_max_error=maxerr)
     folds=list(GroupKFold(k).split(X,y,g))
     def rmse(response):
         pred=np.empty(len(y))

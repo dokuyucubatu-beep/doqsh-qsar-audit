@@ -4,6 +4,26 @@ from doqsh.extra_checks import fit_trace,intervals,neighborhood
 from doqsh.targets import compare
 
 class ThreeChecks(unittest.TestCase):
+    def test_stereo_pairs_keep_isotopes_and_separate_exact_matches(self):
+        from audit_model import stereo_overlap
+        parts = dict(train=[(2,"F[C@H](Cl)Br"), (3,"F[C@@H](Cl)Br"), (4,"C")],
+                     test=[(5,"F[C@H](Cl)Br"), (6,"[13CH4]"), (7,None)],
+                     external=[(8,"FC(Cl)Br")])
+        self.assertEqual(stereo_overlap(parts), [
+            dict(row=5, split="test", train_rows=[3]),
+            dict(row=8, split="external", train_rows=[2,3])])
+
+    def test_skipped_refit_requires_both_findings(self):
+        from doqsh.extra_checks import skipped_refit_note
+        failed = dict(status="skipped", reason_code="refit_mismatch")
+        unrelated = dict(status="skipped", reason="missing recipe")
+        leak = dict(status="leakage", events=[dict(stage="scale", heldout=["x"])])
+        self.assertIsNone(skipped_refit_note(dict(status="unverified"),failed,failed))
+        self.assertIsNone(skipped_refit_note(leak,unrelated,unrelated))
+        note = skipped_refit_note(leak,unrelated,failed)
+        self.assertIn("LOO",note)
+        self.assertNotIn("Y-karıştırma",note)
+
     def test_trace(self):
         rows=[{"record_id":"a","split":"train"},{"record_id":"b","split":"external"}]
         with tempfile.TemporaryDirectory() as d:
