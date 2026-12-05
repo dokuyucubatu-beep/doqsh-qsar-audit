@@ -1,73 +1,75 @@
-# DoQSh — QSAR modellerinin bilimsel denetimi
+# DoQSh — scientific audit of QSAR models
 
 ![How a QSAR model audit works. DoQSh checks structures across data splits, compares predictions with measurements, and exports findings in HTML, JSON and CSV.](docs/figures/workflow-en.png)
 
-DoQSh, araştırmacının verdiği molekül, ölçüm ve tahmin kayıtlarından yerel bir denetim raporu üretir. Desteklenen model dosyalarında tahminleri yeniden hesaplar, eğitim ve değerlendirme kümeleri arasındaki yapı tekrarlarını gösterir ve yeniden hesaplanan performansı kayıt düzeyinde incelemeye açar.
+DoQSh produces a local audit report from the molecules, measurements and predictions supplied by the researcher. For supported model files it recomputes the predictions, shows structure duplicates between the training and evaluation sets, and makes the recomputed performance inspectable at the record level.
 
-**DeepChem ve diğer regresyon modelleri.** Dışarıdan gelen bir CSV için `doqsh predictions tahminler.csv --output rapor` yeterlidir. Eğitilmiş bir DeepChem modelini yeniden çalıştırmak için [DeepChem kılavuzundaki](docs/DEEPCHEM.md) Python çağrısını kullanın.
+**DeepChem and other regression models.** For an external CSV, `doqsh predictions predictions.csv --output report` is sufficient. To re-run a trained DeepChem model, use the Python call in the [DeepChem guide](docs/DEEPCHEM.md).
 
-**Mevcut sürüm 0.3.0a10.dev0, alfa.** Geliştirmeyi devralıyorsanız önce [devir notunu](docs/DEVIR.md), ardından [üç model karşılaştırmasını](outputs/DoQSh-cok-modelli/rapor.md) okuyun. Otomatik rapor OECD sertifikası vermez.
+**Current version 0.3.0a10.dev0, alpha.** If you are taking over development, read the [handover note](docs/DEVIR.md) first, then the [three-model comparison](outputs/DoQSh-cok-modelli/rapor.md). The automated report does not constitute OECD certification.
 
-## İlk raporu üretme
+## Generating a first report
 
-Python 3.11 ve ayrı bir sanal ortam önerilir. Depo kökünde çalıştırın.
+Python 3.11 and a separate virtual environment are recommended. Run from the repository root.
 
 ```bash
 python -m pip install -e .
-doqsh demo --output rapor-demo
+doqsh demo --output report-demo
 ```
 
-`rapor-demo/report.html` dosyasını tarayıcıda açın. `audit.json` makine tarafından okunabilen sonuçları içerir. Var olan bir raporun üzerine yazmamak için yeni bir çıktı klasörü seçin. Jupyter veya Colab'de klonlanmış depo kökünde `%pip install .` kullanılabilir. PyPI yayını bu teslimin parçası değildir.
+Open `report-demo/report.html` in a browser. `audit.json` contains the machine-readable results. Choose a new output folder to avoid overwriting an existing report. In Jupyter or Colab, `%pip install .` can be used from the root of the cloned repository. A PyPI release is not part of this delivery.
 
-Kendi girdilerinizle örnek kullanım:
+Example with your own inputs:
 
 ```bash
-doqsh audit src/doqsh/example/data.csv --model src/doqsh/example/model.json --metadata src/doqsh/example/card.json --output rapor-model
+doqsh audit src/doqsh/example/data.csv --model src/doqsh/example/model.json --metadata src/doqsh/example/card.json --output report-model
 ```
 
-Grafik arayüzü için `doqsh-gui` komutunu çalıştırın. CSV'de asgari alanlar `smiles`, `split`, `y` ve `y_pred`. Girdi türleri ve isteğe bağlı alanlar [bilimsel kılavuzda](docs/BILIMSEL-KILAVUZ.md) açıklanır.
+For the graphical interface, run `doqsh-gui`. The minimum CSV columns are `smiles`, `split`, `y` and `y_pred`. Input types and optional columns are described in the [scientific guide](docs/BILIMSEL-KILAVUZ.md).
 
-## Neler denetlenebilir?
+## What can be audited?
 
 ![Which checks can I run? Measured and predicted values support error and agreement metrics. A supported training recipe enables leave-one-out validation and Y-scrambling. Separate calibration and test data allow interval coverage to be assessed.](docs/figures/audit-checks-en.png)
 
-[CDK2 ile uygulama örneği](tests/cdk2_validation/README.md) · [Görsel arşivi](docs/figures/README.md)
+[Worked example with CDK2](tests/cdk2_validation/README.md) · [Figure archive](docs/figures/README.md)
 
-**Eğitim tarifi kayıtlı tahminleri yeniden üretmezse** DoQSh, desteklenen JSON regresyon modellerinde tarifi ayrıca sınar. Eğitimden test ve dış kümedeki yapılara birebir eşleşen satırlar çıkarılır. Kalan eğitim kayıtlarıyla LOO, iskelet çapraz doğrulaması ve Y-karıştırma hesaplanır. Tarif veya gerekli veriler yoksa sebep raporda yer alır. Sonuçlar `audit.json` içinde `recipe_refit`, HTML'de “Eğitim tarifinin ayrı doğrulaması” altında gösterilir. Tarifin Q²LOO değeri kayıtlı modelin Golbraikh–Tropsha kararına aktarılmaz. Tarifteki ön işleme her eğitim katında yeniden öğrenilir. Önceki model seçiminin veya tüm veri kökeninin bağımsız olduğu bu yolla doğrulanamaz.
+**If the training recipe does not reproduce the stored predictions,** DoQSh tests the recipe separately for supported JSON regression models. Training rows whose structures exactly match structures in the test and external sets are removed. LOO, scaffold cross-validation and Y-randomization are computed on the remaining training records. If the recipe or the required data are missing, the reason is stated in the report. Results appear under `recipe_refit` in `audit.json` and under “Independent validation of the training recipe” in the HTML. The recipe's Q²LOO is not carried over into the Golbraikh–Tropsha decision for the stored model. Preprocessing in the recipe is re-fitted in every training fold. This route cannot verify that earlier model selection or the provenance of the full dataset was independent.
 
-**%90 tahmin aralıkları.** `doqsh intervals tahminler.csv --output aralik-raporu` sabit regresyon tahminlerini ayrı bir kalibrasyon kümesiyle kalibre eder. Rapor genel kapsamayı ve eğitim moleküllerine yakın/uzak grupların kapsamasını verir. [Veri düzeni, sızıntı kontrolleri ve CDK2 karşılaştırması](docs/TAHMIN-ARALIKLARI.md).
+**90% prediction intervals.** `doqsh intervals predictions.csv --output interval-report` calibrates fixed regression predictions with a separate calibration set. The report gives overall coverage and coverage for groups near to / far from the training molecules. See [data layout, leakage checks and the CDK2 comparison](docs/TAHMIN-ARALIKLARI.md).
 
-**Stereokimya.** Eğitim ve değerlendirme kümeleri arasında yalnız stereokimya kaldırılınca eşleşen çiftler için araç, her iki kaydın da stereo bilgisinin belirtilip belirtilmediğini inceler. Desteklenen JSON modellerinde özgün modelin özellik vektörleri ve yeniden hesaplanan tahminler karşılaştırılır. Böylece modelin aynı girdiyi görmesi ile farklı girdilere aynı tahmini vermesi ayrı incelenebilir. Eşleşme varsa çiftlerin kayıt numaraları, türleri, özellik ve tahmin farkları `stereo_pairs.csv` içinde yer alır. Test kayıtları eğitimle, external kayıtları tam yapı örtüşmesinde olduğu gibi eğitim ve testle karşılaştırılır. Eşleşen test satırları `test_row` ve `stereo_only_test_rows` alanlarında ayrıca gösterilir. DeepChem tekrarında yalnız tahmin farkı ölçülür. Salt tahmin tablosunda yapı sınıfı gösterilir, model duyarlılığı ölçülmez.
+**Stereochemistry.** For pairs across the training and evaluation sets that only match once stereochemistry is removed, the tool checks whether stereo information is specified in each of the two records. For supported JSON models, the original model's feature vectors and recomputed predictions are compared. This separates the case where the model sees identical input from the case where it gives the same prediction for different inputs. When matches exist, the pairs' row numbers, types, and feature and prediction differences are written to `stereo_pairs.csv`. Test records are compared with training; external records are compared with training and test, as for exact structure overlap. Matching test rows are additionally shown in the `test_row` and `stereo_only_test_rows` fields. For DeepChem re-runs only the prediction difference is measured. For a plain prediction table the structure class is shown but model sensitivity is not measured.
 
-Denetim kayıtlı stereokimyayı kullanır, bilinmeyen konfigürasyonu tahmin etmez ve yeni izomer üretmez. İzotop etiketleri korunur. Çok merkezli çiftler için enantiyomer/diastereomer kararı verilmez. Tahmin farkı biyolojik etkinlik farkını kanıtlamaz.
+The audit uses the recorded stereochemistry; it does not infer unknown configurations and does not enumerate new isomers. Isotope labels are preserved. No enantiomer/diastereomer assignment is made for pairs with multiple stereocentres. A prediction difference does not prove a difference in biological activity.
 
-- Desteklenen JSON modellerinde tahmin tekrarı, tolerans dışı fark, eksik tahmin ve her farkın satır numarası.
-- Kanonik yapıyla kümeler arası örtüşme, ortak iskelet ve en yakın eğitim komşusu.
-- Gözlem–tahmin çiftlerinde RMSEP, MAE, CCC, Pearson r², dış Q², Roy ölçütleri ve Golbraikh–Tropsha kriterleri.
-- Uygun veri ve eğitim tarifi sağlandığında yeniden eğitim gerektiren LOO, iskelet temelli doğrulama ve Y-karıştırma. Açıklama, referans ölçüm, tahmin aralığı ve eğitimde kullanılan kayıt denetimlerinin ayrıca girdi koşulları vardır. Sağlanmayan kanıt raporda belirtilmelidir.
+- For supported JSON models: prediction reproduction, out-of-tolerance differences, missing predictions and the row number of every difference.
+- Cross-set overlap by canonical structure, shared scaffolds and the nearest training neighbour.
+- For observed–predicted pairs: RMSEP, MAE, CCC, Pearson r², external Q², Roy metrics and Golbraikh–Tropsha criteria.
+- When suitable data and a training recipe are provided: LOO, scaffold-based validation and Y-randomization, which require refitting. Explanation, reference-measurement, prediction-interval and training-record checks have their own input requirements. Evidence that is not provided should be stated in the report.
 
-## Nereden devam edilir?
+## Where to continue
 
-| İçerik | Konum |
+| Content | Location |
 |---|---|
-| Ana Python paketi, CLI, GUI ve örnek veriler | [src/doqsh](src/doqsh/) |
-| İlk tablo denetimi ve eski arayüz | [audit_model.py](audit_model.py), [qsar_inspector](qsar_inspector/) |
-| Veri bölme pilotu | [pilot](pilot/README.md) |
-| Üç araç, üç model, 18 kontrollü görev | [Rapor](outputs/DoQSh-cok-modelli/rapor.md), [tekrar talimatı](outputs/DoQSh-cok-modelli/TEKRAR.md), [satır bazında puanlar](outputs/DoQSh-cok-modelli/sonuclar/vaka-puanlari.csv) |
-| PI3Kγ yayın denetimi ve belirsizlik karşılaştırması | [Denklem deneyi](outputs/PI3Kg-Sadeghi-2022/deney-01/rapor.md), [iki rakiple karşılaştırma](outputs/PI3Kg-Sadeghi-2022/deney-03-rakipler/rapor.md) |
-| IC50, eğitim sızıntısı ve aralık kapsaması | [Üç kontrollü deney](outputs/DoQSh-234/README.md) |
-| Literatür ve geçmiş denemeler | [499 kayıtlık derleme](outputs/DoQSh-499-literatur-ozeti.md), [kayıt dizini](outputs/DoQSh-499-kayit-dizini.csv), [çıktılar](outputs/) |
-| Veri kaynakları ve kullanım koşulları | [Üçüncü taraf bildirimleri](docs/KAYNAKLAR.md) |
+| Main Python package, CLI, GUI and example data | [src/doqsh](src/doqsh/) |
+| First table audit and legacy interface | [audit_model.py](audit_model.py), [qsar_inspector](qsar_inspector/) |
+| Data-splitting pilot | [pilot](pilot/README.md) |
+| Three tools, three models, 18 controlled tasks | [Report](outputs/DoQSh-cok-modelli/rapor.md), [reproduction instructions](outputs/DoQSh-cok-modelli/TEKRAR.md), [per-row scores](outputs/DoQSh-cok-modelli/sonuclar/vaka-puanlari.csv) |
+| PI3Kγ publication audit and uncertainty comparison | [Equation experiment](outputs/PI3Kg-Sadeghi-2022/deney-01/rapor.md), [comparison with two competing tools](outputs/PI3Kg-Sadeghi-2022/deney-03-rakipler/rapor.md) |
+| IC50, training leakage and interval coverage | [Three controlled experiments](outputs/DoQSh-234/README.md) |
+| Literature and earlier trials | [499-record review](outputs/DoQSh-499-literatur-ozeti.md), [record index](outputs/DoQSh-499-kayit-dizini.csv), [outputs](outputs/) |
+| Data sources and terms of use | [Third-party notices](docs/KAYNAKLAR.md) |
 
-## Test
+Documents under `outputs/` are historical experiment records and remain in Turkish.
+
+## Tests
 
 ```bash
 python -m unittest discover -v
 python -m unittest discover -s pilot -p "test_*.py" -v
 ```
 
-Pilot testleri için ayrıca `pandas` ve `scipy` gerekir. Rakip karşılaştırmasının sabitlenmiş bağımlılıklarını ayrı bir Python 3.11 ortamına kurun.
+The pilot tests additionally require `pandas` and `scipy`. Install the pinned dependencies of the competitor comparison into a separate Python 3.11 environment.
 
-## Lisans
+## License
 
-DoQSh kaynak kodu [MIT lisansı](LICENSE) altındadır. Veri setleri, yayınlardan türetilen tablolar ve üçüncü taraf yazılımlar kendi koşullarında kalır; ayrıntılar [Üçüncü taraf bildirimlerinde](docs/KAYNAKLAR.md).
+DoQSh source code is released under the [MIT license](LICENSE). Datasets, tables derived from publications and third-party software remain under their own terms; see the [third-party notices](docs/KAYNAKLAR.md).
