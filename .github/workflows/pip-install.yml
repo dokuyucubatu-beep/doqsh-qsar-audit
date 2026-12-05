@@ -28,12 +28,13 @@ jobs:
           doqsh demo --output demo-report
           test -s demo-report/report.html
           test -s demo-report/audit.json
-      - name: Check stereo matches and CDK2 fit evidence
+      # Run from outside the checkout so doqsh, audit_model and qsar_inspector are
+      # imported from the installed package. Tests that need optional
+      # dependencies (pandas for tests/pilot) skip themselves.
+      - name: Run the test suite against the installed package
+        working-directory: ${{ runner.temp }}
+        run: python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
+      - name: Interval demo
         run: |
-          python -m unittest discover -s tests -p test_extra_checks.py -v
-          python -m unittest discover -s tests -p test_stereo.py -v
-          python -m unittest discover -s tests -p test_recipe_refit.py -v
-          python -m unittest discover -s tests -p test_uncertainty.py -v
           doqsh intervals examples/intervals-demo.csv --output interval-smoke
           test -s interval-smoke/intervals.csv
-          python -m unittest discover -s tests/cdk2_validation -v

@@ -5,14 +5,20 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
-import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 
 # split_gap.py is a research script; it stays in pilot/ next to its results.
+# It needs pandas, which is not a package dependency, and the source checkout.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pilot"))
-import split_gap as pilot  # noqa: E402
+try:
+    import pandas as pd
+    import split_gap as pilot
+except ImportError as exc:
+    pd = pilot = None
+    MISSING = f"pilot script unavailable: {exc}"
 
 
+@unittest.skipIf(pilot is None, MISSING if pilot is None else "")
 class PilotTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
