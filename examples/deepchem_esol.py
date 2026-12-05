@@ -5,12 +5,27 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import platform
+
 import deepchem as dc
 import numpy as np
+import rdkit
+import sklearn
 from rdkit import Chem
 from sklearn.ensemble import RandomForestRegressor
 
 from doqsh import audit_deepchem
+
+
+def environment(graph):
+    """Library versions; RMSEP can shift slightly between them, record matching should not."""
+    versions = {"python": platform.python_version(), "numpy": np.__version__,
+                "scikit-learn": sklearn.__version__, "rdkit": rdkit.__version__,
+                "deepchem": dc.__version__}
+    if graph:
+        import torch
+        versions["torch"] = torch.__version__
+    return versions
 
 
 def run(output, graph=False):
@@ -65,8 +80,16 @@ def run(output, graph=False):
         control_page = audit_deepchem(model, feat, altered, transformers=[norm],
                                       output=output/"control", atol=1e-4)
         check = json.loads(control_page.with_name("audit.json").read_text(encoding="utf-8"))
-        if [r["row"] for r in check["records"] if r["mismatch"]] != [66]:
+        flagged = [r["row"] for r in check["records"] if r["mismatch"]]
+        if flagged != [66]:
             raise RuntimeError("DoQSh did not identify exactly the altered prediction.")
+        # Same fields as docs/deepchem-esol-results.json, plus the library versions used.
+        label = "DeepChem " + type(model).__name__
+        summary = {label: dict(adapter=result["adapter"], data_sha256=result["inputs"]["data"]["sha256"],
+                               counts=result["counts"], clean=result["comparison"], altered=check["comparison"],
+                               flagged_records=flagged, test_rmsep_logS=result["classical"]["test"]["rmsep"],
+                               environment=environment(graph))}
+        (output/"results.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

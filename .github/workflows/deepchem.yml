@@ -1,5 +1,24 @@
 name: DeepChem regression audit
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/doqsh/**"
+      - "audit_model.py"
+      - "examples/deepchem_esol.py"
+      - "tests/test_deepchem_audit.py"
+      - "outputs/DoQSh-benchmark/source/delaney.csv"
+      - "pyproject.toml"
+      - ".github/workflows/deepchem.yml"
+  pull_request:
+    paths:
+      - "src/doqsh/**"
+      - "audit_model.py"
+      - "examples/deepchem_esol.py"
+      - "tests/test_deepchem_audit.py"
+      - "outputs/DoQSh-benchmark/source/delaney.csv"
+      - "pyproject.toml"
+      - ".github/workflows/deepchem.yml"
 jobs:
   replay:
     runs-on: ubuntu-latest

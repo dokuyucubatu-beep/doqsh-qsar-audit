@@ -38,7 +38,8 @@ def _read(data, replay):
             split = row["split"].strip().lower()
             if split not in {"train", "test", "external"}:
                 raise ValueError(f"Satır {i}: bilinmeyen split.")
-            weight = _number(row.get("w", "1"), "w", i)
+            # A blank weight cell counts as 1, the same as a missing w column.
+            weight = _number((row.get("w") or "").strip() or "1", "w", i)
             if weight < 0:
                 raise ValueError(f"Satır {i}: negatif ağırlık.")
             point = (row.get("relation") or "=").strip() == "="
@@ -76,13 +77,14 @@ def _save(data, rows, values, output, provenance, atol=None):
                  and r["y"] is not None and v is not None]
         result["classical"][split] = metrics([y for y,v in pairs], [v for y,v in pairs], train)
     records = []
-    stereo_by_row = {s["row"]:s["train_rows"] for s in result["stereo_overlap"]}
+    stereo_by_row = {s["row"]:s for s in result["stereo_overlap"]}
     for r,v in zip(rows, values):
         delta = abs(r["submitted"]-v) if replay and r["submitted"] is not None else None
         records.append(dict(row=r["row"], split=r["split"], observed=r["y"], masked=r["masked"],
                             submitted=r["submitted"], replayed=v if replay else None,
                             abs_delta=delta, mismatch=None if delta is None else delta>atol,
-                            stereo_only_train_rows=stereo_by_row.get(r["row"], [])))
+                            stereo_only_train_rows=stereo_by_row.get(r["row"], {}).get("train_rows", []),
+                            stereo_only_test_rows=stereo_by_row.get(r["row"], {}).get("test_rows", [])))
     compared = [r for r in records if r["mismatch"] is not None]
     result["comparison"] = dict(n=len(compared), mismatches=sum(r["mismatch"] for r in compared), atol=atol)
     result["records"] = records
@@ -109,7 +111,7 @@ def _save(data, rows, values, output, provenance, atol=None):
     with (dest/"records.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(records[0]))
         w.writeheader()
-        w.writerows({**r, "stereo_only_train_rows":" ".join(map(str, r["stereo_only_train_rows"]))}
+        w.writerows({**r, **{k:" ".join(map(str, r[k])) for k in ("stereo_only_train_rows", "stereo_only_test_rows")}}
                     for r in records)
     (dest/"report.html").write_text(page, encoding="utf-8")
     return dest/"report.html"

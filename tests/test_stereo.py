@@ -45,3 +45,11 @@ class StereoSensitivityTests(unittest.TestCase):
         p = compare("F/C=C/F","F/C=C\\F",predictions=[0.3,0.7],atol=.01)
         self.assertFalse(p["within_atol"])
         self.assertIsNone(p["same_features"])
+
+    def test_external_pair_with_test_partner(self):
+        r = {"stereo_overlap":[dict(row=4,split="external",train_rows=[],test_rows=[3])], "findings":[]}
+        analyze(r,["CCO","C[C@H](N)O","C[C@@H](N)O"],predictions=[0.0,0.2,0.5],atol=.01)
+        p = r["stereo_sensitivity"]["pairs"][0]
+        self.assertEqual((p["row"],p["train_row"],p["test_row"],p["split"]),(4,None,3,"external"))
+        self.assertEqual(p["stereo_class"],"tetrahedral")
+        self.assertFalse(p["within_atol"])
