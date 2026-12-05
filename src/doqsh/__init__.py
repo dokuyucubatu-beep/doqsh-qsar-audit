@@ -13,6 +13,7 @@ from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
+from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
 
@@ -335,6 +336,12 @@ def cli():
     parser=argparse.ArgumentParser(prog="doqsh")
     sub=parser.add_subparsers(dest="command",required=True)
     d=sub.add_parser("demo")
+    uq=sub.add_parser("intervals",help="Regresyon için %90 tahmin aralığı ve grup kapsaması")
+    uq.add_argument("data")
+    uq.add_argument("--output",required=True)
+    uq.add_argument("--fit-manifest")
+    uq.add_argument("--method",choices=["global","similarity"],default="global",
+                    help="Ortak yarı genişlik (global) veya benzerlik grubuna özgü yarı genişlik (similarity)")
     table=sub.add_parser("predictions",help="Denetimi dışarıdan gelen regresyon tahminleriyle çalıştır")
     table.add_argument("data")
     table.add_argument("--output",required=True)
@@ -353,6 +360,12 @@ def cli():
     for p in (d,a):
         p.add_argument("--output")
     args=parser.parse_args()
+    if args.command=="intervals":
+        page=conformal_intervals(args.data,output=args.output,method=args.method,fit_manifest=args.fit_manifest)
+        print(page.resolve())
+        if json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))["status"] in ("blocked","insufficient_calibration"):
+            raise SystemExit(2)
+        return
     if args.command=="predictions":
         print(audit_predictions(args.data, output=args.output).resolve())
         return
