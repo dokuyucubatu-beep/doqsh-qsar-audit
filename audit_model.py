@@ -28,11 +28,11 @@ def number(value):
         return None
 
 
-def audit(data, model, metadata=None):
+def audit(data, model, metadata=None, *, require_train=True):
     meta = json.loads(Path(metadata).read_text(encoding="utf-8-sig")) if metadata else {}
     if not isinstance(meta, dict) or any(not isinstance(v, str) for v in meta.values()):
         raise ValueError("Model kartı metin alanlarından oluşan bir JSON nesnesi olmalı.")
-    if not Path(model).stat().st_size:
+    if model is not None and not Path(model).stat().st_size:
         raise ValueError("Model dosyası boş.")
     findings = []
     def add(title, status, detail):
@@ -59,8 +59,12 @@ def audit(data, model, metadata=None):
             scaffold = MurckoScaffoldSmiles(mol=m) if key else None
             point=number(row["y"]) if (row.get("relation") or "=").strip()=="=" else None
             parts[split].append((i, key, scaffold, point, number(row["y_pred"])))
-    if not parts["train"] or not (parts["test"] or parts["external"]):
+    if require_train and not parts["train"]:
         raise ValueError("En az bir train ve bir test veya external kaydı gerekli.")
+    if not (parts["test"] or parts["external"]):
+        raise ValueError("En az bir test veya external kaydı gerekli.")
+    if not parts["train"]:
+        add("Eğitim kayıtları", "Veri sunulmadı", "Eğitime göre yapısal örtüşme ve eğitim referanslı ölçütler doğrulanamaz.")
     declaration("Ölçülen özellik ve birim (endpoint)", "endpoint")
     declaration("Algoritma ve ön işleme", "algorithm")
     declaration("Moleküler standardizasyon protokolü", "standardization")
@@ -76,7 +80,7 @@ def audit(data, model, metadata=None):
         reference = "train + test" if name == "external" else "train"
         keys = {r[1] for r in ref if r[1]}
         shared = [r[0] for r in rows if r[1] and r[1] in keys]
-        incomplete = any(r[1] is None for r in rows + ref)
+        incomplete = not parts["train"] or any(r[1] is None for r in rows + ref)
         add(f"Molekül örtüşmesi ({reference} / {name})",
             "Risk tespit edildi" if shared else ("Kısmen değerlendirildi" if incomplete else "Örtüşme gözlenmedi"),
             f"{len(shared)}/{len(rows)} değerlendirme satırı referans kümesinde de var. "

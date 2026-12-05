@@ -1,0 +1,66 @@
+{
+  "DeepChem SklearnModel": {
+    "adapter": {
+      "mode": "deepchem_replay",
+      "deepchem": "2.8.0",
+      "model": "deepchem.models.sklearn_models.sklearn_model.SklearnModel",
+      "featurizer": "deepchem.feat.molecule_featurizers.circular_fingerprint.CircularFingerprint",
+      "task": 0,
+      "transformers": [
+        "deepchem.trans.transformers.NormalizationTransformer"
+      ]
+    },
+    "data_sha256": "b138bccee684eb4e5994cd79809288e3cd3aefe6a75de5f011a133580e95ba3a",
+    "counts": {
+      "train": 64,
+      "test": 16,
+      "external": 0
+    },
+    "clean": {
+      "n": 80,
+      "mismatches": 0,
+      "atol": 0.0001
+    },
+    "altered": {
+      "n": 80,
+      "mismatches": 1,
+      "atol": 0.0001
+    },
+    "flagged_records": [
+      66
+    ],
+    "test_rmsep_logS": 1.825813257546426
+  },
+  "DeepChem DMPNNModel": {
+    "adapter": {
+      "mode": "deepchem_replay",
+      "deepchem": "2.8.0",
+      "model": "deepchem.models.torch_models.dmpnn.DMPNNModel",
+      "featurizer": "deepchem.feat.molecule_featurizers.dmpnn_featurizer.DMPNNFeaturizer",
+      "task": 0,
+      "transformers": [
+        "deepchem.trans.transformers.NormalizationTransformer"
+      ]
+    },
+    "data_sha256": "51816b4eb4cfad8ceec1ed45ad81c373a63ca35efe8e3c4e33e1c57a4de9557f",
+    "counts": {
+      "train": 64,
+      "test": 16,
+      "external": 0
+    },
+    "clean": {
+      "n": 80,
+      "mismatches": 0,
+      "atol": 0.0001
+    },
+    "altered": {
+      "n": 80,
+      "mismatches": 1,
+      "atol": 0.0001
+    },
+    "flagged_records": [
+      66
+    ],
+    "test_rmsep_logS": 2.328286386464527
+  }
+}

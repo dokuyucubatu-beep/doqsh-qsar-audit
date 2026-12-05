@@ -1,0 +1,165 @@
+"""Audit one original-unit regression endpoint from a CSV or a live DeepChem model."""
+import csv
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from rdkit import Chem
+
+from audit_model import audit, digest, render
+from .validation import metrics
+
+
+def _number(value, name, line, optional=False):
+    if optional and value == "":
+        return None
+    try:
+        n = float(value)
+        if np.isfinite(n):
+            return n
+    except (ValueError, TypeError):
+        pass
+    raise ValueError(f"Satır {line}: {name} sonlu bir sayı olmalı.")
+
+
+def _read(data, replay):
+    rows = []
+    with Path(data).open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        fields = reader.fieldnames or []
+        required = {"smiles", "split", "y"} | (set() if replay else {"y_pred"})
+        if not required.issubset(fields) or len(fields) != len(set(fields)):
+            raise ValueError(f"CSV başlıklarını kontrol edin. Gerekli alanlar {sorted(required)}")
+        for i, row in enumerate(reader, 2):
+            if None in row or None in row.values():
+                raise ValueError(f"Satır {i}: sütun sayısı hatalı.")
+            split = row["split"].strip().lower()
+            if split not in {"train", "test", "external"}:
+                raise ValueError(f"Satır {i}: bilinmeyen split.")
+            weight = _number(row.get("w", "1"), "w", i)
+            if weight < 0:
+                raise ValueError(f"Satır {i}: negatif ağırlık.")
+            point = (row.get("relation") or "=").strip() == "="
+            rows.append(dict(row=i, split=split, smiles=row["smiles"].strip(),
+                             y=_number(row["y"], "y", i, True) if weight and point else None,
+                             submitted=_number(row.get("y_pred", ""), "y_pred", i, True),
+                             masked=weight == 0))
+    if not rows:
+        raise ValueError("CSV boş.")
+    return rows
+
+
+def _save(data, rows, values, output, provenance, atol=None):
+    from . import __version__
+    dest = Path(output)
+    if dest.exists():
+        raise FileExistsError(dest)
+    train = [r["y"] for r in rows if r["split"] == "train" and r["y"] is not None]
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / "pairs.csv"
+        with path.open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["smiles", "split", "y", "y_pred"])
+            w.writerows((r["smiles"], r["split"], r["y"], v) for r,v in zip(rows, values))
+        result = audit(path, None, require_train=False)
+    replay = atol is not None
+    result.update(version=__version__, inputs={"data": {"name": Path(data).name, "sha256": digest(data)}},
+                  adapter=provenance, classical={}, scope=(
+                      "Yüklü DeepChem modeli sunulan SMILES kayıtlarında tekrar çalıştırıldı." if replay else
+                      "Sunulan regresyon tahminleri denetlendi. Model çalıştırılmadı."
+                  ) + " Eğitim geçmişi ve dış kümenin bağımsızlığı doğrulanmadı. OECD onayı değildir.")
+    for split in ("test", "external"):
+        pairs = [(r["y"], v) for r,v in zip(rows, values) if r["split"] == split
+                 and r["y"] is not None and v is not None]
+        result["classical"][split] = metrics([y for y,v in pairs], [v for y,v in pairs], train)
+    records = []
+    for r,v in zip(rows, values):
+        delta = abs(r["submitted"]-v) if replay and r["submitted"] is not None else None
+        records.append(dict(row=r["row"], split=r["split"], observed=r["y"], masked=r["masked"],
+                            submitted=r["submitted"], replayed=v if replay else None,
+                            abs_delta=delta, mismatch=None if delta is None else delta>atol))
+    compared = [r for r in records if r["mismatch"] is not None]
+    result["comparison"] = dict(n=len(compared), mismatches=sum(r["mismatch"] for r in compared), atol=atol)
+    result["records"] = records
+    result["not_run"] = ["LOO", "Y-randomization", "scaffold CV", "SHAP", "uncertainty calibration"]
+    result["findings"].append(dict(title="Yeniden eğitim ve açıklanabilirlik", status="Çalıştırılmadı",
+                                   detail=", ".join(result["not_run"])))
+    if replay:
+        result["findings"].append(dict(title="Sunulan tahminle karşılaştırma",status="Hesaplandı" if compared else "Sunulan tahmin yok",
+                                       detail=f"{len(compared)} karşılaştırma, {result['comparison']['mismatches']} tolerans dışı. Mutlak tolerans {atol:g}."))
+    page = render(result)
+    for split, stats in result["classical"].items():
+        if stats["status"] == "computed":
+            items = [("RMSEP", stats["rmsep"]), ("MAE", stats["mae"]), ("CCC", stats["ccc"]),
+                     ("Roy ortalama rm²", stats["roy_raw"]["mean_rm2"]), ("Q² F2", stats["q2_f2"])]
+            cells = "".join(f"<li>{key} = {value:.4g}</li>" if value is not None else
+                            f"<li>{key} tanımsız</li>" for key,value in items)
+            page = page.replace("</html>", f"<h2>{split} · klasik ölçütler</h2><ul>{cells}</ul></html>")
+    if replay:
+        page = page.replace("Sunulan tahminlerin performansı", "Yeniden üretilen tahminlerin performansı")
+    payload = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2)
+    dest.mkdir(parents=True, exist_ok=False)
+    (dest/"audit.json").write_text(payload, encoding="utf-8")
+    with (dest/"records.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(records[0]))
+        w.writeheader()
+        w.writerows(records)
+    (dest/"report.html").write_text(page, encoding="utf-8")
+    return dest/"report.html"
+
+
+def audit_predictions(data, *, output):
+    """Audit third-party predictions, with no DeepChem dependency or model loading."""
+    rows = _read(data, False)
+    return _save(data, rows, [r["submitted"] for r in rows], output, {"mode":"prediction_table"})
+
+
+def audit_deepchem(model, featurizer, data, *, output, task=0, transformers=(), atol=1e-6):
+    """Run a trusted live regression model on the CSV. Labels must be in original units.
+
+    Supply the original SMILES featurizer and fitted target transformers. No model
+    directory, pickled object, or user-supplied Python module is loaded by DoQSh.
+    """
+    import deepchem as dc
+    if isinstance(task, bool) or not isinstance(task, int) or task < 0:
+        raise ValueError("task sıfırdan başlayan görev indeksi olmalı.")
+    if not np.isfinite(atol) or atol < 0:
+        raise ValueError("atol sonlu ve negatif olmayan bir sayı olmalı.")
+    objects = (model, getattr(model, "model", None))
+    if any(getattr(obj, "mode", None) == "classification" or
+           getattr(obj, "_estimator_type", None) == "classifier" for obj in objects):
+        raise ValueError("Yalnızca regresyon destekleniyor.")
+    transformers = list(transformers)
+    if any(not getattr(t, "transform_y", False) or getattr(t, "transform_X", False) for t in transformers):
+        raise ValueError("Yalnızca eğitimde kullanılan hedef dönüştürücülerini verin.")
+    rows = _read(data, True)
+    preds = []
+    for start in range(0, len(rows), 128):
+        batch = rows[start:start+128]
+        for r in batch:
+            if not r["smiles"] or Chem.MolFromSmiles(r["smiles"]) is None:
+                raise ValueError(f"Satır {r['row']}: geçersiz SMILES.")
+        X = featurizer.featurize([r["smiles"] for r in batch])
+        if len(X) != len(batch):
+            raise ValueError("Özellik çıkarımı sırasında kayıt sayısı değişti.")
+        for r, feature in zip(batch, X):
+            if feature is None or np.asarray(feature).size == 0:
+                raise ValueError(f"Satır {r['row']}: özellik çıkarılamadı.")
+        ds = dc.data.NumpyDataset(X=X, ids=[r["row"] for r in batch])
+        p = np.asarray(model.predict(ds, transformers=transformers))
+        if p.ndim == 3 and p.shape[-1] == 1:
+            p = p[..., 0]
+        if p.ndim == 1:
+            p = p[:, None]
+        if p.ndim != 2 or len(p) != len(batch) or task >= p.shape[1]:
+            raise ValueError(f"Regresyon çıktısı veya görev indeksi uyumsuz: {p.shape}, task={task}")
+        v = np.asarray(p[:,task], dtype=float)
+        if not np.isfinite(v).all():
+            raise ValueError("Model sonlu olmayan tahmin üretti.")
+        preds.extend(v.tolist())
+    def typename(obj):
+        return type(obj).__module__ + "." + type(obj).__qualname__
+    provenance = dict(mode="deepchem_replay", deepchem=dc.__version__, model=typename(model),
+                      featurizer=typename(featurizer), task=task, transformers=[typename(t) for t in transformers])
+    return _save(data, rows, preds, output, provenance, atol)
