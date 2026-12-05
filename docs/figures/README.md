@@ -1,4 +1,13 @@
-# DoQSh görselleri
+# DoQSh figures
+
+## General overview
+
+- [How a QSAR model audit works](workflow-en.png) follows molecular structures and predictions through the audit to the exported report.
+- [Which checks can I run?](audit-checks-en.png) maps available inputs to performance checks, retraining tests and prediction interval coverage.
+
+Both illustrations are in English and apply across supported regression models. Icons and scatterplots are schematic.
+
+## Türkçe görseller ve CDK2 örnekleri
 
 | Görsel | İndir | Veri kaynağı |
 |---|---|---|
