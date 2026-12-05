@@ -40,8 +40,9 @@ def _read(data, replay):
             weight = _number(row.get("w", "1"), "w", i)
             if weight < 0:
                 raise ValueError(f"Satır {i}: negatif ağırlık.")
+            point = (row.get("relation") or "=").strip() == "="
             rows.append(dict(row=i, split=split, smiles=row["smiles"].strip(),
-                             y=_number(row["y"], "y", i, True) if weight else None,
+                             y=_number(row["y"], "y", i, True) if weight and point else None,
                              submitted=_number(row.get("y_pred", ""), "y_pred", i, True),
                              masked=weight == 0))
     if not rows:
@@ -61,7 +62,7 @@ def _save(data, rows, values, output, provenance, atol=None):
             w = csv.writer(f)
             w.writerow(["smiles", "split", "y", "y_pred"])
             w.writerows((r["smiles"], r["split"], r["y"], v) for r,v in zip(rows, values))
-        result = audit(path, None)
+        result = audit(path, None, require_train=False)
     replay = atol is not None
     result.update(version=__version__, inputs={"data": {"name": Path(data).name, "sha256": digest(data)}},
                   adapter=provenance, classical={}, scope=(
