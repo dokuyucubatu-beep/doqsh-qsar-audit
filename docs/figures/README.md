@@ -2,6 +2,8 @@
 
 | Görsel | İndir | Veri kaynağı |
 |---|---|---|
+| Girdiden rapora DoQSh iş akışı | [PNG](doqsh-workflow.png) | [Bilimsel kılavuz](../BILIMSEL-KILAVUZ.md) ve [tahmin aralıkları](../TAHMIN-ARALIKLARI.md) |
+| A, B ve C vakaları | [PNG](cdk2-three-cases.png) | [Üç vakanın doğrulama tablosu](../../tests/cdk2_validation/README.md) |
 | Proje kapağı | [PNG](doqsh-cover.png) · [SVG](doqsh-cover.svg) | [CDK2 tablosundaki](../../tests/cdk2_validation/source/cdk2_ic50.csv) CHEMBL260416 kaydının SMILES gösteriminden RDKit ile çizildi. |
 | C vakasında veri sızıntısı | [PNG](cdk2-leakage.png) · [SVG](cdk2-leakage.svg) | [Arşivlenmiş C denetimi](../../tests/cdk2_validation/cases/C_sizinti_svr/rapor/audit.json) |
 | B vakasında tahmin aralığı | [PNG](cdk2-coverage.png) · [SVG](cdk2-coverage.svg) | [Kalibrasyon deneyinin sonuçları](../../tests/cdk2_validation/intervals-results.json) ve [deney düzeni](../TAHMIN-ARALIKLARI.md) |
@@ -11,6 +13,8 @@
 **Tahmin aralığı grafiği.** En yakın eğitim molekülüyle Tanimoto benzerliği 0,70'in altında olan 55 test molekülü karşılaştırılmıştır. Dolu noktaların her biri aralığın kapsadığı bir ölçümü, boş noktalar aralık dışında kalanları temsil eder. Noktalar her satırda sayıya göre dizilmiştir. Ortalama genişlik, bu 55 molekülde üst ve alt sınır arasındaki farkın ortalamasıdır. Her iki yöntemin hedefi %90 kapsamadır. Tek bir grubun sonucu başka modeller için kapsama garantisi vermez.
 
 ## Yeniden üretim
+
+İş akışı ve üç vaka özeti, görsel üretim aracıyla hazırlanmış iki ayrı infografiktir. Simgeler temsilidir. Başlıklar ve sonuçlar yukarıdaki proje kayıtlarıyla karşılaştırılmıştır. Aşağıdaki betik moleküllü kapağı, sızıntı grafiğini ve kapsama grafiğini yeniden üretir.
 
 Depo kökünde, ayrı bir Python 3.11 ortamında çalıştırın.
 

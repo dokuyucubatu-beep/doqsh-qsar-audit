@@ -1,6 +1,6 @@
 # DoQSh — QSAR modellerinin bilimsel denetimi
 
-![DoQSh kapak görseli. Sağda CDK2 veri kümesindeki CHEMBL260416 molekülünün yapısı görülür.](docs/figures/doqsh-cover.png)
+![DoQSh iş akışı. CSV'deki yapılar ve tahminler denetlenir, sonuçlar HTML, JSON ve CSV olarak raporlanır. LOO ve Y-karıştırma için eğitim tarifi, tahmin aralıkları için ayrı kalibrasyon verisi gerekir.](docs/figures/doqsh-workflow.png)
 
 DoQSh, araştırmacının verdiği molekül, ölçüm ve tahmin kayıtlarından yerel bir denetim raporu üretir. Desteklenen model dosyalarında tahminleri yeniden hesaplar, eğitim ve değerlendirme kümeleri arasındaki yapı tekrarlarını gösterir ve yeniden hesaplanan performansı kayıt düzeyinde incelemeye açar.
 
@@ -29,6 +29,13 @@ Grafik arayüzü için `doqsh-gui` komutunu çalıştırın. CSV'de asgari alanl
 
 ## Bir denetim neyi ortaya çıkarır?
 
+![A vakasında eğitim ve test arasında ortak iskelet yoktu, test R² değeri −0,127 oldu. B'de stereokimya kaldırılınca 28 test kaydı eğitimle eşleşti. C'de eğitim kümesine bilerek kopyalanan 25 test molekülü bulundu.](docs/figures/cdk2-three-cases.png)
+
+[Üç vakanın veri düzeni, bağımsız doğrulaması ve sonuç tablosu](tests/cdk2_validation/README.md)
+
+<details>
+<summary>Sızıntı ve tahmin aralıklarını grafiklerde incele</summary>
+
 **Model test moleküllerini daha önce gördü mü?** C vakasında 403 test molekülünün 25'i bilerek eğitim kümesine de kondu. Grafikte bu moleküller baklava işaretiyle gösteriliyor. Ayrı bir sorun da ölçekleyicinin eğitim kaydında görülüyor. Ölçekleyici 403 test satırının tamamını kullandı.
 
 ![C vakasında ölçülen ve tahmin edilen pIC50 değerleri. Eğitimde de bulunan 25 test molekülü baklava işaretiyle gösteriliyor.](docs/figures/cdk2-leakage.png)
@@ -38,6 +45,8 @@ Grafik arayüzü için `doqsh-gui` komutunu çalıştırın. CSV'de asgari alanl
 ![B vakasının uzak grubunda ortak aralık 55 ölçümün 47'sini, gruba özgü aralık 50'sini kapsadı.](docs/figures/cdk2-coverage.png)
 
 [Şekillerin verileri, vektörel dosyalar ve yeniden üretim adımları](docs/figures/README.md)
+
+</details>
 
 ## Neler denetlenebilir?
 
