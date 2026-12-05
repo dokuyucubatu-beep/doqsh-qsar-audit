@@ -1,0 +1,88 @@
+"""Describe recorded stereo differences and check what the submitted model sees."""
+import csv
+from collections import Counter
+from functools import lru_cache
+
+import numpy as np
+from rdkit import Chem
+
+
+def _profile(mol):
+    elements = list(Chem.FindPotentialStereo(mol))
+    if mol.GetStereoGroups() or not elements:
+        return "unresolved"
+    if any(e.specified != Chem.StereoSpecified.Specified for e in elements):
+        return "incomplete"
+    kinds = [e.type for e in elements]
+    if kinds == [Chem.StereoType.Atom_Tetrahedral]:
+        return "tetrahedral"
+    if kinds == [Chem.StereoType.Bond_Double]:
+        return "double_bond"
+    if all(k in (Chem.StereoType.Atom_Tetrahedral, Chem.StereoType.Bond_Double) for k in kinds):
+        return "multiple"
+    return "unresolved"
+
+
+def analyze(report, smiles, *, model=None, predictions=None, atol=1e-6):
+    """smiles and replayed predictions follow original CSV order, with header at 1."""
+    @lru_cache(maxsize=512)
+    def inspect(s):
+        mol = Chem.MolFromSmiles(s)
+        profile = _profile(mol)
+        if model is None:
+            return profile, None, None
+        x, error = model.featurizer(mol)
+        if error:
+            return profile, None, None
+        pred = float(model.predict(x[None, :])[0])
+        return profile, x, pred if np.isfinite(pred) else None
+
+    pairs = []
+    for match in report["stereo_overlap"]:
+        row = match["row"]
+        for train in match["train_rows"]:
+            a, x, p = inspect(smiles[row-2])
+            b, z, q = inspect(smiles[train-2])
+            if "unresolved" in (a,b):
+                kind = "unresolved"
+            elif "incomplete" in (a,b):
+                kind = "incomplete"
+            else:
+                kind = a if a == b else "unresolved"
+            if predictions is not None:
+                p, q = predictions[row-2], predictions[train-2]
+            delta = abs(p-q) if p is not None and q is not None else None
+            pairs.append(dict(row=row, train_row=train, split=match["split"], stereo_class=kind,
+                              same_features=bool(np.array_equal(x,z)) if x is not None and z is not None else None,
+                              max_abs_feature_delta=float(np.max(np.abs(x-z))) if x is not None and z is not None else None,
+                              prediction_delta=delta, within_atol=delta <= atol if delta is not None else None))
+    classes = dict(Counter(p["stereo_class"] for p in pairs))
+    measured = [p for p in pairs if p["within_atol"] is not None]
+    features = [p for p in pairs if p["same_features"] is not None]
+    report["stereo_sensitivity"] = dict(pairs=pairs, classes=classes, n_pairs=len(pairs),
+        feature_pairs=len(features), same_features=sum(p["same_features"] for p in features),
+        predicted_pairs=len(measured), equal_within_atol=sum(p["within_atol"] for p in measured), atol=atol)
+    if not pairs:
+        return
+    names = dict(tetrahedral="tek tetrahedral merkez", double_bond="tek çift bağ",
+                 multiple="birden fazla tanımlı öğe", incomplete="stereokimya eksik",
+                 unresolved="sınıflandırılamadı")
+    detail = ", ".join(f"{names[k]} ({n})" for k,n in classes.items()) + ". "
+    if features:
+        detail += f"{len(features)} çiftin {sum(p['same_features'] for p in features)} tanesinde model girdileri aynı. "
+    if measured:
+        detail += (f"{len(measured)} çiftin {sum(p['within_atol'] for p in measured)} tanesinde "
+                   f"yeniden hesaplanan tahmin farkı {atol:g} toleransı içinde. ")
+    else:
+        detail += "Modelin tahmin duyarlılığı ölçülmedi. "
+    report["findings"].append(dict(title="Eşleşen çiftlerde stereokimya ve model duyarlılığı",
+        status="Çiftler incelendi", detail=detail+"Eksik stereo etiketi belirli bir izomeri kanıtlamaz."))
+
+
+def write_pairs(dest, report):
+    pairs = report["stereo_sensitivity"]["pairs"]
+    if pairs:
+        with (dest/"stereo_pairs.csv").open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(pairs[0]))
+            writer.writeheader()
+            writer.writerows(pairs)

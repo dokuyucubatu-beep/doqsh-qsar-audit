@@ -11,7 +11,7 @@ import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
-from . import targets, science, validation, extra_checks
+from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
@@ -278,6 +278,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         trace["skipped_checks_note"]=note
         report["findings"].append(dict(title="Atlanan testler ve fit kaydı",status="İnceleme gerekli",detail=note))
     stereo_by_row={s["row"]:s["train_rows"] for s in report["stereo_overlap"]}
+    stereo.analyze(report, [r["smiles"] for r in records], model=replay, atol=atol)
     for r in results:
         r["stereo_only_train_rows"]=stereo_by_row.get(r["row"],[])
     interval=extra_checks.intervals(records,results)
@@ -297,6 +298,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     payload = json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)
     dest = Path(output) if output else Path(datetime.now().strftime("doqsh-%Y%m%d-%H%M%S-%f"))
     dest.mkdir(parents=True,exist_ok=False)
+    stereo.write_pairs(dest,report)
     (dest/"audit.json").write_text(payload,encoding="utf-8")
     if leave["status"]=="computed":
         with (dest/"loo_predictions.csv").open("w",encoding="utf-8-sig",newline="") as handle:

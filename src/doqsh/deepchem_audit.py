@@ -9,6 +9,7 @@ from rdkit import Chem
 
 from audit_model import audit, digest, render
 from .validation import metrics
+from . import stereo
 
 
 def _number(value, name, line, optional=False):
@@ -64,6 +65,7 @@ def _save(data, rows, values, output, provenance, atol=None):
             w.writerows((r["smiles"], r["split"], r["y"], v) for r,v in zip(rows, values))
         result = audit(path, None, require_train=False)
     replay = atol is not None
+    stereo.analyze(result, [r["smiles"] for r in rows], predictions=values if replay else None, atol=atol)
     result.update(version=__version__, inputs={"data": {"name": Path(data).name, "sha256": digest(data)}},
                   adapter=provenance, classical={}, scope=(
                       "Yüklü DeepChem modeli sunulan SMILES kayıtlarında tekrar çalıştırıldı." if replay else
@@ -102,6 +104,7 @@ def _save(data, rows, values, output, provenance, atol=None):
         page = page.replace("Sunulan tahminlerin performansı", "Yeniden üretilen tahminlerin performansı")
     payload = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2)
     dest.mkdir(parents=True, exist_ok=False)
+    stereo.write_pairs(dest,result)
     (dest/"audit.json").write_text(payload, encoding="utf-8")
     with (dest/"records.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(records[0]))

@@ -55,6 +55,13 @@ class CDK2Validation(unittest.TestCase):
                         expected = [i+2 for i in independent["overlap_connectivity"]]
                         self.assertEqual(len(expected), 28)
                         self.assertEqual([r["row"] for r in result["stereo_overlap"]], expected)
+                        sensitivity = result["stereo_sensitivity"]
+                        self.assertEqual(sensitivity["n_pairs"],31)
+                        self.assertEqual(sensitivity["predicted_pairs"],31)
+                        self.assertEqual(sensitivity["equal_within_atol"],31)
+                        self.assertGreater(sensitivity["classes"]["incomplete"],0)
+                        with page.with_name("stereo_pairs.csv").open(encoding="utf-8",newline="") as f:
+                            self.assertEqual(len(list(csv.DictReader(f))),31)
                         with page.with_name("records.csv").open(encoding="utf-8-sig", newline="") as f:
                             self.assertEqual([int(r["row"]) for r in csv.DictReader(f)
                                               if r["stereo_only_train_rows"]], expected)

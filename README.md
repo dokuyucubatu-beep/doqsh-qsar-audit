@@ -27,6 +27,10 @@ Grafik arayüzü için `doqsh-gui` komutunu çalıştırın. CSV'de asgari alanl
 
 ## Neler denetlenebilir?
 
+**Stereokimya.** Eğitim ve değerlendirme kümeleri arasında yalnız stereokimya kaldırılınca eşleşen çiftler için araç, her iki kaydın da stereo bilgisinin belirtilip belirtilmediğini inceler. Desteklenen JSON modellerinde özgün modelin özellik vektörleri ve yeniden hesaplanan tahminler karşılaştırılır. Böylece modelin aynı girdiyi görmesi ile farklı girdilere aynı tahmini vermesi ayrı incelenebilir. Eşleşme varsa çiftlerin kayıt numaraları, türleri, özellik ve tahmin farkları `stereo_pairs.csv` içinde yer alır. DeepChem tekrarında yalnız tahmin farkı ölçülür. Salt tahmin tablosunda yapı sınıfı gösterilir, model duyarlılığı ölçülmez.
+
+Denetim kayıtlı stereokimyayı kullanır, bilinmeyen konfigürasyonu tahmin etmez ve yeni izomer üretmez. İzotop etiketleri korunur. Çok merkezli çiftler için enantiyomer/diastereomer kararı verilmez. Tahmin farkı biyolojik etkinlik farkını kanıtlamaz.
+
 - Desteklenen JSON modellerinde tahmin tekrarı, tolerans dışı fark, eksik tahmin ve her farkın satır numarası.
 - Kanonik yapıyla kümeler arası örtüşme, ortak iskelet ve en yakın eğitim komşusu.
 - Gözlem–tahmin çiftlerinde RMSEP, MAE, CCC, Pearson r², dış Q², Roy ölçütleri ve Golbraikh–Tropsha kriterleri.
