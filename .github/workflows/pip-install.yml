@@ -10,17 +10,30 @@ on:
 
 jobs:
   install:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11"]
+        # macos-latest is Apple Silicon (arm64), where the broken RDKit
+        # 2026.9.2/2026.9.3 wheels were first seen. windows-latest because many
+        # users work on Windows. RDKit ships wheels for all three on 3.10-3.14.
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.10", "3.12"]
         extras: [""]
         include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+            extras: ""
           # One job installs the optional xgboost extra so tests/test_xgboost.py runs
           # instead of skipping; the other jobs check that xgboost stays optional.
-          - python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.11"
             extras: "[xgboost]"
+    # Windows runners default to pwsh; the steps below use `test -s` and
+    # $GITHUB_WORKSPACE, so run every step in bash (Git Bash on Windows).
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
