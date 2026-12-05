@@ -289,10 +289,11 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     if note:
         trace["skipped_checks_note"]=note
         report["findings"].append(dict(title="Atlanan testler ve fit kaydı",status="İnceleme gerekli",detail=note))
-    stereo_by_row={s["row"]:s["train_rows"] for s in report["stereo_overlap"]}
+    stereo_by_row={s["row"]:s for s in report["stereo_overlap"]}
     stereo.analyze(report, [r["smiles"] for r in records], model=replay, atol=atol)
     for r in results:
-        r["stereo_only_train_rows"]=stereo_by_row.get(r["row"],[])
+        r["stereo_only_train_rows"]=stereo_by_row.get(r["row"],{}).get("train_rows",[])
+        r["stereo_only_test_rows"]=stereo_by_row.get(r["row"],{}).get("test_rows",[])
     interval=extra_checks.intervals(records,results)
     near=extra_checks.neighborhood(records,results)
     report.update(fit_trace=trace,prediction_intervals=interval,structural_neighbors=near)
@@ -325,7 +326,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         targets.write_csv(dest/"measurements.csv",target_check["records"])
     with (dest/"records.csv").open("w",encoding="utf-8-sig",newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=["row","split","key","source_id","source_overlap","observed","submitted","replayed",
-            "absolute_error","comparison","replay_status","replay_detail","matching_train_rows","matching_test_rows","stereo_only_train_rows"])
+            "absolute_error","comparison","replay_status","replay_detail","matching_train_rows","matching_test_rows","stereo_only_train_rows","stereo_only_test_rows"])
         writer.writeheader()
         for row in results:
             exported = dict(row)
@@ -334,7 +335,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                 if exported[k].lstrip().startswith(("=", "+", "-", "@")):
                     exported[k] = "'" + exported[k]
             writer.writerow({**exported, **{k:" ".join(map(str,row[k])) for k in
-                            ("matching_train_rows","matching_test_rows","stereo_only_train_rows")}})
+                            ("matching_train_rows","matching_test_rows","stereo_only_train_rows","stereo_only_test_rows")}})
     (dest/"report.html").write_text(page,encoding="utf-8")
     return dest/"report.html"
 

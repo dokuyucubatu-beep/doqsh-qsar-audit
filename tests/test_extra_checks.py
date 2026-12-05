@@ -10,8 +10,16 @@ class ThreeChecks(unittest.TestCase):
                      test=[(5,"F[C@H](Cl)Br"), (6,"[13CH4]"), (7,None)],
                      external=[(8,"FC(Cl)Br")])
         self.assertEqual(stereo_overlap(parts), [
-            dict(row=5, split="test", train_rows=[3]),
-            dict(row=8, split="external", train_rows=[2,3])])
+            dict(row=5, split="test", train_rows=[3], test_rows=[]),
+            dict(row=8, split="external", train_rows=[2,3], test_rows=[5])])
+
+    def test_external_stereo_variant_of_a_test_record_is_reported(self):
+        from audit_model import stereo_overlap
+        parts = dict(train=[(2,"CCO")], test=[(3,"C[C@H](N)O")], external=[(4,"C[C@@H](N)O")])
+        self.assertEqual(stereo_overlap(parts), [dict(row=4, split="external", train_rows=[], test_rows=[3])])
+        # Test records are still compared with train only.
+        parts = dict(train=[(2,"CCO")], test=[(3,"C[C@H](N)O"), (4,"C[C@@H](N)O")], external=[])
+        self.assertEqual(stereo_overlap(parts), [])
 
     def test_skipped_refit_requires_both_findings(self):
         from doqsh.extra_checks import skipped_refit_note

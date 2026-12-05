@@ -40,9 +40,11 @@ def analyze(report, smiles, *, model=None, predictions=None, atol=1e-6):
     pairs = []
     for match in report["stereo_overlap"]:
         row = match["row"]
-        for train in match["train_rows"]:
+        # External records may also pair with test rows; test_row names those partners.
+        partners = [(i, "train") for i in match["train_rows"]] + [(i, "test") for i in match.get("test_rows", [])]
+        for other, other_split in partners:
             a, x, p = inspect(smiles[row-2])
-            b, z, q = inspect(smiles[train-2])
+            b, z, q = inspect(smiles[other-2])
             if "unresolved" in (a,b):
                 kind = "unresolved"
             elif "incomplete" in (a,b):
@@ -50,12 +52,14 @@ def analyze(report, smiles, *, model=None, predictions=None, atol=1e-6):
             else:
                 kind = a if a == b else "unresolved"
             if predictions is not None:
-                p, q = predictions[row-2], predictions[train-2]
+                p, q = predictions[row-2], predictions[other-2]
             delta = abs(p-q) if p is not None and q is not None else None
-            pairs.append(dict(row=row, train_row=train, split=match["split"], stereo_class=kind,
+            pairs.append(dict(row=row, train_row=other if other_split == "train" else None,
+                              split=match["split"], stereo_class=kind,
                               same_features=bool(np.array_equal(x,z)) if x is not None and z is not None else None,
                               max_abs_feature_delta=float(np.max(np.abs(x-z))) if x is not None and z is not None else None,
-                              prediction_delta=delta, within_atol=delta <= atol if delta is not None else None))
+                              prediction_delta=delta, within_atol=delta <= atol if delta is not None else None,
+                              test_row=other if other_split == "test" else None))
     classes = dict(Counter(p["stereo_class"] for p in pairs))
     measured = [p for p in pairs if p["within_atol"] is not None]
     features = [p for p in pairs if p["same_features"] is not None]

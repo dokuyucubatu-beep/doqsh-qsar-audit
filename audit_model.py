@@ -29,8 +29,11 @@ def number(value):
 
 
 def stereo_overlap(parts):
-    """Compare train/evaluation pairs after removing only stereochemistry."""
-    index = defaultdict(list)
+    """Compare evaluation records with their references after removing only stereochemistry.
+
+    Test records are compared with train; external records with train and test,
+    the same references used for exact structure overlap.
+    """
     cache = {}
     def without_stereo(key):
         if key not in cache:
@@ -38,16 +41,21 @@ def stereo_overlap(parts):
             Chem.RemoveStereochemistry(mol)
             cache[key] = Chem.MolToSmiles(mol, isomericSmiles=True)
         return cache[key]
-    for row, key, *_ in parts["train"]:
-        if key:
-            index[without_stereo(key)].append((row, key))
+    index = {split: defaultdict(list) for split in ("train", "test")}
+    for split, rows in index.items():
+        for row, key, *_ in parts[split]:
+            if key:
+                rows[without_stereo(key)].append((row, key))
+    def others(split, key):
+        return [i for i, other in index[split].get(without_stereo(key), ()) if key != other]
     matches = []
     for split in ("test", "external"):
         for row, key, *_ in parts[split]:
             if key:
-                other = [i for i, train_key in index.get(without_stereo(key), ()) if key != train_key]
-                if other:
-                    matches.append(dict(row=row, split=split, train_rows=other))
+                train = others("train", key)
+                test = others("test", key) if split == "external" else []
+                if train or test:
+                    matches.append(dict(row=row, split=split, train_rows=train, test_rows=test))
     return matches
 
 
@@ -99,7 +107,8 @@ def audit(data, model, metadata=None, *, require_train=True):
     partial = invalid or not parts["train"]
     status = "Eşleşme gözlendi" if stereo else ("Veri yetersiz" if partial else "Eşleşme gözlenmedi")
     add("Stereokimya farkıyla eğitim kümesine eşleşen kayıtlar", status,
-        f"{len(stereo)} değerlendirme kaydı en az bir farklı eğitim yapısıyla stereokimya kaldırılınca eşleşti. "
+        f"{len(stereo)} değerlendirme kaydı en az bir farklı referans yapısıyla stereokimya kaldırılınca eşleşti. "
+        "Test kayıtları eğitimle, external kayıtları eğitim ve testle karşılaştırıldı. "
         "İzotop etiketleri korundu. Belirtilmemiş stereokimya da fark sayılır. "
         "Bu eşleşme tek başına sızıntı kanıtı değildir. Tam yapı kopyaları ayrıca sayılır."
         + (" Eksik eğitim verisi veya okunamayan yapılar karşılaştırmayı sınırlar." if partial else ""))
