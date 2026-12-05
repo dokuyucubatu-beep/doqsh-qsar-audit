@@ -1,5 +1,7 @@
 # DoQSh — QSAR modellerinin bilimsel denetimi
 
+![DoQSh kapak görseli. Sağda CDK2 veri kümesindeki CHEMBL260416 molekülünün yapısı görülür.](docs/figures/doqsh-cover.png)
+
 DoQSh, araştırmacının verdiği molekül, ölçüm ve tahmin kayıtlarından yerel bir denetim raporu üretir. Desteklenen model dosyalarında tahminleri yeniden hesaplar, eğitim ve değerlendirme kümeleri arasındaki yapı tekrarlarını gösterir ve yeniden hesaplanan performansı kayıt düzeyinde incelemeye açar.
 
 **DeepChem ve diğer regresyon modelleri.** Dışarıdan gelen bir CSV için `doqsh predictions tahminler.csv --output rapor` yeterlidir. Eğitilmiş bir DeepChem modelini yeniden çalıştırmak için [DeepChem kılavuzundaki](docs/DEEPCHEM.md) Python çağrısını kullanın.
@@ -24,6 +26,18 @@ doqsh audit doqsh/example/data.csv --model doqsh/example/model.json --metadata d
 ```
 
 Grafik arayüzü için `doqsh-gui` komutunu çalıştırın. CSV'de asgari alanlar `smiles`, `split`, `y` ve `y_pred`. Girdi türleri ve isteğe bağlı alanlar [bilimsel kılavuzda](docs/BILIMSEL-KILAVUZ.md) açıklanır.
+
+## Bir denetim neyi ortaya çıkarır?
+
+**Model test moleküllerini daha önce gördü mü?** C vakasında 403 test molekülünün 25'i bilerek eğitim kümesine de kondu. Grafikte bu moleküller baklava işaretiyle gösteriliyor. Ayrı bir sorun da ölçekleyicinin eğitim kaydında görülüyor. Ölçekleyici 403 test satırının tamamını kullandı.
+
+![C vakasında ölçülen ve tahmin edilen pIC50 değerleri. Eğitimde de bulunan 25 test molekülü baklava işaretiyle gösteriliyor.](docs/figures/cdk2-leakage.png)
+
+**Tahmin aralığı gerçek ölçümü kapsıyor mu?** B vakasında eğitim moleküllerine az benzeyen 55 test molekülüne bakıldı. Tek bir ortak aralık 47 ölçümü kapsadı. Benzerlik grubuna göre kalibrasyonla bu sayı 50'ye çıktı. Bunun karşılığında ortalama aralık genişliği 3,45'ten 4,16 pIC50 birimine yükseldi.
+
+![B vakasının uzak grubunda ortak aralık 55 ölçümün 47'sini, gruba özgü aralık 50'sini kapsadı.](docs/figures/cdk2-coverage.png)
+
+[Şekillerin verileri, vektörel dosyalar ve yeniden üretim adımları](docs/figures/README.md)
 
 ## Neler denetlenebilir?
 
