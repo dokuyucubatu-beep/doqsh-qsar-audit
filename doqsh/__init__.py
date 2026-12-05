@@ -15,7 +15,7 @@ from . import targets, science, validation, extra_checks
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
 
-__version__ = "0.3.0a9"
+__version__ = "0.3.0a10.dev0"
 FEATURES = ("MolWt", "MolLogP", "TPSA", "NumRotatableBonds")
 FORMAT = "doqsh-linear-v1"
 RDKIT_STATUS = {"same": "Aynı sürüm", "different": "Sürüm farkı", "missing": "Sürüm kaydı yok"}
