@@ -65,7 +65,7 @@ class ConformalTests(unittest.TestCase):
 
     def test_manifest_leaked_and_unknown(self):
         for i,ids in enumerate([["1"],["e"],["unlisted"],["t"]]):
-            p=self.root/f"m{i}.json";p.write_text(json.dumps([dict(stage="scaler",fit_ids=ids)]))
+            p=self.root/f"m{i}.json";p.write_text(json.dumps([dict(stage="scaler",fit_ids=ids)]),encoding="utf-8")
             r=self.run_case(f"fit{i}",manifest=p)
             self.assertEqual(r["status"],"computed" if i==3 else "blocked")
 

@@ -40,7 +40,7 @@ class AuditTests(unittest.TestCase):
     def test_card_and_export(self):
         self.setup_csv("C,train,1,\nCC,test,2,1\n")
         card = self.base/"card.json"
-        card.write_text('{"shap":"<script>"}')
+        card.write_text('{"shap":"<script>"}',encoding="utf-8")
         out = self.base/"report"
         page = save(self.csv,self.model,card,out)
         self.assertIn("&lt;script&gt;", page.read_text(encoding="utf-8"))

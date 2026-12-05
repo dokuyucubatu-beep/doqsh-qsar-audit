@@ -15,7 +15,7 @@ class PackageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             p = Path(t)
             (p/"model").write_bytes(b"demo")
-            (p/"data.csv").write_text("smiles,y,y_pred,split\nC,0,,train\nC1CC1,2,,train\nCC,1,1,test\n")
+            (p/"data.csv").write_text("smiles,y,y_pred,split\nC,0,,train\nC1CC1,2,,train\nCC,1,1,test\n",encoding="utf-8")
             page = inspect_model(p/"data.csv", p/"model", estimator=DummyRegressor(),
                                  permutations=3, output=p/"report")
             r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
