@@ -131,9 +131,12 @@ def featurize(smiles, features):
     return X, valid
 
 
+_TREE_KEYS = {"left", "right", "feature", "threshold", "value"}
+
+
 def _tree(t, n_features, where):
-    if not isinstance(t, dict) or set(t) != {"left", "right", "feature", "threshold", "value"}:
-        _fail(f"{where}: the left, right, feature, threshold, value fields are required.")
+    if not isinstance(t, dict) or set(t) not in (_TREE_KEYS, _TREE_KEYS | {"default_left"}):
+        _fail(f"{where}: the left, right, feature, threshold, value fields (and optionally default_left) are required.")
     left = _array(t["left"], (None,), f"{where}.left", "i")
     n = len(left)
     if n == 0:
@@ -150,7 +153,14 @@ def _tree(t, n_features, where):
             or np.any(left[inner] >= n) or np.any(right[inner] >= n)
             or np.any(feature[inner] < 0) or np.any(feature[inner] >= n_features)):
         _fail(f"{where}: invalid node structure.")
-    return dict(left=left, right=right, feature=feature, threshold=threshold, value=value)
+    default_left = None
+    if "default_left" in t:
+        # Direction taken by a missing (NaN) input at each node, as in XGBoost trees.
+        default_left = _array(t["default_left"], (n,), f"{where}.default_left", "i")
+        if np.any((default_left != 0) & (default_left != 1)):
+            _fail(f"{where}.default_left must contain only 0 and 1.")
+        default_left = default_left.astype(bool)
+    return dict(left=left, right=right, feature=feature, threshold=threshold, value=value, default_left=default_left)
 
 
 def _tree_predict(tree, X32):
@@ -160,7 +170,10 @@ def _tree_predict(tree, X32):
         if not len(active):
             return tree["value"][node]
         at = node[active]
-        go_left = X32[active, tree["feature"][at]] <= tree["threshold"][at]
+        x = X32[active, tree["feature"][at]]
+        go_left = x <= tree["threshold"][at]
+        if tree["default_left"] is not None:
+            go_left = np.where(np.isnan(x), tree["default_left"][at], go_left)
         node[active] = np.where(go_left, tree["left"][at], tree["right"][at])
 
 
@@ -224,7 +237,8 @@ class Model:
         keys = {"linear": {"type", "coefficients", "intercept"},
                 "rbf_svr": {"type", "support_vectors", "dual_coef", "gamma", "intercept"},
                 "tree_ensemble": {"type", "combine", "base", "learning_rate", "trees"}}
-        if kind not in keys or set(est) != keys[kind]:
+        optional = {"tree_ensemble": {"accumulate"}}.get(kind, set())
+        if kind not in keys or not keys[kind] <= set(est) <= keys[kind] | optional:
             _fail("estimator.type must be linear, rbf_svr or tree_ensemble, with only its own fields.")
         if kind == "linear":
             self._linear(est, n)
@@ -237,6 +251,11 @@ class Model:
             self.base = _scalar(est["base"], "base")
             self.learning_rate = _scalar(est["learning_rate"], "learning_rate")
             self.trees = [_tree(t, n, f"trees[{i}]") for i, t in enumerate(est["trees"])]
+            # "float32": add the base and the tree outputs one by one in float32, as XGBoost does.
+            self.accumulate = est.get("accumulate", "float64")
+            if self.accumulate not in ("float64", "float32") or (
+                    self.accumulate == "float32" and (self.combine != "sum" or self.learning_rate != 1.0)):
+                _fail("accumulate must be float64, or float32 with combine sum and learning_rate 1.")
 
     def _linear(self, est, n):
         self.kind = "linear"
@@ -270,6 +289,11 @@ class Model:
             return np.array([float(np.exp(-self.gamma * np.sum((self.support - z) ** 2, axis=1)) @ self.dual
                                    + self.intercept) for z in X])
         X32 = X.astype(np.float32)  # sklearn trees compare float32 inputs with float64 thresholds.
+        if self.accumulate == "float32":
+            total32 = np.full(len(X), self.base, dtype=np.float32)
+            for tree in self.trees:
+                total32 += _tree_predict(tree, X32).astype(np.float32)
+            return total32.astype(float)
         total = np.zeros(len(X))
         for tree in self.trees:
             total += _tree_predict(tree, X32)
@@ -309,8 +333,81 @@ def _sk_tree(est):
                 threshold=t.threshold.tolist(), value=t.value[:, 0, 0].tolist())
 
 
+def _f32(value):
+    """Exact float64 value of an XGBoost float32 number (JSON text or number)."""
+    return float(np.float32(value))
+
+
+def _xgb_base_score(text):
+    # XGBoost >= 3 writes a vector such as "[5E-1]"; 2.x writes a scalar "5E-1".
+    parts = str(text).strip().strip("[]").split(",")
+    if len(parts) != 1:
+        _fail("XGBRegressor: only a single base_score is supported.")
+    return _f32(parts[0])
+
+
+def _xgb_tree(t):
+    if any(int(s) != 0 for s in t.get("split_type", [])):
+        _fail("XGBRegressor: categorical splits are not supported.")
+    if int(t["tree_param"].get("size_leaf_vector", "1")) > 1:
+        _fail("XGBRegressor: multi-output (vector leaf) trees are not supported.")
+    lc, rc, cond = t["left_children"], t["right_children"], t["split_conditions"]
+    # Renumber breadth-first from the root so children always follow their parent
+    # (XGBoost may reuse ids of pruned nodes).
+    order = [0]
+    for node in order:
+        if lc[node] != -1:
+            order += [lc[node], rc[node]]
+    new = {old: i for i, old in enumerate(order)}
+    out = dict(left=[], right=[], feature=[], threshold=[], value=[], default_left=[])
+    for node in order:
+        leaf = lc[node] == -1
+        out["left"].append(-1 if leaf else new[lc[node]])
+        out["right"].append(-1 if leaf else new[rc[node]])
+        out["feature"].append(-2 if leaf else int(t["split_indices"][node]))
+        # XGBoost sends x < c left with float32 x and c; for float32 x that is x <= nextafter(c, -inf).
+        out["threshold"].append(-2.0 if leaf else float(np.nextafter(np.float32(cond[node]), np.float32(-np.inf))))
+        out["value"].append(_f32(cond[node]) if leaf else 0.0)
+        out["default_left"].append(0 if leaf else int(bool(int(t["default_left"][node]))))
+    return out
+
+
+def _xgboost(est):
+    """XGBRegressor -> tree_ensemble, read from the booster's JSON model; xgboost is not needed to replay it."""
+    booster = est.get_booster()
+    config = json.loads(booster.save_config())["learner"]
+    objective = config["objective"]["name"]
+    if objective != "reg:squarederror":
+        _fail(f"XGBRegressor is supported only with objective='reg:squarederror' (found '{objective}').")
+    if config["gradient_booster"]["name"] != "gbtree":
+        _fail("XGBRegressor is supported only with booster='gbtree' (gblinear and dart are not supported).")
+    missing = est.missing
+    if missing is not None and not (isinstance(missing, float) and math.isnan(missing)):
+        _fail("XGBRegressor is supported only with missing=numpy.nan.")
+    learner = json.loads(booster.save_raw("json"))["learner"]
+    param = learner["learner_model_param"]
+    if int(param.get("num_target", "1")) != 1 or int(param.get("num_class", "0")) != 0:
+        _fail("Only single-output XGBRegressor models are supported.")
+    gbtree = learner["gradient_booster"]["model"]
+    trees = gbtree["trees"]
+    if any(int(g) != 0 for g in gbtree.get("tree_info", [])):
+        _fail("Only single-output XGBRegressor models are supported.")
+    try:
+        best = est.best_iteration  # set by early stopping; XGBRegressor.predict then stops there
+    except AttributeError:
+        best = None
+    if best is not None:
+        trees = trees[:(int(best) + 1) * int(gbtree["gbtree_model_param"]["num_parallel_tree"])]
+    if not trees:
+        _fail("XGBRegressor has no trees.")
+    return dict(type="tree_ensemble", combine="sum", base=_xgb_base_score(param["base_score"]), learning_rate=1.0,
+                accumulate="float32", trees=[_xgb_tree(t) for t in trees])
+
+
 def _estimator(est):
     name = type(est).__name__
+    if name == "XGBRegressor":
+        return _xgboost(est)
     if name in ("SVR", "NuSVR"):
         if est.kernel != "rbf":
             _fail("Only SVR with an RBF kernel is supported.")
@@ -344,6 +441,9 @@ def _estimator(est):
 
 def export_model(model, features, path, *, check_smiles=None, atol=1e-6):
     """Write a fitted sklearn regressor (optionally StandardScaler + regressor) as doqsh-model-v2.
+
+    xgboost.XGBRegressor (objective reg:squarederror) is also accepted; the written file
+    is replayed with numpy only.
 
     features must be the specification used to build the training matrix, e.g. with
     doqsh.featurize. check_smiles, if given, compares sklearn's predictions with the
@@ -382,7 +482,7 @@ def export_model(model, features, path, *, check_smiles=None, atol=1e-6):
             _fail("The export check requires single-output regression.")
         diff = np.abs(ref - replay.predict(X[valid]))
         if not np.all(diff <= atol):
-            _fail(f"The exported model did not reproduce the sklearn predictions (largest difference {diff.max():.3g}).")
+            _fail(f"The exported model did not reproduce the original predictions (largest difference {diff.max():.3g}).")
     path = Path(path)
     with path.open("x", encoding="utf-8") as handle:
         json.dump(spec, handle, ensure_ascii=False, allow_nan=False)
