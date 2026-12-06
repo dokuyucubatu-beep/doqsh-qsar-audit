@@ -22,7 +22,7 @@ DoQSh 0.3.0a9 found the six error tasks it gave a decision on. It had no ready d
 
 ## Using the archive
 
-- The comparison scripts install the pinned wheel under `outputs/` so that version changes do not affect them. A fix in the source code does not automatically show up in a report run with the old wheel. After the development tests pass, use a separate version and results folder.
+- The comparison scripts load a pinned wheel from `outputs/` so that version changes do not affect them. The wheels are no longer committed (permanent archive); rebuild them as described in the README section on historical records. A fix in the source code does not automatically show up in a report run with the old wheel. After the development tests pass, use a separate version and results folder.
 - The [PI3Kγ experiment folder](../outputs/PI3Kg-Sadeghi-2022/) keeps the first numeric audit, the model variant on the training set and the test of competitors on the same equation separate.
 - The [multi-model protocol](../outputs/DoQSh-cok-modelli/protokol.md), [expected answers](../outputs/DoQSh-cok-modelli/sonuclar/beklenen.json) and [tool decisions](../outputs/DoQSh-cok-modelli/sonuclar/arac-kararlari.json) are stored together. Record the rules before tuning a new audit against the expected answer.
 - Past alpha wheels are for repeating experiments. New development should start from **the source code in the repository root**.

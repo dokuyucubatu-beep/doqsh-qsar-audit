@@ -63,6 +63,15 @@ The audit uses the recorded stereochemistry; it does not infer unknown configura
 
 Documents under `outputs/` are historical experiment records and remain in Turkish.
 
+### Historical records: what cannot be reproduced from this tree
+
+Before the permanent archive, committed wheels (`*.whl`), cached third-party publication files and data under CC BY-NC (PIM-1 and DLS-100, see [docs/KAYNAKLAR.md](docs/KAYNAKLAR.md)) were removed from `outputs/`. Reports, scripts and small results stay, so the records can still be read and their numbers checked, but these scripts no longer run unchanged:
+
+- `outputs/DoQSh-cok-modelli/karsilastir.py`, `outputs/PI3Kg-Sadeghi-2022/deney-01/deney.py` and `deney-03-rakipler/karsilastir.py` load a pinned `doqsh-0.3.0a9` wheel from the parent directory. `FreeSolv-denetimi`, `DoQSh-olcum`, `DoQSh-234` and `DoQSh-benchmark` scripts expect the wheels `0.3.0a4`, `0.3.0a5`, `0.3.0a9` and `0.3.0a3`.
+- The PIM-1 inputs, the DLS-100 external set (and everything derived from it: `DoQSh-benchmark` inputs and audit tables, `ESOL-a9-tekrar`, the ESOL and PIM-1 rows of `DoQSh-cok-modelli`) and the PI3Kγ publication caches (`PMC9005662.1.xml`, supplement `.docx`) are not in the tree. `hazirla.py` rebuilds the PIM-1 input from the public sources; the PI3Kγ files and the pinned Walters repository (commit `d1536c58`) must be downloaded again from the sources named in `docs/KAYNAKLAR.md`.
+
+To get a pinned version, check out the source of that release (the `__version__` string identifies it) and run `python -m build --wheel`, then place the wheel where the script expects it. The removed wheels are not deleted from git history: before this cleanup they can be read with `git show <commit-before-cleanup>:outputs/<wheel-name> > <wheel-name>`. No PyPI release exists, so none of these versions can be installed from PyPI. Rebuilt wheels may differ byte for byte from the originals, so SHA-256 checks recorded in old `summary.json` or `ozet.json` files can fail even when the code is identical.
+
 ## Tests
 
 ```bash
