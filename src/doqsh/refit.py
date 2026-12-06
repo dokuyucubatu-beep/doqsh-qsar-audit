@@ -8,7 +8,7 @@ def diagnose(rows, key_by_row, evaluation_keys, recipe, permutations, incomplete
     result = dict(scope="recipe_only", reason_code="refit_mismatch", n_train_input=len(rows),
                   excluded_train_rows=[], n_train_used=0)
     if incomplete or not all(evaluation_keys):
-        return dict(result, status="skipped", reason="Eğitim veya değerlendirme yapıları eksik. Kopyalar güvenle ayıklanamadı.")
+        return dict(result, status="skipped", reason="Training or evaluation structures are missing. Duplicates could not be removed safely.")
     heldout=set(evaluation_keys)
     kept=[]
     for r in rows:
@@ -28,23 +28,23 @@ def diagnose(rows, key_by_row, evaluation_keys, recipe, permutations, incomplete
 
 
 def section(result):
-    parts=["<h2>Eğitim tarifinin ayrı doğrulaması</h2>",
-           "<p>Aşağıdaki sonuçlar yeniden eğitilen tarife aittir. Kayıtlı modelin Q²LOO veya Golbraikh–Tropsha kararına aktarılmaz.</p>"]
+    parts=["<h2>Separate validation of the training recipe</h2>",
+           "<p>The results below belong to the refit recipe. They are not carried over to the saved model's Q²LOO or Golbraikh–Tropsha decision.</p>"]
     if "reason" in result:
         return "".join(parts)+"<p>"+escape(result["reason"])+"</p>"
-    parts.append(f"<p>{len(result['excluded_train_rows'])} eğitim satırı test veya dış küme ile aynı yapıya sahip olduğu için çıkarıldı. "
-                 f"{result['n_train_used']} eğitim satırı kaldı. Değerlendirme hedefleri kullanılmadı. Ölçekleyici tarifte varsa her katta yeniden eğitildi.</p>")
+    parts.append(f"<p>{len(result['excluded_train_rows'])} training rows were removed because they share a structure with the test or external set. "
+                 f"{result['n_train_used']} training rows remain. Evaluation targets were not used. If the recipe has a scaler, it was refit in each fold.</p>")
     loo,rob=result["loo"],result["robustness"]
     if loo["status"]=="computed":
-        parts.append(f"<p>Tarif Q²LOO = {loo['q2']:.5g}, RMSECV = {loo['rmsecv']:.5g}. "
-                     "<a href='recipe_loo_predictions.csv'>Tarifin kat dışı tahminleri</a></p>")
+        parts.append(f"<p>Recipe Q²LOO = {loo['q2']:.5g}, RMSECV = {loo['rmsecv']:.5g}. "
+                     "<a href='recipe_loo_predictions.csv'>Out-of-fold predictions of the recipe</a></p>")
     else:
-        parts.append("<p>Tarif LOO çalıştırılamadı. "+escape(loo["reason"])+"</p>")
+        parts.append("<p>Recipe LOO could not be run. "+escape(loo["reason"])+"</p>")
     if rob["status"]=="computed":
-        parts.append(f"<p>Tarif için iskelet CV RMSE = {rob['observed_rmse']:.5g}, "
-                     f"Y-karıştırma p = {rob['p_value']:.5g} ({rob['permutations']} permütasyon).</p>")
+        parts.append(f"<p>Recipe scaffold CV RMSE = {rob['observed_rmse']:.5g}, "
+                     f"Y-scrambling p = {rob['p_value']:.5g} ({rob['permutations']} permutations).</p>")
     else:
-        parts.append("<p>Tarif için Y-karıştırma ve iskelet CV çalıştırılamadı. "+escape(rob["detail"])+"</p>")
+        parts.append("<p>Y-scrambling and scaffold CV could not be run for the recipe. "+escape(rob["detail"])+"</p>")
     return "".join(parts)
 
 

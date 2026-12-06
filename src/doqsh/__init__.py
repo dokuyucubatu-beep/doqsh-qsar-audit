@@ -21,7 +21,7 @@ from .models import (FORMAT_V2, Model, available_descriptors, export_model, feat
 __version__ = "0.3.0a10.dev0"
 FEATURES = ("MolWt", "MolLogP", "TPSA", "NumRotatableBonds")
 FORMAT = "doqsh-linear-v1"
-RDKIT_STATUS = {"same": "Aynı sürüm", "different": "Sürüm farkı", "missing": "Sürüm kaydı yok"}
+RDKIT_STATUS = {"same": "Same version", "different": "Version mismatch", "missing": "No version recorded"}
 
 
 def features(mol):
@@ -56,12 +56,12 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
           training_recipe=None, permutations=19, scientific=True, fit_manifest=None):
     """Replay an explicitly supported JSON model. Return the HTML report path."""
     if not np.isfinite(atol) or atol < 0:
-        raise ValueError("atol sonlu ve negatif olmayan bir sayı olmalı.")
+        raise ValueError("atol must be a finite, non-negative number.")
     if (reference is None) != (target_unit is None):
-        raise ValueError("Ölçüm denetimi için reference ve target_unit birlikte gerekli.")
+        raise ValueError("The measurement audit needs reference and target_unit together.")
     spec = json.loads(Path(model).read_text(encoding="utf-8-sig"))
     if type(permutations) is not int or permutations < 1:
-        raise ValueError("Permütasyon sayısı pozitif tam sayı olmalı.")
+        raise ValueError("The number of permutations must be a positive integer.")
     recipe=training_recipe if training_recipe is not None else spec.get("training_recipe")
     if isinstance(recipe,(str,Path)):
         recipe=json.loads(Path(recipe).read_text(encoding="utf-8-sig"))
@@ -99,7 +99,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         res = dict(row=i,split=split,key=key,source_id=source,observed=point(r),submitted=number(r["y_pred"]),
                    replayed=None,absolute_error=None,replay_status="replayed",replay_detail="")
         if key is None:
-            res.update(replay_status="unreadable_structure",replay_detail="SMILES okunamadı veya boş")
+            res.update(replay_status="unreadable_structure",replay_detail="SMILES unreadable or empty")
         else:
             x, problem = replay.featurizer(m)
             if problem:
@@ -112,7 +112,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
             if np.isfinite(pred):
                 res["replayed"] = float(pred)
             else:
-                res.update(replay_status="prediction_error",replay_detail="Model sonlu tahmin üretmedi")
+                res.update(replay_status="prediction_error",replay_detail="The model did not return a finite prediction")
     test_keys = defaultdict(list)
     for r in results:
         if r["split"] == "test" and r["key"]:
@@ -154,28 +154,28 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         if has_source:
             known = sum(r["source_overlap"] is not None for r in rr)
             shared = sum(r["source_overlap"] is True for r in rr)
-            report["findings"].append(dict(title=f"Kaynak kimliği örtüşmesi ({s})",
-                status="Ortak kaynak gözlendi" if shared else "İnceleme gerekli",
-                detail=f"{len(rr)} kaydın {known} tanesinde kaynak kimliği mevcut. {shared} kayıt referans "
-                       "kümesindeki bilinen bir kaynakla eşleşti. Test için referans eğitim, dış küme için "
-                       "eğitim ve testtir. Kaynak kimlikleri beyana dayanır."))
-    detail_rdkit = {"same": "Model dosyasında kayıtlı RDKit sürümü kurulu sürümle aynı.",
-        "different": f"Model {rdkit['model']} ile, denetim {rdkit['installed']} ile hesaplandı. Tanımlayıcı "
-                     "hesapları sürümler arasında değişebilir; tolerans dışı tahminlerin bir kısmı bu farktan kaynaklanabilir.",
-        "missing": f"Model dosyası rdkit_version alanı içermiyor. Denetim {rdkit['installed']} ile yapıldı. "
-                   "Tolerans dışı tahminler sürüm farkından kaynaklanabilir."}[rdkit["status"]]
-    report["findings"].insert(0, dict(title="RDKit sürümü (model / denetim)", status=RDKIT_STATUS[rdkit["status"]],
+            report["findings"].append(dict(title=f"Source ID overlap ({s})",
+                status="Shared source observed" if shared else "Review needed",
+                detail=f"{known} of {len(rr)} records have a source ID. {shared} records matched a known source "
+                       "in the reference set. The reference is training for test, and training plus test for the "
+                       "external set. Source IDs are as declared."))
+    detail_rdkit = {"same": "The RDKit version recorded in the model file matches the installed version.",
+        "different": f"The model was computed with {rdkit['model']}, the audit with {rdkit['installed']}. Descriptor "
+                     "calculations can change between versions; some out-of-tolerance predictions may stem from this difference.",
+        "missing": f"The model file has no rdkit_version field. The audit used {rdkit['installed']}. "
+                   "Out-of-tolerance predictions may stem from a version difference."}[rdkit["status"]]
+    report["findings"].insert(0, dict(title="RDKit version (model / audit)", status=RDKIT_STATUS[rdkit["status"]],
                                       detail=detail_rdkit))
     if unreadable_train:
-        report["findings"].insert(1, dict(title="Okunamayan eğitim yapıları", status="Kısmen değerlendirildi",
-            detail=f"{len(unreadable_train)} eğitim kaydı okunamadı ve örtüşme karşılaştırmasına katılmadı. "
-                   "Kayıt numaraları (başlık 1): " + ", ".join(map(str, unreadable_train[:20]))))
+        report["findings"].insert(1, dict(title="Unreadable training structures", status="Partially evaluated",
+            detail=f"{len(unreadable_train)} training records could not be read and were left out of the overlap comparison. "
+                   "Row numbers (header = 1): " + ", ".join(map(str, unreadable_train[:20]))))
     report.update(version=__version__, target_check=target_check, model_format=spec["format"], estimator=replay.kind,
                   n_features=replay.n_features, rdkit_check=rdkit, unreadable_train_rows=unreadable_train,
                   scores=scores, records=results, atol=atol, coverage=coverage,
                   compared=len(checked), mismatched_rows=mismatch,
-                  scope="Kayıtlı modelin tahminleri RDKit özellikleriyle yeniden hesaplandı. "
-                        "Eğitim geçmişi doğrulanmadı. OECD uygunluk onayı değildir.")
+                  scope="The saved model's predictions were recomputed from RDKit features. "
+                        "Training history was not verified. This is not an OECD compliance approval.")
     scientific_results=science.run(replay,science_train,[(r,x) for r,x in pending if r["replayed"] is not None],recipe,
         permutations,len(science_train)!=report["counts"]["train"]) if scientific else {}
     report["scientific_checks"]=scientific_results
@@ -183,36 +183,36 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     if scientific_results:
         sh,dom,rob=(scientific_results[k] for k in ("shap","domain","robustness"))
         for f in report["findings"]:
-            if f["title"] in ("SHAP analizi","Y-randomization","Uygulanabilirlik alanı"):
-                f["title"]+=" · model kartı"
+            if f["title"] in ("SHAP analysis","Y-randomization","Applicability domain"):
+                f["title"]+=" · model card"
         def finding(name,result,msg):
-            report["findings"].insert(1,dict(title=name,status="Hesaplandı" if result["status"]=="computed" else "Hesaplanamadı",
+            report["findings"].insert(1,dict(title=name,status="Computed" if result["status"]=="computed" else "Not computed",
                 detail=msg+" "+result["detail"]))
-        finding("Y-scrambling ve iskelet çapraz doğrulaması",rob,
-            (f"{rob['n_train']} eğitim kaydı, {rob['scaffold_folds']} kat, gerçek RMSE {rob['observed_rmse']:.4g}, "
-             f"karıştırılmış medyan RMSE {np.median(rob['shuffled_rmse']):.4g}, {permutations} permütasyon, p={rob['p_value']:.4g}.") if rob["status"]=="computed" else "")
-        finding("Yapısal özelliklerin eğitim aralığı",dom,
-            (f"{dom['evaluated']} değerlendirme kaydından {len(dom['outside_rows'])} tanesi en az bir özellikte aralık dışında.") if dom["status"]=="computed" else "")
-        finding("Model tahminine SHAP katkıları",sh,
-            (f"{len(sh['rows'])} değerlendirme ve {len(sh['background_rows'])} arka plan kaydı. Ortalama mutlak katkılar: "+
+        finding("Y-scrambling and scaffold cross-validation",rob,
+            (f"{rob['n_train']} training records, {rob['scaffold_folds']} folds, observed RMSE {rob['observed_rmse']:.4g}, "
+             f"shuffled median RMSE {np.median(rob['shuffled_rmse']):.4g}, {permutations} permutations, p={rob['p_value']:.4g}.") if rob["status"]=="computed" else "")
+        finding("Training range of structural features",dom,
+            (f"{len(dom['outside_rows'])} of {dom['evaluated']} evaluation records fall outside the range in at least one feature.") if dom["status"]=="computed" else "")
+        finding("SHAP contributions to the model prediction",sh,
+            (f"{len(sh['rows'])} evaluation and {len(sh['background_rows'])} background records. Mean absolute contributions: "+
             ", ".join(f"{k} {v:.3g}" for k,v in sh["top"].items())) if sh["status"]=="computed" else "")
-        mapping=[("1 · Tanımlı endpoint","Model kartında tanım ve birim aranır. Ölçüm protokolü uzman tarafından incelenir."),
-                 ("2 · Açık algoritma","Desteklenen modelin tahminleri yeniden hesaplanır. Eğitim geçmişi ayrıca doğrulanmalıdır."),
-                 ("3 · Uygulanabilirlik alanı","Özellik aralığı kontrolü: "+("hesaplandı." if dom["status"]=="computed" else "yapılamadı.")),
-                 ("4 · Uyum, sağlamlık ve tahmin gücü","Bildirilen bölmelerin skorları raporlanır. İskelet doğrulaması ve Y-scrambling: "+("hesaplandı." if rob["status"]=="computed" else "yapılamadı.")),
-                 ("5 · Mümkünse mekanistik yorum","SHAP, tahminde özellik katkısını açıklar. Mekanistik yorum için bağımsız bilimsel kanıt gerekir.")]
+        mapping=[("1 · Defined endpoint","The model card is checked for a definition and unit. The measurement protocol is reviewed by an expert."),
+                 ("2 · Unambiguous algorithm","Predictions of the supported model are recomputed. Training history must be verified separately."),
+                 ("3 · Applicability domain","Feature range check: "+("computed." if dom["status"]=="computed" else "not performed.")),
+                 ("4 · Goodness of fit, robustness and predictivity","Scores for the reported splits are shown.Scaffold validation and Y-scrambling: "+("computed." if rob["status"]=="computed" else "not performed.")),
+                 ("5 · Mechanistic interpretation, if possible","SHAP explains feature contributions to the prediction. Mechanistic interpretation needs independent scientific evidence.")]
         report["oecd_evidence"]=mapping
-        extra="<h2>OECD ilkeleri ve denetim kapsamı</h2><ul>"+"".join(f"<li><b>{a}</b> · {b}</li>" for a,b in mapping)+"</ul>"
+        extra="<h2>OECD principles and audit scope</h2><ul>"+"".join(f"<li><b>{a}</b> · {b}</li>" for a,b in mapping)+"</ul>"
         if sh["status"]=="computed":
-            extra+="<h2>SHAP · ortalama mutlak katkı</h2><table><tr><th>Özellik</th><th>Katkı (model çıktı birimi)</th></tr>"+ "".join(f"<tr><td>{escape(k)}</td><td>{v:.4g}</td></tr>" for k,v in sh["top"].items())+"</table><p>İmzalı kayıt bazlı katkılar ve referans tahmin audit.json içinde saklanır.</p>"
+            extra+="<h2>SHAP · mean absolute contribution</h2><table><tr><th>Feature</th><th>Contribution (model output unit)</th></tr>"+ "".join(f"<tr><td>{escape(k)}</td><td>{v:.4g}</td></tr>" for k,v in sh["top"].items())+"</table><p>Signed per-record contributions and the base prediction are stored in audit.json.</p>"
     lines = []
     fmt = lambda x: "—" if x is None else f"{x:.4f}"
     for split, parts in scores.items():
-        for key,label in [("submitted","CSV tahminleri · ortak kayıtlar"),
-                          ("paired_replayed","Model tahminleri · aynı ortak kayıtlar"),
-                          ("replayed","Model tahminleri · ölçümü bulunan tüm kayıtlar"),
-                          ("unseen","Eğitimde görülmemiş moleküller"),
-                          ("unseen_train_test","Eğitim ve testte görülmemiş dış moleküller")]:
+        for key,label in [("submitted","CSV predictions · paired records"),
+                          ("paired_replayed","Model predictions · same paired records"),
+                          ("replayed","Model predictions · all records with a measurement"),
+                          ("unseen","Molecules not seen in training"),
+                          ("unseen_train_test","External molecules not seen in training or test")]:
             if key not in parts:
                 continue
             v = parts[key]
@@ -220,51 +220,52 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
             lines.append(f"<tr><td>{split}</td><th>{label}</th><td>{v['n']}</td><td>{v['molecules']}</td>"
                          f"<td>{fmt(v['r2'])}</td><td>{fmt(v['rmse'])}</td><td>{' – '.join(map(fmt,ci)) if ci else '—'}</td></tr>")
     overlaps = [r for r in results if r["matching_train_rows"]]
-    warnings = "".join(f"<li>{s} · {v['total']} kayıt içinde eksik/geçersiz CSV tahmini {v['missing_submission']}, "
-                       f"eksik/geçersiz ölçüm {v['missing_target']}, okunamayan yapı {v['unreadable_structure']}, "
-                       f"yeniden hesaplanamayan tahmin {v['not_replayed']}, tolerans dışı tahmin {v['mismatched']}.</li>"
+    warnings = "".join(f"<li>{s} · of {v['total']} records: missing/invalid CSV predictions {v['missing_submission']}, "
+                       f"missing/invalid measurements {v['missing_target']}, unreadable structures {v['unreadable_structure']}, "
+                       f"predictions not recomputed {v['not_replayed']}, out-of-tolerance predictions {v['mismatched']}.</li>"
                        for s,v in coverage.items())
     detail = "".join(f"<li>{r['split']} #{r['row']} ↔ train {', '.join(map(str,r['matching_train_rows']))}</li>" for r in overlaps)
-    front = f"""<h1>DoQSh · Model denetimi</h1><p>{len(results)} değerlendirme kaydının {len(checked)} tanesinde
-    tahmin çifti karşılaştırıldı. Mutlak tolerans {atol:g}. Tolerans dışındaki kayıt sayısı <b>{len(mismatch)}</b>.</p>
+    front = f"""<h1>DoQSh · Model audit</h1><p>Prediction pairs were compared for {len(checked)} of {len(results)}
+    evaluation records. Absolute tolerance {atol:g}. Records outside tolerance: <b>{len(mismatch)}</b>.</p>
     <p>RDKit · {escape(RDKIT_STATUS[rdkit['status']])}: {escape(detail_rdkit)}</p>
-    <ul>{warnings}</ul><p>CSV ve model skorlarını karşılaştırmak için ilk iki satırı kullanın.
-    İki skor aynı ölçüm ve tahmin çiftlerini kapsar. Okunamayan veya yeniden hesaplanamayan kayıtlar skor dışında kalır.</p>
-    <p><a href="records.csv">Kayıt bazında tahminler, karşılaştırma durumu ve eşleşen kayıt numaraları (CSV)</a></p>
-    <p>Eğitimle örtüşen değerlendirme kaydı <b>{len(overlaps)}</b>. Kimlik ölçütü kanonik izomerik SMILES.</p>
-    <table><tr><th>Küme</th><th>Değerlendirme</th><th>Kayıt</th><th>Molekül</th><th>R²</th><th>RMSE</th><th>RMSE %95 aralık</th></tr>
-    {''.join(lines)}</table><p>RMSE aralıkları molekül bazlı 1000 bootstrap tekrarıyla hesaplandı.
-    Bunlar sabit model ve mevcut örneklem için yaklaşık aralıklardır. Alt küme farkı nedensel etki göstermez.</p>
-    <details><summary>Örtüşen kayıt numaraları ({len(overlaps)})</summary><ul>{detail}</ul></details>
-    <details><summary>Tolerans dışındaki kayıtlar ({len(mismatch)})</summary>{escape(str(mismatch))}</details>"""
+    <ul>{warnings}</ul><p>Use the first two rows to compare CSV and model scores.
+    Both scores cover the same measurement and prediction pairs. Unreadable or non-recomputed records are excluded from scores.</p>
+    <p><a href="records.csv">Per-record predictions, comparison status and matching row numbers (CSV)</a></p>
+    <p>Evaluation records overlapping training: <b>{len(overlaps)}</b>. Identity criterion: canonical isomeric SMILES.</p>
+    <table><tr><th>Set</th><th>Evaluation</th><th>Records</th><th>Molecules</th><th>R²</th><th>RMSE</th><th>RMSE 95% interval</th></tr>
+    {''.join(lines)}</table><p>RMSE intervals were computed with 1000 molecule-level bootstrap resamples.
+    They are approximate intervals for a fixed model and the current sample. A subset difference does not show a causal effect.</p>
+    <details><summary>Overlapping row numbers ({len(overlaps)})</summary><ul>{detail}</ul></details>
+    <details><summary>Records outside tolerance ({len(mismatch)})</summary>{escape(str(mismatch))}</details>"""
     if target_check is not None:
-        labels = {"match":"uyumlu", "value_mismatch":"sayısal uyuşmazlık","ambiguous_reference":"birden çok kaynak kaydı",
-                  "reference_missing":"referans bulunamadı","structure_mismatch":"yapı uyuşmazlığı",
-                  "structure_unreadable":"okunamayan yapı","unsupported_unit":"desteklenmeyen birim","unusable_measurement":"eksik/geçersiz ölçüm"}
+        labels = {"match":"match", "value_mismatch":"value mismatch","ambiguous_reference":"multiple source records",
+                  "reference_missing":"reference not found","structure_mismatch":"structure mismatch",
+                  "structure_unreadable":"unreadable structure","unsupported_unit":"unsupported unit","unusable_measurement":"missing/invalid measurement"}
         hints = sum(r["hint"] is not None for r in target_check["records"])
-        labels.update(bound_match="sınır değeri uyumlu",relation_mismatch="eşitsizlik uyuşmazlığı",unsupported_relation="desteklenmeyen eşitsizlik",endpoint_unverified="IC50 endpoint doğrulanamadı",assay_unverified="deney kimliği doğrulanamadı")
+        labels.update(bound_match="bound value matches",relation_mismatch="inequality mismatch",unsupported_relation="unsupported inequality",endpoint_unverified="IC50 endpoint not verified",assay_unverified="assay ID not verified")
         summary = "".join(f"<li>{escape(split)} · "+", ".join(f"{labels[k]} = {v}" for k,v in c.items())+"</li>"
                           for split,c in target_check["counts"].items())
-        front = front.replace("<ul>",f"<h2>Kaynak ölçümü denetimi</h2><p>Beyan edilen hedef birimi {escape(target_unit)}. "
-            f"Kaynak {escape(target_check['reference_file'])}. Ölçüm toleransı {target_atol:g}. "
-            f"Diğer enerji birimiyle sayısal olarak uyuşan şüpheli kayıt sayısı: {hints}. "
-            "Karşılaştırma skorları veya tahminleri dönüştürmez. Birim ipucu kesin neden değildir. "
-            "Kaynağın bağımsızlığı ve deney koşulları ayrıca incelenmelidir.</p>"
-            f"<ul>{summary}</ul><p><a href='measurements.csv'>Kayıt bazında kaynak karşılaştırması</a></p><ul>",1)
+        front = front.replace("<ul>",f"<h2>Source measurement audit</h2><p>Declared target unit {escape(target_unit)}. "
+            f"Source {escape(target_check['reference_file'])}. Measurement tolerance {target_atol:g}. "
+            f"Suspect records that match numerically in the other energy unit: {hints}. "
+            "The comparison does not convert scores or predictions. A unit hint is not a definitive cause. "
+            "Source independence and experimental conditions must be reviewed separately.</p>"
+            f"<ul>{summary}</ul><p><a href='measurements.csv'>Per-record source comparison</a></p><ul>",1)
     else:
-        front += "<p>Kaynak ölçümü denetimi yapılmadı. Referans ölçüm tablosu sunulmadı.</p>"
+        front += "<p>No source measurement audit was run. No reference measurement table was provided.</p>"
     if scientific:
         key_by_row={i:key for key,indices in train.items() for i in indices}
         leave=validation.loo(replay,science_train,recipe,len(science_train)!=report["counts"]["train"],
                              [key_by_row[r[3]] for r in science_train])
     else:
-        leave=dict(status="skipped",reason="Yalnızca yeniden hesaplama modu seçildi.")
+        leave=dict(status="skipped",reason="Replay-only mode was selected.")
     labels=[point(r) for r in records if r["split"].strip().lower()=="train"]
     # An incomplete training target distribution cannot be silently used as the reference.
     ytrain=labels if all(v is not None for v in labels) else []
     panels={}
     for split in scores:
         rr=[r for r in results if r["split"]==split]
+        # Panel names are audit.json keys and stay unchanged; validation.section shows English labels.
         for name,field,subset in [("Model","replayed",rr),("Bildirilen CSV","submitted",rr),
                 ("Referans kümelerde görülmeyen yapılar","replayed",[r for r in rr if r["key"] and
                 not (r["matching_train_rows"] or r["matching_test_rows"])])]:
@@ -280,15 +281,15 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                                  len(science_train)!=report["counts"]["train"])
         report["recipe_refit"]=diagnosis
         extra+=refit.section(diagnosis)
-        report["findings"].append(dict(title="Yalnız eğitim tarifinin doğrulaması",
-            status={"computed":"Hesaplandı","partial":"Kısmen hesaplandı","skipped":"Hesaplanamadı"}[diagnosis["status"]],
-            detail=diagnosis.get("reason",f"{diagnosis['n_train_used']} eğitim satırı kullanıldı. "
-                "Sonuçlar ayrı tarif doğrulaması bölümündedir. Kayıtlı modelin sonuçları değişmedi.")))
+        report["findings"].append(dict(title="Validation of the training recipe alone",
+            status={"computed":"Computed","partial":"Partially computed","skipped":"Not computed"}[diagnosis["status"]],
+            detail=diagnosis.get("reason",f"{diagnosis['n_train_used']} training rows were used. "
+                "Results are in the separate recipe validation section. The saved model's results did not change.")))
     trace=extra_checks.fit_trace(records,fit_manifest)
     note=extra_checks.skipped_refit_note(trace,scientific_results.get("robustness",{}),leave)
     if note:
         trace["skipped_checks_note"]=note
-        report["findings"].append(dict(title="Atlanan testler ve fit kaydı",status="İnceleme gerekli",detail=note))
+        report["findings"].append(dict(title="Skipped tests and fit log",status="Review needed",detail=note))
     stereo_by_row={s["row"]:s for s in report["stereo_overlap"]}
     stereo.analyze(report, [r["smiles"] for r in records], model=replay, atol=atol)
     for r in results:
@@ -297,17 +298,17 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     interval=extra_checks.intervals(records,results)
     near=extra_checks.neighborhood(records,results)
     report.update(fit_trace=trace,prediction_intervals=interval,structural_neighbors=near)
-    extra+="<h2>Eğitim sızıntısı, yapısal benzerlik ve belirsizlik</h2>"
-    extra+="<p>Fit kaydı: "+{"leakage":"ayrılmış kayıtlar fit işleminde kullanılmış","unverified":"doğrulanamadı","no_overlap_in_log":"sunulan olaylarda ayrılmış kayıt görülmedi"}[trace["status"]]+". "+trace["detail"]+"</p>"
+    extra+="<h2>Training leakage, structural similarity and uncertainty</h2>"
+    extra+="<p>Fit log: "+{"leakage":"held-out records were used in fitting","unverified":"could not be verified","no_overlap_in_log":"no held-out records seen in the submitted events"}[trace["status"]]+". "+trace["detail"]+"</p>"
     for event in trace.get("events",[]):
-        extra+=f"<p>{escape(event['stage'])} · fit kaydı {event['n']}, ayrılmış kayıt {len(event['heldout'])}, bilinmeyen kimlik {len(event['unknown'])}.</p>"
+        extra+=f"<p>{escape(event['stage'])} · fit records {event['n']}, held-out records {len(event['heldout'])}, unknown IDs {len(event['unknown'])}.</p>"
     if near["median"] is not None:
-        extra+=f"<p>{near['n_evaluated']} yapı için en yakın eğitim komşusuna medyan Tanimoto benzerliği {near['median']:.3f}. Tek başına alan içinde/dışında kararı vermez.</p>"
+        extra+=f"<p>Median Tanimoto similarity to the nearest training neighbour for {near['n_evaluated']} structures: {near['median']:.3f}. On its own it does not decide inside/outside the domain.</p>"
     extra+="<p>"+interval["detail"]+"</p>"
     for g in interval.get("groups",[]):
-        extra+=f"<p>{g['split']} · nominal %{100*g['nominal']:.1f}, gözlenen kapsama {g['covered']}/{g['n']} (%{100*g['coverage']:.1f}), ortalama genişlik {g['mean_width']:.4g}.</p>"
-    if interval.get("unusable_rows"):extra+=f"<p>Aralık hesabına alınamayan kayıt: {len(interval['unusable_rows'])}.</p>"
-    page = render(report).replace("<h1>QSAR-Inspector</h1>",front+extra).replace("QSAR-Inspector denetimi","DoQSh denetimi")
+        extra+=f"<p>{g['split']} · nominal {100*g['nominal']:.1f}%, observed coverage {g['covered']}/{g['n']} ({100*g['coverage']:.1f}%), mean width {g['mean_width']:.4g}.</p>"
+    if interval.get("unusable_rows"):extra+=f"<p>Records excluded from the interval calculation: {len(interval['unusable_rows'])}.</p>"
+    page = render(report).replace("<h1>QSAR-Inspector</h1>",front+extra).replace("QSAR-Inspector audit","DoQSh audit")
     payload = json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)
     dest = Path(output) if output else Path(datetime.now().strftime("doqsh-%Y%m%d-%H%M%S-%f"))
     dest.mkdir(parents=True,exist_ok=False)
@@ -350,13 +351,13 @@ def cli():
     parser=argparse.ArgumentParser(prog="doqsh")
     sub=parser.add_subparsers(dest="command",required=True)
     d=sub.add_parser("demo")
-    uq=sub.add_parser("intervals",help="Regresyon için yüzde 90 tahmin aralığı ve grup kapsaması")
+    uq=sub.add_parser("intervals",help="90 percent prediction intervals and group coverage for regression")
     uq.add_argument("data")
     uq.add_argument("--output",required=True)
     uq.add_argument("--fit-manifest")
     uq.add_argument("--method",choices=["global","similarity"],default="global",
-                    help="Ortak yarı genişlik (global) veya benzerlik grubuna özgü yarı genişlik (similarity)")
-    table=sub.add_parser("predictions",help="Denetimi dışarıdan gelen regresyon tahminleriyle çalıştır")
+                    help="Shared half-width (global) or half-width per similarity group (similarity)")
+    table=sub.add_parser("predictions",help="Run the audit on externally supplied regression predictions")
     table.add_argument("data")
     table.add_argument("--output",required=True)
     a=sub.add_parser("audit")
@@ -365,10 +366,10 @@ def cli():
     a.add_argument("--metadata")
     a.add_argument("--reference", help="Reference measurement CSV")
     a.add_argument("--target-unit",choices=["kcal/mol","kJ/mol","pIC50"])
-    a.add_argument("--fit-manifest",help="Fit aşamalarına giren kayıt kimliklerini içeren JSON")
+    a.add_argument("--fit-manifest",help="JSON with the record IDs that entered each fit stage")
     a.add_argument("--target-atol",type=float,default=1e-6)
     a.add_argument("--atol",type=float,default=1e-6)
-    a.add_argument("--training-recipe",help="İsteğe bağlı JSON eğitim tarifi")
+    a.add_argument("--training-recipe",help="Optional JSON training recipe")
     a.add_argument("--permutations",type=int,default=19)
     a.add_argument("--replay-only",action="store_true")
     for p in (d,a):

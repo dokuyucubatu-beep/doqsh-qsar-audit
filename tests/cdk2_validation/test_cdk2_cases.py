@@ -80,7 +80,7 @@ class CDK2Validation(unittest.TestCase):
                         self.assertIsNone(result["classical_validation"]["loo"].get("q2"))
                         self.assertTrue(all(m["gt"]["q2_loo"] is None for m in
                             result["classical_validation"]["panels"].values() if m["n"]))
-                        for term in ("LOO", "Y-karıştırma", "iskelet", "StandardScaler", "403"):
+                        for term in ("LOO", "Y-scrambling", "scaffold", "StandardScaler", "403"):
                             self.assertIn(term, note)
                         self.assertIn(note, page.read_text(encoding="utf-8"))
                     else:

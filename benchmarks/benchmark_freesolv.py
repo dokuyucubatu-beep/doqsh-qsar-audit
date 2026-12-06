@@ -71,7 +71,7 @@ def run(src, dst):
         try:
             page=audit(d/"data.csv",d/"model.json",output=d/"report",metadata=card,atol=1e-6)
         except ValueError as e:
-            if case!="wrong_feature_order" or "özellik sırası" not in str(e):
+            if case!="wrong_feature_order" or "feature order" not in str(e):
                 raise
             summary[case]=dict(rejected=str(e))
             continue

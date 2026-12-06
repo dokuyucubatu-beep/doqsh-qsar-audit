@@ -21,7 +21,7 @@ def _number(value, name, line, optional=False):
             return n
     except (ValueError, TypeError):
         pass
-    raise ValueError(f"Satır {line}: {name} sonlu bir sayı olmalı.")
+    raise ValueError(f"Row {line}: {name} must be a finite number.")
 
 
 def _read(data, replay):
@@ -31,24 +31,24 @@ def _read(data, replay):
         fields = reader.fieldnames or []
         required = {"smiles", "split", "y"} | (set() if replay else {"y_pred"})
         if not required.issubset(fields) or len(fields) != len(set(fields)):
-            raise ValueError(f"CSV başlıklarını kontrol edin. Gerekli alanlar {sorted(required)}")
+            raise ValueError(f"Check the CSV headers. Required fields: {sorted(required)}")
         for i, row in enumerate(reader, 2):
             if None in row or None in row.values():
-                raise ValueError(f"Satır {i}: sütun sayısı hatalı.")
+                raise ValueError(f"Row {i}: wrong number of columns.")
             split = row["split"].strip().lower()
             if split not in {"train", "test", "external"}:
-                raise ValueError(f"Satır {i}: bilinmeyen split.")
+                raise ValueError(f"Row {i}: unknown split.")
             # A blank weight cell counts as 1, the same as a missing w column.
             weight = _number((row.get("w") or "").strip() or "1", "w", i)
             if weight < 0:
-                raise ValueError(f"Satır {i}: negatif ağırlık.")
+                raise ValueError(f"Row {i}: negative weight.")
             point = (row.get("relation") or "=").strip() == "="
             rows.append(dict(row=i, split=split, smiles=row["smiles"].strip(),
                              y=_number(row["y"], "y", i, True) if weight and point else None,
                              submitted=_number(row.get("y_pred", ""), "y_pred", i, True),
                              masked=weight == 0))
     if not rows:
-        raise ValueError("CSV boş.")
+        raise ValueError("The CSV is empty.")
     return rows
 
 
@@ -69,9 +69,9 @@ def _save(data, rows, values, output, provenance, atol=None):
     stereo.analyze(result, [r["smiles"] for r in rows], predictions=values if replay else None, atol=atol)
     result.update(version=__version__, inputs={"data": {"name": Path(data).name, "sha256": digest(data)}},
                   adapter=provenance, classical={}, scope=(
-                      "Yüklü DeepChem modeli sunulan SMILES kayıtlarında tekrar çalıştırıldı." if replay else
-                      "Sunulan regresyon tahminleri denetlendi. Model çalıştırılmadı."
-                  ) + " Eğitim geçmişi ve dış kümenin bağımsızlığı doğrulanmadı. OECD onayı değildir.")
+                      "The loaded DeepChem model was rerun on the submitted SMILES records." if replay else
+                      "The submitted regression predictions were audited. The model was not run."
+                  ) + " Training history and the independence of the external set were not verified. This is not an OECD approval.")
     for split in ("test", "external"):
         pairs = [(r["y"], v) for r,v in zip(rows, values) if r["split"] == split
                  and r["y"] is not None and v is not None]
@@ -89,21 +89,21 @@ def _save(data, rows, values, output, provenance, atol=None):
     result["comparison"] = dict(n=len(compared), mismatches=sum(r["mismatch"] for r in compared), atol=atol)
     result["records"] = records
     result["not_run"] = ["LOO", "Y-randomization", "scaffold CV", "SHAP", "uncertainty calibration"]
-    result["findings"].append(dict(title="Yeniden eğitim ve açıklanabilirlik", status="Çalıştırılmadı",
+    result["findings"].append(dict(title="Refitting and explainability", status="Not run",
                                    detail=", ".join(result["not_run"])))
     if replay:
-        result["findings"].append(dict(title="Sunulan tahminle karşılaştırma",status="Hesaplandı" if compared else "Sunulan tahmin yok",
-                                       detail=f"{len(compared)} karşılaştırma, {result['comparison']['mismatches']} tolerans dışı. Mutlak tolerans {atol:g}."))
+        result["findings"].append(dict(title="Comparison with submitted predictions",status="Computed" if compared else "No submitted predictions",
+                                       detail=f"{len(compared)} comparisons, {result['comparison']['mismatches']} outside tolerance. Absolute tolerance {atol:g}."))
     page = render(result)
     for split, stats in result["classical"].items():
         if stats["status"] == "computed":
             items = [("RMSEP", stats["rmsep"]), ("MAE", stats["mae"]), ("CCC", stats["ccc"]),
-                     ("Roy ortalama rm²", stats["roy_raw"]["mean_rm2"]), ("Q² F2", stats["q2_f2"])]
+                     ("Roy mean rm²", stats["roy_raw"]["mean_rm2"]), ("Q² F2", stats["q2_f2"])]
             cells = "".join(f"<li>{key} = {value:.4g}</li>" if value is not None else
-                            f"<li>{key} tanımsız</li>" for key,value in items)
-            page = page.replace("</html>", f"<h2>{split} · klasik ölçütler</h2><ul>{cells}</ul></html>")
+                            f"<li>{key} undefined</li>" for key,value in items)
+            page = page.replace("</html>", f"<h2>{split} · classical metrics</h2><ul>{cells}</ul></html>")
     if replay:
-        page = page.replace("Sunulan tahminlerin performansı", "Yeniden üretilen tahminlerin performansı")
+        page = page.replace("Performance of submitted predictions", "Performance of reproduced predictions")
     payload = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2)
     dest.mkdir(parents=True, exist_ok=False)
     stereo.write_pairs(dest,result)
@@ -131,29 +131,29 @@ def audit_deepchem(model, featurizer, data, *, output, task=0, transformers=(), 
     """
     import deepchem as dc
     if isinstance(task, bool) or not isinstance(task, int) or task < 0:
-        raise ValueError("task sıfırdan başlayan görev indeksi olmalı.")
+        raise ValueError("task must be a zero-based task index.")
     if not np.isfinite(atol) or atol < 0:
-        raise ValueError("atol sonlu ve negatif olmayan bir sayı olmalı.")
+        raise ValueError("atol must be a finite, non-negative number.")
     objects = (model, getattr(model, "model", None))
     if any(getattr(obj, "mode", None) == "classification" or
            getattr(obj, "_estimator_type", None) == "classifier" for obj in objects):
-        raise ValueError("Yalnızca regresyon destekleniyor.")
+        raise ValueError("Only regression is supported.")
     transformers = list(transformers)
     if any(not getattr(t, "transform_y", False) or getattr(t, "transform_X", False) for t in transformers):
-        raise ValueError("Yalnızca eğitimde kullanılan hedef dönüştürücülerini verin.")
+        raise ValueError("Pass only the target transformers used in training.")
     rows = _read(data, True)
     preds = []
     for start in range(0, len(rows), 128):
         batch = rows[start:start+128]
         for r in batch:
             if not r["smiles"] or Chem.MolFromSmiles(r["smiles"]) is None:
-                raise ValueError(f"Satır {r['row']}: geçersiz SMILES.")
+                raise ValueError(f"Row {r['row']}: invalid SMILES.")
         X = featurizer.featurize([r["smiles"] for r in batch])
         if len(X) != len(batch):
-            raise ValueError("Özellik çıkarımı sırasında kayıt sayısı değişti.")
+            raise ValueError("The number of records changed during featurization.")
         for r, feature in zip(batch, X):
             if feature is None or np.asarray(feature).size == 0:
-                raise ValueError(f"Satır {r['row']}: özellik çıkarılamadı.")
+                raise ValueError(f"Row {r['row']}: features could not be computed.")
         ds = dc.data.NumpyDataset(X=X, ids=[r["row"] for r in batch])
         p = np.asarray(model.predict(ds, transformers=transformers))
         if p.ndim == 3 and p.shape[-1] == 1:
@@ -161,10 +161,10 @@ def audit_deepchem(model, featurizer, data, *, output, task=0, transformers=(), 
         if p.ndim == 1:
             p = p[:, None]
         if p.ndim != 2 or len(p) != len(batch) or task >= p.shape[1]:
-            raise ValueError(f"Regresyon çıktısı veya görev indeksi uyumsuz: {p.shape}, task={task}")
+            raise ValueError(f"Regression output or task index does not match: {p.shape}, task={task}")
         v = np.asarray(p[:,task], dtype=float)
         if not np.isfinite(v).all():
-            raise ValueError("Model sonlu olmayan tahmin üretti.")
+            raise ValueError("The model returned non-finite predictions.")
         preds.extend(v.tolist())
     def typename(obj):
         return type(obj).__module__ + "." + type(obj).__qualname__

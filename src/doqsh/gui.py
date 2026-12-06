@@ -8,12 +8,12 @@ def main():
     import webbrowser
     from . import audit,demo
     root=tk.Tk()
-    root.title("DoQSh · Bilimsel model denetimi")
+    root.title("DoQSh · Scientific model audit")
     box=ttk.Frame(root,padding=18); box.pack(fill="both",expand=True)
     ttk.Label(box,text="DoQSh",font=("Segoe UI",20)).grid(sticky="w")
-    ttk.Label(box,text="Kendi modelinizi seçin veya alanları boş bırakıp ESOL örneğini çalıştırın.").grid(row=1,columnspan=3,sticky="w")
+    ttk.Label(box,text="Choose your own model, or leave the fields empty to run the ESOL example.").grid(row=1,columnspan=3,sticky="w")
     fields=[]
-    for i,label in enumerate(("Veri ve tahmin CSV","DoQSh model JSON","Model kartı (isteğe bağlı)","Eğitim tarifi (modelde yoksa)","Çıktı klasörü"),2):
+    for i,label in enumerate(("Data and prediction CSV","DoQSh model JSON","Model card (optional)","Training recipe (if not in the model)","Output folder"),2):
         var=tk.StringVar(value=str(Path.home()/"Documents") if i==6 else "")
         fields.append(var)
         ttk.Label(box,text=label).grid(row=i,column=0,sticky="w")
@@ -21,17 +21,17 @@ def main():
         def choose(v=var,folder=i==6):
             path=filedialog.askdirectory() if folder else filedialog.askopenfilename()
             if path:v.set(path)
-        ttk.Button(box,text="Seç",command=choose).grid(row=i,column=2)
-    state=tk.StringVar(value="Hazır")
+        ttk.Button(box,text="Choose",command=choose).grid(row=i,column=2)
+    state=tk.StringVar(value="Ready")
     ttk.Label(box,textvariable=state).grid(row=8,columnspan=3,sticky="w")
     pool=ThreadPoolExecutor(max_workers=1)
     def run():
         data,model,card,recipe,folder=[v.get().strip() for v in fields]
         if bool(data)!=bool(model) or not folder or ((card or recipe) and not data):
-            messagebox.showerror("Girdi eksik","Kendi denetiminiz için hem CSV hem model ve bir çıktı klasörü seçin.")
+            messagebox.showerror("Missing input","For your own audit, choose both a CSV and a model, plus an output folder.")
             return
         dest=Path(folder)/datetime.now().strftime("DoQSh-%Y%m%d-%H%M%S-%f")
-        btn.state(["disabled"]);state.set("Denetim çalışıyor…")
+        btn.state(["disabled"]);state.set("Audit running…")
         future=pool.submit(audit,data,model,metadata=card or None,training_recipe=recipe or None,output=dest) if data else pool.submit(demo,dest)
         def poll():
             if not future.done():
@@ -41,8 +41,8 @@ def main():
                 path=future.result()
                 state.set(str(path));webbrowser.open(path.resolve().as_uri())
             except Exception as e:
-                state.set("Denetim tamamlanamadı.");messagebox.showerror("DoQSh",str(e))
+                state.set("The audit could not be completed.");messagebox.showerror("DoQSh",str(e))
         root.after(150,poll)
-    btn=ttk.Button(box,text="Tüm analizleri çalıştır",command=run);btn.grid(row=7,columnspan=3,pady=12)
+    btn=ttk.Button(box,text="Run all analyses",command=run);btn.grid(row=7,columnspan=3,pady=12)
     try:root.mainloop()
     finally:pool.shutdown(wait=False)

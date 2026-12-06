@@ -23,20 +23,20 @@ def make_recipe(est, scaler):
 
 def build(recipe):
     if not isinstance(recipe,dict) or recipe.get("estimator") not in CLASSES:
-        raise ValueError("Desteklenmeyen eğitim tarifi.")
+        raise ValueError("Unsupported training recipe.")
     params=recipe.get("params",{})
     if not isinstance(params,dict) or not all(isinstance(v,(bool,int,float,str,type(None))) for v in params.values()):
-        raise ValueError("Tarifte yalnızca basit parametreler kullanılabilir.")
+        raise ValueError("Only simple parameters may be used in a recipe.")
     cls=CLASSES[recipe["estimator"]]
     if set(params)-set(cls().get_params()):
-        raise ValueError("Bilinmeyen eğitim parametresi.")
+        raise ValueError("Unknown training parameter.")
     est=cls(**params)
     if "random_state" in est.get_params() and est.get_params()["random_state"] is None:
         est.set_params(random_state=42)
     scale=recipe.get("scaler")
     if scale is None:return est
     if not isinstance(scale,dict) or set(scale)!={"with_mean","with_std"} or not all(type(v) is bool for v in scale.values()):
-        raise ValueError("Ölçekleme tarifi geçersiz.")
+        raise ValueError("Invalid scaling recipe.")
     return make_pipeline(StandardScaler(**scale),est)
 
 def shap_values(model,X,T,ids):
@@ -62,28 +62,28 @@ def shap_values(model,X,T,ids):
             vals.append(phi)
         vals=np.array(vals)
     else:
-        return dict(status="skipped",detail="Doğrusal olmayan modellerde tam SHAP en çok 8 özellik için desteklenir.")
+        return dict(status="skipped",detail="For non-linear models, exact SHAP is supported for at most 8 features.")
     importance=np.abs(vals).mean(axis=0)
     top=np.argsort(-importance,kind="stable")[:10]
-    return dict(status="computed",detail="Eğitimden örneklenen arka planla girişimsel SHAP. İlişkili özellikleri bağımsız değiştirmek gerçekçi olmayan bileşimler üretebilir. Mekanizma kanıtı değildir.",
+    return dict(status="computed",detail="Interventional SHAP with a background sampled from training. Varying correlated features independently can produce unrealistic combinations. Not evidence of mechanism.",
                 baseline=base,features=names,values=vals.tolist(),rows=np.asarray(ids)[idx].tolist(),
                 background_indices=bg_ids.tolist(),seed=42,top={names[i]:float(importance[i]) for i in top},
                 additivity_error=float(np.max(np.abs(vals.sum(axis=1)+base-model.predict(queries)))))
 
 def robustness(model,rows,recipe,n):
-    if recipe is None:return dict(status="skipped",detail="Orijinal eğitim tarifi sunulmadı. Katsayılardan eğitim yöntemi varsayılmadı.")
-    if not rows or any(r[1] is None for r in rows):return dict(status="skipped",detail="Eğitim hedefleri eksik.")
+    if recipe is None:return dict(status="skipped",detail="The original training recipe was not provided. No training method was inferred from the coefficients.")
+    if not rows or any(r[1] is None for r in rows):return dict(status="skipped",detail="Training targets are missing.")
     X=np.vstack([r[0] for r in rows]); y=np.array([r[1] for r in rows])
     g=np.array([r[2] for r in rows])
     k=min(5,len(set(g)))
-    if k<2 or np.ptp(y)==0:return dict(status="skipped",detail="En az iki iskelet grubu ve değişken hedef gerekiyor.")
+    if k<2 or np.ptp(y)==0:return dict(status="skipped",detail="At least two scaffold groups and a non-constant target are required.")
     estimator=build(recipe)
     maxerr=None
     if model is not None:
         same=clone(estimator).fit(X,y).predict(X)
         maxerr=float(np.max(np.abs(same-model.predict(X))))
         if not np.isfinite(maxerr) or maxerr>1e-6:
-            return dict(status="skipped",reason_code="refit_mismatch",detail="Tarifle yeniden eğitilen model eğitim tahminlerini üretmedi.",refit_max_error=maxerr)
+            return dict(status="skipped",reason_code="refit_mismatch",detail="The model refit from the recipe did not reproduce the training predictions.",refit_max_error=maxerr)
     folds=list(GroupKFold(k).split(X,y,g))
     def rmse(response):
         pred=np.empty(len(y))
@@ -93,24 +93,24 @@ def robustness(model,rows,recipe,n):
     obs=rmse(y)
     rng=np.random.default_rng(42)
     null=[rmse(rng.permutation(y)) for _ in range(n)]
-    return dict(status="computed",detail="Sabit eğitim tarifi, yalnızca eğitim verisi. Satır permütasyonu değiştirilebilir gözlemler varsayar. Önceki model/hiperparametre araması tekrarlanmaz.",
+    return dict(status="computed",detail="Fixed training recipe, training data only. Row permutation assumes exchangeable observations. Earlier model/hyperparameter searches are not repeated.",
                 scaffold_folds=k,fold_sizes=[len(te) for _,te in folds],n_train=len(y),refit_max_error=maxerr,
                 observed_rmse=obs,shuffled_rmse=null,p_value=(1+sum(v<=obs for v in null))/(n+1),permutations=n,seed=42)
 
 def run(model,train,pending,recipe,n,incomplete):
     skip=lambda s:dict(status="skipped",detail=s)
     if not train or not pending:
-        return {k:skip("Geçerli eğitim ve değerlendirme yapıları gerekli.") for k in ("shap","robustness","domain")}
+        return {k:skip("Valid training and evaluation structures are required.") for k in ("shap","robustness","domain")}
     X=np.vstack([r[0] for r in train]);T=np.vstack([x for _,x in pending])
     ids=[r["row"] for r,_ in pending]
     outside=((T<X.min(axis=0))|(T>X.max(axis=0))).any(axis=1)
-    domain=dict(status="computed",detail="Eğitimdeki her özelliğin en küçük/en büyük değerine göre aralık taraması. Tek başına doğrulanmış uygulanabilirlik alanı değildir.",
+    domain=dict(status="computed",detail="Range scan against the training minimum/maximum of each feature. On its own it is not a validated applicability domain.",
                 evaluated=len(ids),outside_rows=np.asarray(ids)[outside].tolist())
     shap=shap_values(model,X,T,ids)
     if shap["status"]=="computed":
         shap["background_rows"]=[train[i][3] for i in shap.pop("background_indices")]
     try:
-        robustness_result=skip("Bazı eğitim kayıtlarında yapı/özellik eksik.") if incomplete else robustness(model,train,recipe,n)
+        robustness_result=skip("Some training records are missing a structure/features.") if incomplete else robustness(model,train,recipe,n)
     except (ValueError,TypeError,ArithmeticError) as e:
-        robustness_result=skip("Eğitim kontrolü tamamlanamadı: "+str(e))
+        robustness_result=skip("The training check could not be completed: "+str(e))
     return dict(shap=shap,domain=domain,robustness=robustness_result)

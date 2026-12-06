@@ -28,20 +28,20 @@ def key(s):
 
 def compare(rows, reference, target_unit, tolerance):
     if target_unit not in (*ENERGY,"pIC50") or not math.isfinite(tolerance) or tolerance < 0:
-        raise ValueError("Hedef birimi kcal/mol, kJ/mol veya pIC50 ve tolerans sonlu, negatif olmayan bir sayı olmalı.")
+        raise ValueError("The target unit must be kcal/mol, kJ/mol or pIC50, and the tolerance a finite, non-negative number.")
     if not rows or not {"compound_id","smiles","y","split"} <= rows[0].keys():
-        raise ValueError("Ölçüm denetimi compound_id, smiles, y ve split sütunlarını gerektirir.")
+        raise ValueError("The measurement audit requires the compound_id, smiles, y and split columns.")
     source = Path(reference)
     index = defaultdict(list)
     with source.open(encoding="utf-8-sig",newline="") as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
         if len(fields)!=len(set(fields)) or not {"compound_id","smiles","y","unit"} <= set(fields):
-            raise ValueError("Referans CSV sütunları compound_id, smiles, y, unit olmalı.")
+            raise ValueError("The reference CSV columns must be compound_id, smiles, y, unit.")
         for i, item in enumerate(reader, 2):
             ident = (item["compound_id"] or "").strip()
             if not ident:
-                raise ValueError(f"Referans kaydı {i}: boş kimlik.")
+                raise ValueError(f"Reference record {i}: empty ID.")
             index[ident].append((i,item))
     findings=[]
     counts=defaultdict(Counter)

@@ -30,7 +30,7 @@ class ThreeChecks(unittest.TestCase):
         self.assertIsNone(skipped_refit_note(leak,unrelated,unrelated))
         note = skipped_refit_note(leak,unrelated,failed)
         self.assertIn("LOO",note)
-        self.assertNotIn("Y-karıştırma",note)
+        self.assertNotIn("Y-scrambling",note)
 
     def test_trace(self):
         rows=[{"record_id":"a","split":"train"},{"record_id":"b","split":"external"}]

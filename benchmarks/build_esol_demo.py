@@ -35,8 +35,8 @@ def build(source, dest):
         (dest/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding="utf-8")
     write("model.json",dict(format=FORMAT, features=FEATURES,coefficients=reg.coef_.tolist(),intercept=reg.intercept_,
                            rdkit_version=rdBase.rdkitVersion))
-    write("card.json",dict(endpoint="ESOL · deneysel suda çözünürlük, log10(mol/L).",
-          algorithm="140 benzersiz yapı üzerinde en küçük kareler regresyonu. Teste 5 eğitim kaydı bilerek eklendi.",
+    write("card.json",dict(endpoint="ESOL · experimental aqueous solubility, log10(mol/L).",
+          algorithm="Least-squares regression on 140 unique structures. 5 training records were deliberately added to the test set.",
           source="DeepChem delaney-processed.csv / Delaney 2004, DOI 10.1021/ci034243x.",
           source_sha256=hashlib.sha256(source.read_bytes()).hexdigest()))
     with (dest/"data.csv").open("w",newline="",encoding="utf-8") as f:

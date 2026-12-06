@@ -38,7 +38,7 @@ def _fail(message):
 
 def _scalar(value, what):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        _fail(f"{what} sonlu bir sayı olmalı.")
+        _fail(f"{what} must be a finite number.")
     return float(value)
 
 
@@ -47,37 +47,37 @@ def _array(value, shape, what, kind="f"):
     try:
         a = np.asarray(value)
     except ValueError:
-        _fail(f"{what} düzenli bir sayı dizisi olmalı.")
+        _fail(f"{what} must be a regular numeric array.")
     if a.dtype.kind not in ("iu" if kind == "i" else "iuf") or a.ndim != len(shape) or any(
             s is not None and s != n for s, n in zip(shape, a.shape)) or (a.size and not np.isfinite(a).all()):
-        _fail(f"{what} geçersiz: beklenen biçim {shape}, bulunan {a.shape}.")
+        _fail(f"{what} is invalid: expected shape {shape}, found {a.shape}.")
     return a.astype(np.intp if kind == "i" else float)
 
 
 def normalize_features(spec):
     """Validate a feature specification and fill the Morgan defaults explicitly."""
     if not isinstance(spec, dict) or set(spec) - {"descriptors", "morgan"}:
-        _fail("features yalnızca descriptors ve morgan alanlarını içeren bir nesne olmalı.")
+        _fail("features must be an object containing only the descriptors and morgan fields.")
     names = spec.get("descriptors", [])
     if (not isinstance(names, list) or not all(isinstance(n, str) for n in names)
             or len(set(names)) != len(names)):
-        _fail("descriptors yinelenmeyen tanımlayıcı adlarından oluşan bir liste olmalı.")
+        _fail("descriptors must be a list of unique descriptor names.")
     unknown = [n for n in names if n not in DESCRIPTORS]
     if unknown:
-        _fail(f"Bu RDKit sürümünde ({rdBase.rdkitVersion}) bulunmayan tanımlayıcı: {', '.join(unknown)}.")
+        _fail(f"Descriptor not available in this RDKit version ({rdBase.rdkitVersion}): {', '.join(unknown)}.")
     morgan = spec.get("morgan")
     if morgan is not None:
         if not isinstance(morgan, dict) or not {"radius", "n_bits"} <= set(morgan) <= {
                 "radius", "n_bits", "counts", "chirality"}:
-            _fail("morgan alanı radius, n_bits ve isteğe bağlı counts, chirality içermeli.")
+            _fail("The morgan field must contain radius, n_bits and optionally counts, chirality.")
         morgan = {"counts": False, "chirality": False, **morgan}
         r, n = morgan["radius"], morgan["n_bits"]
         if (type(r) is not int or not 0 <= r <= 10 or type(n) is not int or not 1 <= n <= 65536
                 or type(morgan["counts"]) is not bool or type(morgan["chirality"]) is not bool):
-            _fail("Morgan parametreleri geçersiz (radius 0–10, n_bits 1–65536, counts/chirality true/false).")
+            _fail("Invalid Morgan parameters (radius 0–10, n_bits 1–65536, counts/chirality true/false).")
         morgan = {k: morgan[k] for k in ("radius", "n_bits", "counts", "chirality")}
     if not names and morgan is None:
-        _fail("En az bir tanımlayıcı veya Morgan parmak izi gerekli.")
+        _fail("At least one descriptor or a Morgan fingerprint is required.")
     return {"descriptors": names, "morgan": morgan}
 
 
@@ -99,9 +99,9 @@ class Featurizer:
             try:
                 v = float(DESCRIPTORS[name](mol))
             except Exception as exc:  # RDKit raises assorted types for unusual structures.
-                return None, f"{name} hesaplanamadı: {type(exc).__name__}"
+                return None, f"{name} could not be computed: {type(exc).__name__}"
             if not math.isfinite(v):
-                return None, f"{name} sonlu değil"
+                return None, f"{name} is not finite"
             values.append(v)
         parts = [np.array(values, dtype=float)]
         if self.generator is not None:
@@ -133,11 +133,11 @@ def featurize(smiles, features):
 
 def _tree(t, n_features, where):
     if not isinstance(t, dict) or set(t) != {"left", "right", "feature", "threshold", "value"}:
-        _fail(f"{where}: left, right, feature, threshold, value alanları gerekli.")
+        _fail(f"{where}: the left, right, feature, threshold, value fields are required.")
     left = _array(t["left"], (None,), f"{where}.left", "i")
     n = len(left)
     if n == 0:
-        _fail(f"{where}: boş ağaç.")
+        _fail(f"{where}: empty tree.")
     right = _array(t["right"], (n,), f"{where}.right", "i")
     feature = _array(t["feature"], (n,), f"{where}.feature", "i")
     threshold = _array(t["threshold"], (n,), f"{where}.threshold")
@@ -149,7 +149,7 @@ def _tree(t, n_features, where):
     if (np.any(right[leaf] != -1) or np.any(left[inner] <= idx[inner]) or np.any(right[inner] <= idx[inner])
             or np.any(left[inner] >= n) or np.any(right[inner] >= n)
             or np.any(feature[inner] < 0) or np.any(feature[inner] >= n_features)):
-        _fail(f"{where}: düğüm yapısı geçersiz.")
+        _fail(f"{where}: invalid node structure.")
     return dict(left=left, right=right, feature=feature, threshold=threshold, value=value)
 
 
@@ -169,24 +169,24 @@ class Model:
 
     def __init__(self, spec):
         if not isinstance(spec, dict):
-            _fail("Model dosyası bir JSON nesnesi olmalı.")
+            _fail("The model file must be a JSON object.")
         fmt = spec.get("format")
         self.format = fmt
         version = spec.get("rdkit_version")
         if version is not None and (not isinstance(version, str) or not version.strip()):
-            _fail("rdkit_version metin olmalı.")
+            _fail("rdkit_version must be a string.")
         self.rdkit_version = version
         if fmt in (LEGACY_LINEAR, LEGACY_ESOL, LEGACY_SVR):
             self._legacy(spec, fmt)
         elif fmt == FORMAT_V2:
             self._v2(spec)
         else:
-            _fail("Desteklenmeyen model biçimi veya yanlış özellik sırası.")
+            _fail("Unsupported model format or wrong feature order.")
 
     def _legacy(self, spec, fmt):
         expected = ESOL_FEATURES if fmt == LEGACY_ESOL else LEGACY_FEATURES
         if spec.get("features") != list(expected):
-            _fail("Desteklenmeyen model biçimi veya yanlış özellik sırası.")
+            _fail("Unsupported model format or wrong feature order.")
         self.featurizer = Featurizer({"descriptors": list(expected)})
         self.preprocess = None
         if fmt == LEGACY_SVR:
@@ -194,45 +194,45 @@ class Model:
                 self.preprocess = (_array(spec.get("mean"), (4,), "mean"), _array(spec.get("scale"), (4,), "scale"))
                 self._svr(spec, 4)
             except ValueError:
-                _fail("Geçersiz SVR ölçekleme veya çekirdek parametreleri.")
+                _fail("Invalid SVR scaling or kernel parameters.")
             if np.any(self.preprocess[1] <= 0):
-                _fail("Geçersiz SVR ölçekleme veya çekirdek parametreleri.")
+                _fail("Invalid SVR scaling or kernel parameters.")
         else:
             try:
                 self._linear(spec, 4)
             except ValueError:
-                _fail("Model katsayıları geçersiz.")
+                _fail("Invalid model coefficients.")
 
     def _v2(self, spec):
         allowed = {"format", "rdkit_version", "features", "preprocess", "estimator", "description", "training_recipe"}
         if set(spec) - allowed:
-            _fail("Bilinmeyen model alanı: " + ", ".join(sorted(set(spec) - allowed)))
+            _fail("Unknown model field: " + ", ".join(sorted(set(spec) - allowed)))
         self.featurizer = Featurizer(spec.get("features"))
         n = self.featurizer.size
         pre = spec.get("preprocess")
         self.preprocess = None
         if pre is not None:
             if not isinstance(pre, dict) or set(pre) != {"mean", "scale"}:
-                _fail("preprocess yalnızca mean ve scale içermeli.")
+                _fail("preprocess must contain only mean and scale.")
             self.preprocess = (_array(pre["mean"], (n,), "preprocess.mean"), _array(pre["scale"], (n,), "preprocess.scale"))
             if np.any(self.preprocess[1] <= 0):
-                _fail("preprocess.scale pozitif olmalı.")
+                _fail("preprocess.scale must be positive.")
         est = spec.get("estimator")
         if not isinstance(est, dict):
-            _fail("estimator nesnesi gerekli.")
+            _fail("An estimator object is required.")
         kind = est.get("type")
         keys = {"linear": {"type", "coefficients", "intercept"},
                 "rbf_svr": {"type", "support_vectors", "dual_coef", "gamma", "intercept"},
                 "tree_ensemble": {"type", "combine", "base", "learning_rate", "trees"}}
         if kind not in keys or set(est) != keys[kind]:
-            _fail("estimator.type linear, rbf_svr veya tree_ensemble olmalı ve yalnızca kendi alanlarını içermeli.")
+            _fail("estimator.type must be linear, rbf_svr or tree_ensemble, with only its own fields.")
         if kind == "linear":
             self._linear(est, n)
         elif kind == "rbf_svr":
             self._svr(est, n)
         else:
             if est["combine"] not in ("mean", "sum") or not isinstance(est["trees"], list) or not est["trees"]:
-                _fail("tree_ensemble için combine mean/sum ve boş olmayan trees gerekli.")
+                _fail("tree_ensemble requires combine mean/sum and non-empty trees.")
             self.kind, self.combine = "tree_ensemble", est["combine"]
             self.base = _scalar(est["base"], "base")
             self.learning_rate = _scalar(est["learning_rate"], "learning_rate")
@@ -247,11 +247,11 @@ class Model:
         self.kind = "rbf_svr"
         self.support = _array(est.get("support_vectors"), (None, n), "support_vectors")
         if not len(self.support):
-            _fail("support_vectors boş.")
+            _fail("support_vectors is empty.")
         self.dual = _array(est.get("dual_coef"), (len(self.support),), "dual_coef")
         self.gamma = _scalar(est.get("gamma"), "gamma")
         if self.gamma <= 0:
-            _fail("gamma pozitif olmalı.")
+            _fail("gamma must be positive.")
         self.intercept = _scalar(est.get("intercept"), "intercept")
 
     @property
@@ -261,7 +261,7 @@ class Model:
     def predict(self, X):
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] != self.n_features:
-            _fail("Özellik matrisinin boyutu modelle uyuşmuyor.")
+            _fail("The feature matrix shape does not match the model.")
         if self.preprocess is not None:
             X = (X - self.preprocess[0]) / self.preprocess[1]
         if self.kind == "linear":
@@ -303,7 +303,7 @@ _LINEAR = {"LinearRegression", "Ridge", "RidgeCV", "Lasso", "LassoCV", "ElasticN
 def _sk_tree(est):
     t = est.tree_
     if t.n_outputs != 1:
-        _fail("Yalnızca tek çıktılı regresyon ağaçları desteklenir.")
+        _fail("Only single-output regression trees are supported.")
     # Replayed features are always finite, so sklearn's missing-value routing is never used.
     return dict(left=t.children_left.tolist(), right=t.children_right.tolist(), feature=t.feature.tolist(),
                 threshold=t.threshold.tolist(), value=t.value[:, 0, 0].tolist())
@@ -313,7 +313,7 @@ def _estimator(est):
     name = type(est).__name__
     if name in ("SVR", "NuSVR"):
         if est.kernel != "rbf":
-            _fail("Yalnızca RBF çekirdekli SVR desteklenir.")
+            _fail("Only SVR with an RBF kernel is supported.")
         return dict(type="rbf_svr", support_vectors=est.support_vectors_.tolist(),
                     dual_coef=est.dual_coef_[0].tolist(), gamma=float(est._gamma),
                     intercept=float(np.ravel(est.intercept_)[0]))
@@ -329,7 +329,7 @@ def _estimator(est):
         elif type(init).__name__ == "DummyRegressor":
             base = float(np.ravel(init.constant_)[0])
         else:
-            _fail("GradientBoostingRegressor için yalnızca varsayılan veya 'zero' başlangıç desteklenir.")
+            _fail("GradientBoostingRegressor supports only the default or 'zero' init.")
         return dict(type="tree_ensemble", combine="sum", base=base, learning_rate=float(est.learning_rate),
                     trees=[_sk_tree(t) for t in est.estimators_[:, 0]])
     if name in _LINEAR:
@@ -337,9 +337,9 @@ def _estimator(est):
         if coef.ndim == 2 and coef.shape[0] == 1:
             coef = coef[0]
         if coef.ndim != 1:
-            _fail("Yalnızca tek çıktılı doğrusal modeller desteklenir.")
+            _fail("Only single-output linear models are supported.")
         return dict(type="linear", coefficients=coef.tolist(), intercept=float(np.ravel(est.intercept_)[0]))
-    _fail(f"Desteklenmeyen tahminci: {name}.")
+    _fail(f"Unsupported estimator: {name}.")
 
 
 def export_model(model, features, path, *, check_smiles=None, atol=1e-6):
@@ -360,10 +360,10 @@ def export_model(model, features, path, *, check_smiles=None, atol=1e-6):
         scale = np.ones(n) if scaler.scale_ is None else np.asarray(scaler.scale_, dtype=float)
         pre = dict(mean=mean.tolist(), scale=scale.tolist())
     elif len(steps) != 1:
-        _fail("Yalnızca tek bir regresör veya StandardScaler + regresör hattı desteklenir.")
+        _fail("Only a single regressor or a StandardScaler + regressor pipeline is supported.")
     est = steps[-1]
     if getattr(est, "n_features_in_", None) != n:
-        _fail(f"Model {getattr(est, 'n_features_in_', '?')} özellikle eğitilmiş; özellik tanımı {n} özellik üretiyor.")
+        _fail(f"The model was trained on {getattr(est, 'n_features_in_', '?')} features; the feature specification produces {n} features.")
     spec = dict(format=FORMAT_V2, rdkit_version=rdBase.rdkitVersion, features=feats, preprocess=pre,
                 estimator=_estimator(est))
     from .science import make_recipe
@@ -374,15 +374,15 @@ def export_model(model, features, path, *, check_smiles=None, atol=1e-6):
     if check_smiles is not None:
         X, valid = featurize(list(check_smiles), feats)
         if not valid.any():
-            _fail("Kontrol SMILES listesinde hesaplanabilen yapı yok.")
+            _fail("The check SMILES list contains no computable structure.")
         ref = np.asarray(model.predict(X[valid]), dtype=float)
         if ref.shape == (int(valid.sum()), 1):
             ref = ref[:, 0]
         if ref.shape != (int(valid.sum()),):
-            _fail("Dışa aktarma kontrolünde tek çıktılı regresyon gerekli.")
+            _fail("The export check requires single-output regression.")
         diff = np.abs(ref - replay.predict(X[valid]))
         if not np.all(diff <= atol):
-            _fail(f"Dışa aktarılan model sklearn tahminlerini yeniden üretmedi (en büyük fark {diff.max():.3g}).")
+            _fail(f"The exported model did not reproduce the sklearn predictions (largest difference {diff.max():.3g}).")
     path = Path(path)
     with path.open("x", encoding="utf-8") as handle:
         json.dump(spec, handle, ensure_ascii=False, allow_nan=False)
