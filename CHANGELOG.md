@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project is
+alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
+
+## [0.3.0a10] - 2026-12-06
+
+The release date is a placeholder and must be set to the actual release day.
+Summary of changes since the repository was made public (PRs #1 to #16).
+
+### Added
+- Export of `XGBRegressor` models to a JSON specification that is replayed with
+  numpy only; `dart` and dropout models are refused (#15, #16). The optional
+  dependency is `doqsh[xgboost]`.
+- Audit of external regression predictions and replay of live DeepChem
+  regression models, with an optional `doqsh[deepchem]` extra (#5).
+- 90% prediction intervals (conformal), and a check of their coverage across
+  similarity groups (#8).
+- Reporting of stereochemistry matches, the reason a test was skipped, and a
+  measurement of model sensitivity on observed stereochemical pairs (#7).
+- Separate validation of the submitted training recipe when a model cannot be
+  replayed (#9).
+- Independent CDK2 validation cases and replay checks under `tests/` (#6).
+- Workflow and audit guide with reproducible CDK2 figures in the README
+  (#10, #11).
+- Dated research notes under `docs/research/` (#2).
+- MIT licence for the source code (#4); CITATION.cff and package
+  licence/author metadata (#13); SECURITY.md.
+- CI runs the full test suite from the installed package, and the XGBoost
+  tests (#12, #15).
+
+### Changed
+- Source moved to a `src/` layout, with tests in `tests/` and benchmarks in
+  `benchmarks/` (#3).
+- README, report text, CLI, GUI messages and documentation translated to
+  English (#14).
+- A blank `w` cell in a prediction table is treated as weight 1; the stereo-only
+  check compares external records with test rows; reports record library
+  versions (#12).
+- The package version is read from `doqsh.__version__` (single source).
+
+### Fixed
+- `pip install`: RDKit 2026.9.2 and 2026.9.3 are excluded because
+  `Chem.MurckoDecompose` fails with "bad any cast" on macOS arm64; the install
+  is tested in CI (#1).
+- Evaluation-only tables are handled (#5); README paths corrected after the
+  move to `src/` (#14).
+
+### Notes
+- Not published on PyPI; install from the repository.
+- The legacy `qsar_inspector` package keeps its own version (0.2.0).
+
+[0.3.0a10]: https://github.com/dokuyucubatu-beep/doqsh-qsar-audit/releases/tag/v0.3.0a10
