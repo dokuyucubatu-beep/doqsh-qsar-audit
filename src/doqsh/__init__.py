@@ -302,7 +302,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         trace["skipped_checks_note"]=note
         report["findings"].append(dict(title="Skipped tests and fit log",status="Review needed",detail=note))
     stereo_by_row={s["row"]:s for s in report["stereo_overlap"]}
-    stereo.analyze(report, [r["smiles"] for r in records], model=replay, atol=atol)
+    stereo.analyze(report, [(r["smiles"] or "").strip() for r in records], model=replay, atol=atol)
     for r in results:
         r["stereo_only_train_rows"]=stereo_by_row.get(r["row"],{}).get("train_rows",[])
         r["stereo_only_test_rows"]=stereo_by_row.get(r["row"],{}).get("test_rows",[])
