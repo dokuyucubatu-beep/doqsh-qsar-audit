@@ -31,3 +31,32 @@ class ReferenceTests(unittest.TestCase):
     def test_no_arbitrary_conversion(self):
         with self.assertRaises(ValueError):
             self.check([("a","C",1)],[("a","C",1,"kcal/mol")],"mg")
+
+
+class EnergyRelationTests(unittest.TestCase):
+    def run_case(self, ref_relation, obs_relation, value=-2.0, ref_value=-2.0):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)/"source.csv"
+            with p.open("w", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["compound_id","smiles","y","unit","relation"])
+                w.writerow(["a","C",ref_value,"kcal/mol",ref_relation])
+            row = dict(compound_id="a", smiles="C", y=value, split="test", relation=obs_relation)
+            return compare([row], p, "kcal/mol", 1e-6)["records"][0]["status"]
+
+    def test_censored_values_are_not_compared_as_exact(self):
+        self.assertEqual(self.run_case("<", "<"), "bound_match")
+        self.assertEqual(self.run_case("<", "="), "relation_mismatch")
+        self.assertEqual(self.run_case("=", ">"), "relation_mismatch")
+        self.assertEqual(self.run_case("=", "="), "match")
+        self.assertEqual(self.run_case("~", "~"), "unsupported_relation")
+
+    def test_endpoint_comparison_is_lenient_about_case_and_spaces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)/"source.csv"
+            with p.open("w", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["compound_id","smiles","y","unit","endpoint","assay_id"])
+                w.writerow(["a","C",1000,"nM"," ic50 ","x1"])
+            row = dict(compound_id="a", smiles="C", y=6.0, split="test", assay_id="x1")
+            self.assertEqual(compare([row], p, "pIC50", 1e-6)["records"][0]["status"], "match")

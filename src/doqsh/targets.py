@@ -71,7 +71,7 @@ def compare(rows, reference, target_unit, tolerance):
                 obsrel=(row.get("relation") or "=").strip()
                 src=(item.get("assay_id") or "").strip()
                 submitted=(row.get("assay_id") or "").strip()
-                if item.get("endpoint")!="IC50":
+                if (item.get("endpoint") or "").strip().upper()!="IC50":
                     status="endpoint_unverified"
                 elif not src or not submitted or src!=submitted:
                     status="assay_unverified"
@@ -92,11 +92,18 @@ def compare(rows, reference, target_unit, tolerance):
                 status="unsupported_unit"
             elif v is None or val is None:
                 status="unusable_measurement"
+            elif (item.get("relation") or "=").strip() not in REVERSE or (row.get("relation") or "=").strip() not in REVERSE:
+                status="unsupported_relation"
             else:
+                rel=(item.get("relation") or "=").strip()
+                obsrel=(row.get("relation") or "=").strip()
                 expected=v*(ENERGY[unit]/ENERGY[target_unit])
                 delta=abs(val-expected)
                 result.update(expected=expected,abs_delta=delta)
-                status="match" if delta<=tolerance else "value_mismatch"
+                # Unit scaling is a positive factor, so an inequality keeps its direction.
+                if obsrel!=rel:status="relation_mismatch"
+                elif delta>tolerance:status="value_mismatch"
+                else:status="match" if rel=="=" else "bound_match"
                 if status=="value_mismatch":
                     other=next(u for u in ENERGY if u!=target_unit)
                     if abs(val-v*(ENERGY[unit]/ENERGY[other]))<=tolerance:
