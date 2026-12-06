@@ -17,7 +17,7 @@ def roy(y,p,r2):
     _,a=origin(y,p);_,b=origin(p,y)
     def rm(z):
         if r2 is None or z is None:return None
-        return float(r2*(1-np.sqrt(max(0.,r2-z))))
+        return float(r2*(1-np.sqrt(abs(r2-z))))
     m,n=rm(a),rm(b)
     return dict(rm2=m,rm2_prime=n,mean_rm2=(m+n)/2 if None not in (m,n) else None,
                 delta_rm2=abs(m-n) if None not in (m,n) else None)

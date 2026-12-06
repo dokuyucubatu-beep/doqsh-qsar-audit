@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from doqsh.validation import metrics,loo
+from doqsh.validation import metrics,loo,roy
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import cross_val_predict,LeaveOneOut
 
@@ -22,6 +22,11 @@ class ClassicalTests(unittest.TestCase):
         self.assertAlmostEqual(m["r0_sq"],1-(14-400/29)/2)
         self.assertAlmostEqual(m["roy_raw"]["rm2"],1-np.sqrt((14-400/29)/2))
         self.assertEqual(m["gt"]["status"],"fail")
+    def test_roy_uses_absolute_difference(self):
+        # r0^2 = 1 exceeds the supplied r^2 = 0.8: rm2 = r^2 (1 - sqrt(|r^2 - r0^2|)), not clamped to 0.
+        v=roy(np.array([1.,2.,3.]),np.array([1.,2.,3.]),.8)
+        self.assertAlmostEqual(v["rm2"],.8*(1-np.sqrt(.2)))
+        self.assertAlmostEqual(v["rm2_prime"],.8*(1-np.sqrt(.2)))
     def test_degenerate_and_missing(self):
         m=metrics([1,1],[1,1])
         self.assertIsNone(m["ccc"]);self.assertIsNone(m["q2_f2"])
