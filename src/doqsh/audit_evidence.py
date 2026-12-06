@@ -17,7 +17,7 @@ def _members(rows, records, point, ids):
         if key is None:
             continue
         raw = records[row-2]
-        out.setdefault(key, []).append(dict(row=row, split=split, value=point(raw),
+        out.setdefault(key, []).append(dict(row=row, split=split, value=point(raw, row),
                                             record_id=(raw.get("record_id") or "").strip() if ids else None))
     return out
 
@@ -251,7 +251,7 @@ def baselines_and_residuals(records, results, train_rows, point, near):
 
     train_rows: input row numbers of training records; near: extra_checks.neighborhood result.
     """
-    ytrain = {i: point(records[i-2]) for i in train_rows}
+    ytrain = {i: point(records[i-2], i) for i in train_rows}
     known = [v for v in ytrain.values() if v is not None]
     nearest = {p["row"]: p["nearest_train_row"] for p in near["records"]}
     ids = any((r.get("record_id") or "").strip() for r in records)
