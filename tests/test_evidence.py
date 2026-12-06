@@ -107,3 +107,32 @@ class TrainingFitTests(EvidenceBase):
         r = self.run_csv("C,train,1,\nCC,test,1,2\n", scientific=False)
         self.assertEqual(r["training_fit"]["status"], "skipped")
         self.assertIn("Replay-only", r["training_fit"]["reason"])
+
+
+class ReproducibilityTests(EvidenceBase):
+    def test_record_contents_and_privacy(self):
+        import socket
+        r = self.run_csv("C,train,1,\nCC,train,2,\nCCC,train,4,\nCCCC,test,1,2\n",
+                         training_recipe={"estimator": "LinearRegression", "params": {}, "scaler": None})
+        rep = r["reproducibility"]
+        for k in ("python", "numpy", "scikit_learn", "rdkit", "doqsh"):
+            self.assertTrue(rep["versions"][k])
+        self.assertEqual(rep["versions"]["doqsh"], doqsh.__version__)
+        self.assertEqual(rep["inputs"]["data"]["sha256"], r["inputs"]["data"]["sha256"])
+        self.assertEqual(rep["inputs"]["model"]["name"], "m.json")
+        self.assertEqual(len(rep["inputs"]["model"]["sha256"]), 64)
+        self.assertEqual(rep["inputs"]["data"]["sha256"], __import__("hashlib").sha256(
+            (self.p/"input0.csv").read_bytes()).hexdigest())
+        uses = [s["use"] for s in rep["seeds"]]
+        self.assertTrue(any("bootstrap" in u for u in uses))
+        self.assertTrue(all(s["seed"] == 42 for s in rep["seeds"]))
+        text = json.dumps(rep)
+        self.assertNotIn(str(Path.home()), text)
+        self.assertNotIn(str(self.p), text)
+        self.assertNotIn(socket.gethostname(), text)
+        self.assertEqual(rep["settings"]["replicate_tol"], 0.5)
+
+    def test_unused_seeds_are_not_listed_in_replay_only_mode(self):
+        r = self.run_csv("C,train,1,\nCC,test,1,2\n", scientific=False)
+        uses = [s["use"] for s in r["reproducibility"]["seeds"]]
+        self.assertEqual(len(uses), 1)

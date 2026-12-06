@@ -318,6 +318,10 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     fit_result=audit_evidence.training_fit(replay,science_train,records,scores,report["counts"]["train"],scientific)
     report["training_fit"]=fit_result
     extra+=audit_evidence.fit_section(fit_result)
+    repro=audit_evidence.reproducibility(report,scientific_results,__version__,
+        dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific))
+    report["reproducibility"]=repro
+    extra+=audit_evidence.reproducibility_section(repro)
     extra+="<h2>Training leakage, structural similarity and uncertainty</h2>"
     extra+="<p>Fit log: "+{"leakage":"held-out records were used in fitting","unverified":"could not be verified","no_overlap_in_log":"no held-out records seen in the submitted events"}[trace["status"]]+". "+trace["detail"]+"</p>"
     for event in trace.get("events",[]):

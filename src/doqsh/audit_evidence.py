@@ -168,3 +168,48 @@ def fit_section(result):
                    f"difference {f(g['rmse_gap'])}.</p>")
     out.append("<p>"+escape(FIT_NOTE)+"</p>")
     return "".join(out)
+
+
+def _installed(name):
+    from importlib import metadata
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def reproducibility(report, scientific_results, doqsh_version, settings):
+    """Environment, seeds and input digests for this run. No paths and no host names are recorded.
+
+    Input digests are the ones the base audit already computed (report["inputs"]); file names
+    are base names only. `settings` holds the audit parameters that affect the numbers.
+    """
+    import platform
+    from rdkit import rdBase
+    seeds = [dict(use="molecule-level bootstrap for RMSE 95% intervals", seed=42, resamples=1000)]
+    shap = scientific_results.get("shap", {})
+    if shap.get("status") == "computed":
+        seeds.append(dict(use="SHAP background and explanation sampling", seed=shap.get("seed")))
+    rob = scientific_results.get("robustness", {})
+    if rob.get("status") == "computed":
+        seeds.append(dict(use="Y-scrambling permutations", seed=rob.get("seed"), permutations=rob.get("permutations")))
+        seeds.append(dict(use="estimators in the training recipe with random_state=None are fitted with random_state", seed=42))
+    versions = dict(python=platform.python_version(), numpy=_installed("numpy"), scikit_learn=_installed("scikit-learn"),
+                    rdkit=rdBase.rdkitVersion, xgboost=_installed("xgboost"), doqsh=doqsh_version)
+    return dict(versions=versions, optional_packages_not_installed=[k for k, v in versions.items() if v is None],
+                platform=dict(system=platform.system(), release=platform.release(), machine=platform.machine(),
+                              python_implementation=platform.python_implementation()),
+                seeds=seeds, settings=settings,
+                inputs={k: dict(name=v["name"], sha256=v["sha256"]) for k, v in report["inputs"].items()},
+                note="Records the environment and seeds of this run so it can be repeated; it does not prove that "
+                     "the run reproduces on another platform or library version. xgboost is needed only to export "
+                     "XGBoost models, not to replay them. Paths and host names are not recorded.")
+
+
+def reproducibility_section(result):
+    v = result["versions"]
+    names = ", ".join(f"{k} {escape(str(x))}" for k, x in v.items() if x is not None)
+    return ("<h2>Reproducibility record</h2><p>"+names+f". Platform {escape(result['platform']['system'])} "
+            f"{escape(result['platform']['release'])} {escape(result['platform']['machine'])}. Random seeds: "
+            +"; ".join(f"{escape(s['use'])} = {s['seed']}" for s in result["seeds"])+". "
+            "Input SHA-256 digests are listed under file identities and in audit.json.</p>")
