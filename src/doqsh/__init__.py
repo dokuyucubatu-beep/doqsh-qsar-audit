@@ -13,7 +13,7 @@ from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
-from . import refit, audit_evidence, applicability
+from . import refit, audit_evidence, applicability, standardized
 from .rows import csv_safe, is_masked
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
@@ -320,6 +320,9 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     replicate_result=audit_evidence.replicates(records,keyed,point,replicate_tol)
     report["replicate_measurements"]=replicate_result
     extra+=audit_evidence.replicates_section(replicate_result)
+    std_result=standardized.standardized_matches(records,keyed,point,replicate_tol)
+    report["standardized_matches"]=std_result
+    extra+=standardized.standardized_section(std_result)
     fit_result=audit_evidence.training_fit(replay,science_train,records,scores,report["counts"]["train"],scientific)
     report["training_fit"]=fit_result
     extra+=audit_evidence.fit_section(fit_result)
