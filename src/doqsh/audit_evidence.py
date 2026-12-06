@@ -5,6 +5,7 @@ Everything here only reads values the audit already computed. Results go into ne
 from html import escape
 
 import numpy as np
+from audit_model import number
 
 REPLICATE_TOL_DEFAULT = 0.5
 
@@ -95,4 +96,75 @@ def replicates_section(result):
             f"{', '.join(f'{x:.4g}' for x in g['values'] if x is not None)} · spread {g['spread']:.4g}</li>"
             for s, g in flagged)+"</ul></details>")
     out.append("<p>"+escape(result["detail"])+" Details are in audit.json.</p>")
+    return "".join(out)
+
+
+def _fit(y, p):
+    y, p = np.asarray(y, dtype=float), np.asarray(p, dtype=float)
+    if not len(y):
+        return dict(n=0, r2=None, rmse=None, mae=None, bias=None)
+    d = p-y
+    ss = float(np.sum((y-y.mean())**2))
+    return dict(n=int(len(y)), r2=float(1-np.sum(d**2)/ss) if ss > 0 else None,
+                rmse=float(np.sqrt(np.mean(d**2))), mae=float(np.mean(np.abs(d))), bias=float(d.mean()))
+
+
+FIT_NOTE = ("Goodness of fit (OECD principle 4) on the training records the model was fitted to. "
+            "It describes how well the model reproduces its own training data and is not evidence of predictivity. "
+            "A small train RMSE with a larger test RMSE can indicate overfitting but does not prove it; "
+            "the gap also depends on how the sets were split.")
+
+
+def training_fit(replay, science_train, records, scores, n_train, scientific=True):
+    """Fit statistics on training rows: recomputed model predictions and, if present, CSV predictions.
+
+    science_train holds (features, observed, scaffold, row) for readable training structures.
+    """
+    skipped = lambda why: dict(status="skipped", reason=why, note=FIT_NOTE)
+    if not scientific:
+        return skipped("Replay-only mode does not featurize training records.")
+    if not n_train:
+        return skipped("The CSV has no training records.")
+    rows = [r for r in science_train if r[1] is not None]
+    if not rows:
+        return skipped("No training record has both a readable structure and a point measurement.")
+    pred = np.asarray(replay.predict(np.vstack([r[0] for r in rows])), dtype=float).reshape(-1)
+    ok = np.isfinite(pred)
+    if not ok.any():
+        return skipped("The model returned no finite prediction for the training records.")
+    y = np.array([r[1] for r in rows])
+    res = dict(status="computed", note=FIT_NOTE, n_train_records=n_train, n_with_measurement_and_features=len(rows),
+               n_predicted=int(ok.sum()), rows=[r[3] for r, k in zip(rows, ok) if k])
+    res["replayed"] = _fit(y[ok], pred[ok])
+    pairs = [(r[1], n) for r in rows for n in [number(records[r[3]-2].get("y_pred"))] if n is not None]
+    res["submitted"] = _fit([a for a, _ in pairs], [b for _, b in pairs]) if pairs else None
+    if res["submitted"] is None:
+        res["submitted_skip_reason"] = "No training record has a submitted y_pred value."
+    res["train_vs_evaluation"] = {}
+    for split in ("test", "external"):
+        ev = scores.get(split, {}).get("replayed")
+        if ev and ev["rmse"] is not None and res["replayed"]["rmse"] is not None:
+            res["train_vs_evaluation"][split] = dict(
+                train_rmse=res["replayed"]["rmse"], evaluation_rmse=ev["rmse"], n_evaluation=ev["n"],
+                rmse_gap=ev["rmse"]-res["replayed"]["rmse"],
+                rmse_ratio=ev["rmse"]/res["replayed"]["rmse"] if res["replayed"]["rmse"] > 0 else None,
+                train_r2=res["replayed"]["r2"], evaluation_r2=ev["r2"])
+    return res
+
+
+def fit_section(result):
+    out = ["<h2>Training fit (goodness of fit)</h2>"]
+    if result["status"] != "computed":
+        return "".join(out)+"<p>Not computed. "+escape(result["reason"])+"</p>"
+    f = lambda x: "—" if x is None else f"{x:.4g}"
+    rows = [("Model predictions", result["replayed"])]
+    if result["submitted"]:
+        rows.append(("CSV predictions", result["submitted"]))
+    out.append("<table><tr><th>Predictions</th><th>Records</th><th>R²</th><th>RMSE</th><th>MAE</th></tr>"+"".join(
+        f"<tr><td>{a}</td><td>{v['n']}</td><td>{f(v['r2'])}</td><td>{f(v['rmse'])}</td><td>{f(v['mae'])}</td></tr>"
+        for a, v in rows)+"</table>")
+    for split, g in result["train_vs_evaluation"].items():
+        out.append(f"<p>{escape(split)} · train RMSE {f(g['train_rmse'])}, {escape(split)} RMSE {f(g['evaluation_rmse'])}, "
+                   f"difference {f(g['rmse_gap'])}.</p>")
+    out.append("<p>"+escape(FIT_NOTE)+"</p>")
     return "".join(out)

@@ -78,3 +78,32 @@ class ReplicateTests(EvidenceBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TrainingFitTests(EvidenceBase):
+    def test_fit_statistics_and_gap(self):
+        # Constant prediction 2: train residuals -1, 0, 1 -> RMSE sqrt(2/3); test residual 8.
+        r = self.run_csv("C,train,1,2\nCC,train,2,2\nCCC,train,3,\nCCCC,test,10,2\n")
+        fit = r["training_fit"]
+        self.assertEqual(fit["status"], "computed")
+        self.assertEqual(fit["replayed"]["n"], 3)
+        self.assertAlmostEqual(fit["replayed"]["rmse"], (2/3)**.5)
+        self.assertAlmostEqual(fit["replayed"]["mae"], 2/3)
+        self.assertAlmostEqual(fit["replayed"]["r2"], 1-2/2)  # SST = 2, SSE = 2
+        self.assertEqual(fit["submitted"]["n"], 2)
+        gap = fit["train_vs_evaluation"]["test"]
+        self.assertAlmostEqual(gap["evaluation_rmse"], 8)
+        self.assertAlmostEqual(gap["rmse_gap"], 8-(2/3)**.5)
+        self.assertIn("not evidence of predictivity", fit["note"])
+        # existing score unchanged by the new section
+        self.assertEqual(r["scores"]["test"]["replayed"]["rmse"], 8)
+
+    def test_skipped_without_training_measurements(self):
+        r = self.run_csv("C,train,,\nCC,test,1,2\n")
+        self.assertEqual(r["training_fit"]["status"], "skipped")
+        self.assertIn("point measurement", r["training_fit"]["reason"])
+
+    def test_skipped_in_replay_only_mode(self):
+        r = self.run_csv("C,train,1,\nCC,test,1,2\n", scientific=False)
+        self.assertEqual(r["training_fit"]["status"], "skipped")
+        self.assertIn("Replay-only", r["training_fit"]["reason"])
