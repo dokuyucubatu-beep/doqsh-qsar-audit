@@ -318,6 +318,9 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     fit_result=audit_evidence.training_fit(replay,science_train,records,scores,report["counts"]["train"],scientific)
     report["training_fit"]=fit_result
     extra+=audit_evidence.fit_section(fit_result)
+    diagnostics=audit_evidence.baselines_and_residuals(records,results,[i for idx in train.values() for i in idx],point,near)
+    report["baseline_residual_diagnostics"]=diagnostics
+    extra+=audit_evidence.baselines_section(diagnostics)
     repro=audit_evidence.reproducibility(report,scientific_results,__version__,
         dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific))
     report["reproducibility"]=repro

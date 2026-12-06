@@ -136,3 +136,41 @@ class ReproducibilityTests(EvidenceBase):
         r = self.run_csv("C,train,1,\nCC,test,1,2\n", scientific=False)
         uses = [s["use"] for s in r["reproducibility"]["seeds"]]
         self.assertEqual(len(uses), 1)
+
+
+class BaselineResidualTests(EvidenceBase):
+    def test_baselines_and_residuals_by_hand(self):
+        # train mean (1+2+3)/3 = 2; constant model predicts 2.
+        r = self.run_csv("C,train,1,\nCC,train,2,\nCCC,train,3,\nCCCC,test,4,2\nCCCCC,test,0,2\n")
+        d = r["baseline_residual_diagnostics"]
+        self.assertEqual(d["status"], "computed")
+        t = d["baselines"]["test"]["all"]
+        self.assertEqual(d["training_mean"], 2)
+        self.assertAlmostEqual(t["model_rmse"], 2.0)
+        self.assertAlmostEqual(t["training_mean"]["rmse"], 2.0)
+        self.assertIn("equal to", t["training_mean"]["statement"])
+        self.assertEqual(t["nearest_neighbour"]["n"], 2)
+        res = d["residuals"]["test"]
+        self.assertEqual(res["n"], 2)
+        self.assertAlmostEqual(res["mean"], 0.0)  # residuals -2 and +2
+        self.assertIsNone(res["corr_residual_prediction"])  # constant prediction, undefined
+        self.assertEqual(res["n_outliers"], 0)
+        self.assertIn("not a validation", d["baseline_note"])
+
+    def test_three_sd_outlier_listed_with_ids(self):
+        # 12 test records: one with a large error. Constant prediction 2, observations 2 except one.
+        lines = "".join(f"{'C'*(k+1)},test,2,2,=,t{k}\n" for k in range(11))
+        lines += "CCO,test,30,2,=,odd\nCCCO,train,2,,=,tr\n"
+        r = self.run_csv(lines, header="smiles,split,y,y_pred,relation,record_id\n")
+        out = r["baseline_residual_diagnostics"]["residuals"]["test"]
+        self.assertEqual(out["n_outliers"], 1)
+        self.assertEqual(out["outliers"][0]["record_id"], "odd")
+        self.assertAlmostEqual(out["outliers"][0]["residual"], -28)
+
+    def test_model_beats_mean_statement_and_skip(self):
+        r = self.run_csv("C,train,1,\nCC,train,1,\nCCC,test,2,2\n")
+        t = r["baseline_residual_diagnostics"]["baselines"]["test"]["all"]
+        self.assertEqual(t["model_rmse"], 0)
+        self.assertIn("lower than", t["training_mean"]["statement"])
+        r = self.run_csv("C,train,1,\nCC,test,,2\n")
+        self.assertEqual(r["baseline_residual_diagnostics"]["status"], "skipped")

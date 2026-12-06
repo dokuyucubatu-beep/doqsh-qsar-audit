@@ -213,3 +213,102 @@ def reproducibility_section(result):
             f"{escape(result['platform']['release'])} {escape(result['platform']['machine'])}. Random seeds: "
             +"; ".join(f"{escape(s['use'])} = {s['seed']}" for s in result["seeds"])+". "
             "Input SHA-256 digests are listed under file identities and in audit.json.</p>")
+
+
+def _rmse(a, b):
+    return float(np.sqrt(np.mean((np.asarray(a)-np.asarray(b))**2))) if len(a) else None
+
+
+def _corr(a, b):
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    if len(a) < 3 or np.ptp(a) == 0 or np.ptp(b) == 0:
+        return None
+    return float(np.corrcoef(a, b)[0, 1])
+
+
+def _compare(model_rmse, base_rmse, name):
+    if model_rmse is None or base_rmse is None:
+        return f"No comparison with the {name} baseline: no scorable records."
+    word = "lower than" if model_rmse < base_rmse else ("higher than" if model_rmse > base_rmse else "equal to")
+    return f"The model RMSE ({model_rmse:.4g}) is {word} the {name} baseline RMSE ({base_rmse:.4g})."
+
+
+BASELINE_NOTE = ("Reference points, not a validation. Training-mean predicts the mean of the training point measurements "
+                 "for every record. Nearest-neighbour predicts the measurement of the most similar training structure "
+                 "(Morgan radius 2, 2048 bits, Tanimoto; the same neighbour as in structural_neighbors), so a record "
+                 "that also sits in training gets its own training value. A model that does not beat these baselines "
+                 "adds little over them on this sample; beating them does not show the model is adequate. "
+                 "Unrelated to the SHAP 'baseline', which is the mean prediction of the SHAP background.")
+RESIDUAL_NOTE = ("Residual = prediction - observation, from the recomputed model predictions on records with a measurement. "
+                 "corr(residual, prediction) shows a trend of the error with the predicted value; corr(|residual|, prediction) is a simple "
+                 "indicator of whether the error size changes with it (heteroscedasticity). Both are descriptive and need enough "
+                 "records to mean anything. Outliers are records with |residual| > 3 x the sample SD of the residuals "
+                 "(with fewer than about 11 records none can exceed this by construction). They are listed, not removed.")
+
+
+def baselines_and_residuals(records, results, train_rows, point, near):
+    """Baselines and residual diagnostics on test/external records.
+
+    train_rows: input row numbers of training records; near: extra_checks.neighborhood result.
+    """
+    ytrain = {i: point(records[i-2]) for i in train_rows}
+    known = [v for v in ytrain.values() if v is not None]
+    nearest = {p["row"]: p["nearest_train_row"] for p in near["records"]}
+    ids = any((r.get("record_id") or "").strip() for r in records)
+    out = dict(baseline_note=BASELINE_NOTE, residual_note=RESIDUAL_NOTE, training_mean=float(np.mean(known)) if known else None,
+               n_training_values=len(known), baselines={}, residuals={})
+    for split in ("test", "external"):
+        sub = [r for r in results if r["split"] == split and r["observed"] is not None and r["replayed"] is not None]
+        if not sub:
+            continue
+        def block(rows):
+            y = [r["observed"] for r in rows]
+            model = _rmse(y, [r["replayed"] for r in rows])
+            b = dict(n=len(rows), model_rmse=model)
+            if known:
+                mean_rmse = _rmse(y, [out["training_mean"]]*len(rows))
+                b["training_mean"] = dict(rmse=mean_rmse, statement=_compare(model, mean_rmse, "training-mean"))
+            else:
+                b["training_mean"] = dict(rmse=None, statement="No training measurements: no training-mean baseline.")
+            nn = [r for r in rows if ytrain.get(nearest.get(r["row"])) is not None]
+            if nn:
+                nn_rmse = _rmse([r["observed"] for r in nn], [ytrain[nearest[r["row"]]] for r in nn])
+                same = _rmse([r["observed"] for r in nn], [r["replayed"] for r in nn])
+                b["nearest_neighbour"] = dict(n=len(nn), rmse=nn_rmse, model_rmse_same_records=same,
+                                              statement=_compare(same, nn_rmse, "nearest-neighbour"))
+            else:
+                b["nearest_neighbour"] = dict(n=0, rmse=None, statement="No nearest training neighbour with a measurement.")
+            return b
+        out["baselines"][split] = dict(all=block(sub),
+            not_seen_in_training=block([r for r in sub if not r["matching_train_rows"]]))
+        p = np.array([r["replayed"] for r in sub]); res = p-np.array([r["observed"] for r in sub])
+        sd = float(np.std(res, ddof=1)) if len(res) > 1 else None
+        flag = [i for i, v in enumerate(res) if sd and abs(v) > 3*sd]
+        out["residuals"][split] = dict(n=len(sub), mean=float(res.mean()), sd=sd,
+            corr_residual_prediction=_corr(res, p), corr_abs_residual_prediction=_corr(np.abs(res), p),
+            n_outliers=len(flag), outliers=[dict(row=sub[i]["row"], record_id=(records[sub[i]["row"]-2].get("record_id") or "").strip() if ids else None,
+                                                 residual=float(res[i]), z=float(res[i]/sd)) for i in flag])
+    if not out["baselines"]:
+        out["status"] = "skipped"
+        out["reason"] = "No test or external record has both a measurement and a recomputed prediction."
+    else:
+        out["status"] = "computed"
+    return out
+
+
+def baselines_section(result):
+    out = ["<h2>Baselines and residuals</h2>"]
+    if result["status"] != "computed":
+        return "".join(out)+"<p>Not computed. "+escape(result["reason"])+"</p>"
+    f = lambda x: "—" if x is None else f"{x:.4g}"
+    for split, b in result["baselines"].items():
+        a = b["all"]
+        out.append(f"<h3>{escape(split)}</h3><p>{a['n']} records. "+escape(a["training_mean"]["statement"])+" "
+                   +escape(a["nearest_neighbour"]["statement"])+f" (nearest-neighbour records: {a['nearest_neighbour']['n']}).</p>")
+        r = result["residuals"][split]
+        out.append(f"<p>Residuals (prediction - observation): mean {f(r['mean'])}, SD {f(r['sd'])}, "
+                   f"corr with prediction {f(r['corr_residual_prediction'])}, corr of |residual| with prediction "
+                   f"{f(r['corr_abs_residual_prediction'])}, records beyond 3 SD: {r['n_outliers']}"
+                   +(" (rows "+", ".join(str(o["row"]) for o in r["outliers"])+")" if r["outliers"] else "")+".</p>")
+    out.append("<p>"+escape(result["baseline_note"])+" "+escape(result["residual_note"])+"</p>")
+    return "".join(out)
