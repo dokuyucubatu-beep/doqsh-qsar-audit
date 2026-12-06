@@ -87,10 +87,10 @@ Upload the wheel to the notebook working folder and run `%pip install ./qsar_ins
 ```python
 from qsar_inspector import inspect_model, demo
 demo()  # Synthetic example bundled with the package
-report = inspect_model("data.csv", "model.onnx", metadata="model_card.json")
+report = inspect_model("data.csv", "model.bin", metadata="model_card.json")
 ```
 
-The model card is optional. The terminal equivalents are `qsar-inspector demo` and `qsar-inspector audit data.csv model.onnx`. The model identity is recorded whatever the file format. To refit, add `estimator=training_pipeline, permutations=19` to the same call. This object must be a cloneable scikit-learn regression pipeline that accepts a one-dimensional array of raw SMILES and contains all preprocessing. Fix the seeds of random steps. The software refits the model only on training records in at most five scaffold folds, and compares the RMSE in the same folds against permuted targets. Hyperparameter selection is not repeated automatically. If there are dependent observations, a row-wise permutation test may be unsuitable.
+The model card is optional. The terminal equivalents are `qsar-inspector demo` and `qsar-inspector audit data.csv model.bin`. The model file is only fingerprinted (SHA-256) and is never loaded or run, so ONNX, pickle and other formats are not supported for replay. The predictions come from the CSV `y_pred` column. To refit, add `estimator=training_pipeline, permutations=19` to the same call. This object must be a cloneable scikit-learn regression pipeline that accepts a one-dimensional array of raw SMILES and contains all preprocessing. Fix the seeds of random steps. The software refits the model only on training records in at most five scaffold folds, and compares the RMSE in the same folds against permuted targets. Hyperparameter selection is not repeated automatically. If there are dependent observations, a row-wise permutation test may be unsuitable.
 
 It produces a local, traceable audit report for an existing regression model. No training is done. To choose the CSV, model and optional model card, run the command below in the project folder. Python, RDKit and Tk (for the graphical interface) are required.
 
