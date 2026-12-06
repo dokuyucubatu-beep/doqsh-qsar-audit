@@ -127,3 +127,22 @@ class WeightMaskTests(unittest.TestCase):
         self.assertEqual(r["classical_validation"]["loo"]["status"], "computed")
         self.assertEqual(r["classical_validation"]["loo"]["n"], 5)
         self.assertIsNone(r["records"][0]["observed"])
+
+
+class EarlyValidationTests(unittest.TestCase):
+    setUp = ReplayTests.setUp
+    def test_fit_manifest_error_comes_before_heavy_work(self):
+        from unittest import mock
+        f = self.p/"input.csv"
+        f.write_text("smiles,split,y,y_pred\nCCO,train,1,\nCCC,test,2,2\n")
+        log = self.p/"log.json"
+        log.write_text('[{"stage":"fit","fit_ids":["a"]}]')
+        with mock.patch.object(doqsh,"evidence",side_effect=AssertionError("ran too early")), \
+             mock.patch.object(doqsh.science,"run",side_effect=AssertionError("ran too early")):
+            with self.assertRaisesRegex(ValueError,"record_id"):
+                doqsh.audit(f,self.model,output=self.p/"o",fit_manifest=log)
+    def test_header_only_csv_is_a_clear_error(self):
+        f = self.p/"empty.csv"
+        f.write_text("smiles,split,y,y_pred\n")
+        with self.assertRaisesRegex(ValueError,"no records"):
+            doqsh.audit(f,self.model,output=self.p/"o")

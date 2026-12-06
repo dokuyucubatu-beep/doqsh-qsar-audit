@@ -69,9 +69,13 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     science_train=[]
     replay = load_model(spec)
     rdkit = rdkit_check(replay.rdkit_version)
-    report = evidence(data, model, metadata)
     with Path(data).open(encoding="utf-8-sig",newline="") as handle:
         records = list(csv.DictReader(handle))
+    if not records:
+        raise ValueError("The CSV has no records.")
+    # Cheap input checks run before any heavy computation.
+    trace=extra_checks.fit_trace(records,fit_manifest)
+    report = evidence(data, model, metadata)
     target_check = targets.compare(records,reference,target_unit,target_atol) if reference is not None else None
     masked_rows={i for i,r in enumerate(records,2) if is_masked(r,i)}
     def point(r,i):
@@ -293,7 +297,6 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
             status={"computed":"Computed","partial":"Partially computed","skipped":"Not computed"}[diagnosis["status"]],
             detail=diagnosis.get("reason",f"{diagnosis['n_train_used']} training rows were used. "
                 "Results are in the separate recipe validation section. The saved model's results did not change.")))
-    trace=extra_checks.fit_trace(records,fit_manifest)
     note=extra_checks.skipped_refit_note(trace,scientific_results.get("robustness",{}),leave)
     if note:
         trace["skipped_checks_note"]=note
