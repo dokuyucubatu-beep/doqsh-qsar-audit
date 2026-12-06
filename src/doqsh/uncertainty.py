@@ -10,6 +10,7 @@ from rdkit import Chem, rdBase
 
 from audit_model import digest
 from .extra_checks import fit_trace, neighborhood
+from .rows import weight
 
 
 def _number(s, row, name):
@@ -69,7 +70,7 @@ def _read(path):
         if split=="train":
             continue
         pred = _number(r["y_pred"], i, "y_pred")
-        w = _number(r.get("w","1"),i,"w")
+        w = weight(r,i)
         if w not in (0,1):
             raise ValueError(f"Row {i}: w can only be 0 or 1.")
         point = w==1 and (r.get("relation") or "=").strip()=="=" and r["y"].strip()

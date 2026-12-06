@@ -10,6 +10,7 @@ from rdkit import Chem
 from audit_model import audit, digest, render
 from .validation import metrics
 from . import stereo
+from .rows import weight as _weight
 
 
 def _number(value, name, line, optional=False):
@@ -39,9 +40,7 @@ def _read(data, replay):
             if split not in {"train", "test", "external"}:
                 raise ValueError(f"Row {i}: unknown split.")
             # A blank weight cell counts as 1, the same as a missing w column.
-            weight = _number((row.get("w") or "").strip() or "1", "w", i)
-            if weight < 0:
-                raise ValueError(f"Row {i}: negative weight.")
+            weight = _weight(row, i)
             point = (row.get("relation") or "=").strip() == "="
             rows.append(dict(row=i, split=split, smiles=row["smiles"].strip(),
                              y=_number(row["y"], "y", i, True) if weight and point else None,

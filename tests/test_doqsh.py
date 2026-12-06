@@ -97,3 +97,33 @@ class ReplayTests(unittest.TestCase):
                               coefficients=[0,0,0,0],intercept=2,rdkit_version=5)))
         with self.assertRaises(ValueError):
             self.run_csv("C,train,1,\nCC,test,2,2\n")
+
+
+class WeightMaskTests(unittest.TestCase):
+    """Rows with w=0 are excluded from fitting and audit computations in every entry point."""
+    def setUp(self):
+        import numpy as np
+        from sklearn.linear_model import LinearRegression
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.p = Path(t.name)
+        self.smiles = ["C", "CCO", "CCCC", "C1CC1", "C1CCC1", "c1ccccc1"]
+        feats = {"descriptors": ["MolWt", "TPSA"]}
+        X, _ = doqsh.featurize(self.smiles[:5], feats)
+        self.y = X[:, 0] / 10
+        est = LinearRegression().fit(X, self.y)
+        self.model = doqsh.export_model(est, feats, self.p/"m.json", check_smiles=self.smiles)
+
+    def test_masked_training_row_is_left_out_of_loo(self):
+        lines = ["smiles,split,y,y_pred,w"]
+        for s, y in zip(self.smiles[:5], self.y):
+            lines.append(f"{s},train,{y},,1")
+        lines.append("CCCCC,train,999,,0")
+        lines.append("CCCCCC,test,5,,0")
+        f = self.p/"d.csv"
+        f.write_text("\n".join(lines)+"\n")
+        page = doqsh.audit(f, self.model, output=self.p/"out", training_recipe={"estimator": "LinearRegression"})
+        r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["classical_validation"]["loo"]["status"], "computed")
+        self.assertEqual(r["classical_validation"]["loo"]["n"], 5)
+        self.assertIsNone(r["records"][0]["observed"])

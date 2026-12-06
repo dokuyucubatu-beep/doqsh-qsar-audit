@@ -14,6 +14,7 @@ from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
 from . import refit
+from .rows import is_masked
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
@@ -72,11 +73,15 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     with Path(data).open(encoding="utf-8-sig",newline="") as handle:
         records = list(csv.DictReader(handle))
     target_check = targets.compare(records,reference,target_unit,target_atol) if reference is not None else None
-    point=lambda r:number(r["y"]) if (r.get("relation") or "=").strip()=="=" else None
+    masked_rows={i for i,r in enumerate(records,2) if is_masked(r,i)}
+    def point(r,i):
+        # Censored (<, >) and masked (w = 0) rows have no point observation.
+        return number(r["y"]) if (r.get("relation") or "=").strip()=="=" and i not in masked_rows else None
     train = defaultdict(list)
     train_sources, test_sources = set(), set()
     has_source = "source_id" in records[0]
     results, pending, unreadable_train = [], [], []
+    masked_train=0
     for i,r in enumerate(records,2):
         smiles = (r["smiles"] or "").strip()
         m = Chem.MolFromSmiles(smiles) if smiles else None
@@ -86,6 +91,9 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         if source and split in ("train", "test"):
             (train_sources if split=="train" else test_sources).add(source)
         if split == "train":
+            if i in masked_rows:
+                masked_train+=1
+                continue
             if key is None:
                 unreadable_train.append(i)
             else:
@@ -94,9 +102,9 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                     x,err=replay.featurizer(m)
                     if err is None:
                         scaf=science.MurckoScaffoldSmiles(mol=m) or "acyclic"
-                        science_train.append((x,point(r),scaf,i))
+                        science_train.append((x,point(r,i),scaf,i))
             continue
-        res = dict(row=i,split=split,key=key,source_id=source,observed=point(r),submitted=number(r["y_pred"]),
+        res = dict(row=i,split=split,key=key,source_id=source,observed=point(r,i),submitted=number(r["y_pred"]),
                    replayed=None,absolute_error=None,replay_status="replayed",replay_detail="")
         if key is None:
             res.update(replay_status="unreadable_structure",replay_detail="SMILES unreadable or empty")
@@ -177,7 +185,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                   scope="The saved model's predictions were recomputed from RDKit features. "
                         "Training history was not verified. This is not an OECD compliance approval.")
     scientific_results=science.run(replay,science_train,[(r,x) for r,x in pending if r["replayed"] is not None],recipe,
-        permutations,len(science_train)!=report["counts"]["train"]) if scientific else {}
+        permutations,len(science_train)!=report["counts"]["train"]-masked_train) if scientific else {}
     report["scientific_checks"]=scientific_results
     extra=""
     if scientific_results:
@@ -255,11 +263,11 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         front += "<p>No source measurement audit was run. No reference measurement table was provided.</p>"
     if scientific:
         key_by_row={i:key for key,indices in train.items() for i in indices}
-        leave=validation.loo(replay,science_train,recipe,len(science_train)!=report["counts"]["train"],
+        leave=validation.loo(replay,science_train,recipe,len(science_train)!=report["counts"]["train"]-masked_train,
                              [key_by_row[r[3]] for r in science_train])
     else:
         leave=dict(status="skipped",reason="Replay-only mode was selected.")
-    labels=[point(r) for r in records if r["split"].strip().lower()=="train"]
+    labels=[point(r,i) for i,r in enumerate(records,2) if r["split"].strip().lower()=="train" and i not in masked_rows]
     # An incomplete training target distribution cannot be silently used as the reference.
     ytrain=labels if all(v is not None for v in labels) else []
     panels={}
@@ -278,7 +286,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     checks=(leave, scientific_results.get("robustness",{}))
     if scientific and any(c.get("reason_code")=="refit_mismatch" for c in checks):
         diagnosis=refit.diagnose(science_train,key_by_row,[r["key"] for r in results],recipe,permutations,
-                                 len(science_train)!=report["counts"]["train"])
+                                 len(science_train)!=report["counts"]["train"]-masked_train)
         report["recipe_refit"]=diagnosis
         extra+=refit.section(diagnosis)
         report["findings"].append(dict(title="Validation of the training recipe alone",

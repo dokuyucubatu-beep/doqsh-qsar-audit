@@ -90,6 +90,17 @@ class ConformalTests(unittest.TestCase):
         self.assertEqual(len(r["excluded_calibration_rows"]),10)
         self.assertEqual(r["status"],"insufficient_calibration")
 
+    def test_blank_weight_cell_counts_as_one(self):
+        src=self.root/"blankw.csv"
+        with src.open("w",newline="",encoding="utf-8") as f:
+            w=csv.writer(f);w.writerow(["record_id","smiles","split","y","y_pred","w"])
+            for i,r in enumerate(self.rows):
+                w.writerow(r+["" if i%2 else "1"])
+        page=conformal_intervals(src,output=self.root/"blankw")
+        r=json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["excluded_calibration_rows"],[])
+        self.assertEqual(r["calibration"]["all"]["n"],10)
+
     def test_masked_censored_rows_do_not_calibrate(self):
         src=self.root/"masked.csv"
         with src.open("w",newline="",encoding="utf-8") as f:
