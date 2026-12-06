@@ -16,7 +16,7 @@ class DeepChemAuditTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.data = self.root/"input.csv"
-        self.data.write_text("smiles,split,y,y_pred,w\nCC,train,1,1,1\nCCC,test,2,2,1\nCC,test,99,9,0\n")
+        self.data.write_text("smiles,split,y,y_pred,w\nCC,train,1,1,1\nCCC,test,2,2,1\nCC,test,99,9,0\n",encoding="utf-8")
         self.out = self.root/"report"
 
     def test_table_masks_and_overlap(self):
@@ -31,7 +31,7 @@ class DeepChemAuditTests(unittest.TestCase):
             audit_predictions(self.data, output=self.out)
 
     def test_blank_weight_cell_counts_as_one(self):
-        self.data.write_text("smiles,split,y,y_pred,w\nCC,train,1,1,\nCCC,test,2,3, \nCCCC,test,5,5,0\n")
+        self.data.write_text("smiles,split,y,y_pred,w\nCC,train,1,1,\nCCC,test,2,3, \nCCCC,test,5,5,0\n",encoding="utf-8")
         audit_predictions(self.data, output=self.out)
         r = json.loads((self.out/"audit.json").read_text(encoding="utf-8"))
         self.assertEqual([x["masked"] for x in r["records"]], [False, False, True])
@@ -39,7 +39,7 @@ class DeepChemAuditTests(unittest.TestCase):
         self.assertEqual(r["classical"]["test"]["rmsep"], 1)
 
     def test_external_stereo_variant_of_test_record(self):
-        self.data.write_text("smiles,split,y,y_pred\nCCO,train,1,1\nC[C@H](N)O,test,2,2\nC[C@@H](N)O,external,3,3\n")
+        self.data.write_text("smiles,split,y,y_pred\nCCO,train,1,1\nC[C@H](N)O,test,2,2\nC[C@@H](N)O,external,3,3\n",encoding="utf-8")
         audit_predictions(self.data, output=self.out)
         r = json.loads((self.out/"audit.json").read_text(encoding="utf-8"))
         self.assertEqual(r["stereo_overlap"], [dict(row=4, split="external", train_rows=[], test_rows=[3])])
@@ -79,7 +79,7 @@ class DeepChemAuditTests(unittest.TestCase):
     def test_nonfinite_and_invalid_smiles(self):
         with self.assertRaises(ValueError):
             self.replay(np.array([1,np.nan,3]))
-        self.data.write_text("smiles,split,y\n??,test,42\n")
+        self.data.write_text("smiles,split,y\n??,test,42\n",encoding="utf-8")
         with self.assertRaisesRegex(ValueError,"SMILES"):
             self.replay(np.ones(1))
 
@@ -93,7 +93,7 @@ class DeepChemAuditTests(unittest.TestCase):
                               transformers=[SimpleNamespace(transform_y=False,transform_X=True)])
 
     def test_cross_batch_alignment_without_submitted_predictions(self):
-        self.data.write_text("smiles,split,y\n"+"CC,test,\n"*129)
+        self.data.write_text("smiles,split,y\n"+"CC,test,\n"*129,encoding="utf-8")
         ds = SimpleNamespace(NumpyDataset=lambda **kw: kw)
         dc = SimpleNamespace(__version__="fixture",data=ds)
         model = SimpleNamespace(predict=lambda ds,transformers: np.asarray(ds["ids"]))

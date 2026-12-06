@@ -19,12 +19,12 @@ class ScienceTests(unittest.TestCase):
         for i,est in enumerate([make_pipeline(StandardScaler(with_mean=False),Ridge()).fit(self.X,self.y),
                                  LinearRegression().fit(self.X,self.y[:,None])]):
             p=doqsh.export_model(est,self.f,self.p/f"m{i}",check_smiles=self.s)
-            m=doqsh.load_model(json.loads(p.read_text()))
+            m=doqsh.load_model(json.loads(p.read_text(encoding="utf-8")))
             np.testing.assert_allclose(m.predict(self.X),est.predict(self.X).ravel(),atol=1e-9)
     def test_shap_tree_ground_truth_two_features(self):
         est=DecisionTreeRegressor(random_state=0).fit(self.X,self.y)
         p=doqsh.export_model(est,self.f,self.p/"tree")
-        m=doqsh.load_model(json.loads(p.read_text()))
+        m=doqsh.load_model(json.loads(p.read_text(encoding="utf-8")))
         x=self.X[-1]; bg=self.X[:3]
         sh=shap_values(m,bg,x[None,:],[10])
         v0=est.predict(bg).mean(); vx=est.predict([x])[0]

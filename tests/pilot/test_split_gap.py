@@ -68,7 +68,7 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(result.loc["random", "rmse"], 0)
 
     def test_missing_column(self):
-        self.path.write_text("smiles,y\nC,1\n")
+        self.path.write_text("smiles,y\nC,1\n",encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Missing columns: source"):
             pilot.main(self.path, "smiles", "y", "source", "demo", self.out)
 

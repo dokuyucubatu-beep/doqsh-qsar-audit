@@ -12,10 +12,10 @@ class ReplayTests(unittest.TestCase):
         self.p = Path(self.t.name)
         self.model = self.p/"m.json"
         self.model.write_text(json.dumps(dict(format=doqsh.FORMAT,features=doqsh.FEATURES,
-                              coefficients=[0,0,0,0],intercept=2)))
+                              coefficients=[0,0,0,0],intercept=2)),encoding="utf-8")
     def run_csv(self, data):
         f = self.p/"input.csv"
-        f.write_text("smiles,split,y,y_pred\n"+data)
+        f.write_text("smiles,split,y,y_pred\n"+data,encoding="utf-8")
         page = doqsh.audit(f,self.model,output=self.p/"out")
         return json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
     def test_mismatch_and_equivalent_structures(self):
@@ -48,13 +48,13 @@ class ReplayTests(unittest.TestCase):
 
     def test_source_overlap_and_missing_source(self):
         f = self.p/"sources.csv"
-        f.write_text("smiles,split,y,y_pred,source_id\nC,train,1,,A\nCC,test,2,2,A\nCCC,test,2,2,\n")
+        f.write_text("smiles,split,y,y_pred,source_id\nC,train,1,,A\nCC,test,2,2,A\nCCC,test,2,2,\n",encoding="utf-8")
         page = doqsh.audit(f,self.model,output=self.p/"sources")
         report = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
         self.assertEqual([r["source_overlap"] for r in report["records"]],[True,None])
 
     def test_rejects_wrong_features(self):
-        self.model.write_text('{"format":"other"}')
+        self.model.write_text('{"format":"other"}',encoding="utf-8")
         with self.assertRaises(ValueError):
             self.run_csv("C,train,1,\nC,test,1,2\n")
     def test_demo_known_overlap(self):
@@ -84,9 +84,9 @@ class ReplayTests(unittest.TestCase):
             spec = dict(format=doqsh.FORMAT,features=doqsh.FEATURES,coefficients=[0,0,0,0],intercept=2)
             if version:
                 spec["rdkit_version"] = version
-            self.model.write_text(json.dumps(spec))
+            self.model.write_text(json.dumps(spec),encoding="utf-8")
             f = self.p/"v.csv"
-            f.write_text("smiles,split,y,y_pred\nC,train,1,\nCC,test,2,2\n")
+            f.write_text("smiles,split,y,y_pred\nC,train,1,\nCC,test,2,2\n",encoding="utf-8")
             page = doqsh.audit(f,self.model,output=self.p/label)
             report = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
             statuses[label] = (report["rdkit_check"]["status"], report["findings"][0]["status"])
@@ -94,7 +94,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(statuses,{"missing":("missing","No version recorded"),"same":("same","Same version"),
                                    "different":("different","Version mismatch")})
         self.model.write_text(json.dumps(dict(format=doqsh.FORMAT,features=doqsh.FEATURES,
-                              coefficients=[0,0,0,0],intercept=2,rdkit_version=5)))
+                              coefficients=[0,0,0,0],intercept=2,rdkit_version=5)),encoding="utf-8")
         with self.assertRaises(ValueError):
             self.run_csv("C,train,1,\nCC,test,2,2\n")
 

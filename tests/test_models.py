@@ -80,7 +80,7 @@ class ExportReplayTests(unittest.TestCase):
         tree = spec["estimator"]["trees"][0]
         tree["value"] = [v + 1 for v in tree["value"]]
         altered = self.p/"altered.json"
-        altered.write_text(json.dumps(spec))
+        altered.write_text(json.dumps(spec),encoding="utf-8")
         page = doqsh.audit(self.p/"rf2.csv", altered, output=self.p/"altered-report")
         r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
         self.assertEqual(len(r["mismatched_rows"]), len(TEST))

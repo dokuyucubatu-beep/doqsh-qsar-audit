@@ -37,7 +37,7 @@ class ThreeChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"events.json"
             for ids,expected in [(["a"],"no_overlap_in_log"),(["z"],"unverified"),(["b"],"leakage")]:
-                p.write_text(json.dumps([dict(stage="selection",fit_ids=ids)]))
+                p.write_text(json.dumps([dict(stage="selection",fit_ids=ids)]),encoding="utf-8")
                 self.assertEqual(fit_trace(rows,p)["status"],expected)
         self.assertEqual(fit_trace(rows,None)["status"],"unverified")
     def test_intervals(self):
@@ -50,7 +50,7 @@ class ThreeChecks(unittest.TestCase):
         self.assertEqual(d["records"][0]["nearest_train_row"],2);self.assertEqual(d["median"],1)
     def test_potency(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/"source.csv";p.write_text("compound_id,smiles,y,unit,endpoint,assay_id,relation\na,CC,10,uM,IC50,A,>\n")
+            p=Path(d)/"source.csv";p.write_text("compound_id,smiles,y,unit,endpoint,assay_id,relation\na,CC,10,uM,IC50,A,>\n",encoding="utf-8")
             row=dict(compound_id="a",smiles="CC",y=5,assay_id="A",split="test",relation="<")
             for kw,s in [({},"bound_match"),({"relation":"="},"relation_mismatch"),({"assay_id":"B"},"assay_unverified")]:
                 self.assertEqual(compare([{**row,**kw}],p,"pIC50",1e-6)["records"][0]["status"],s)

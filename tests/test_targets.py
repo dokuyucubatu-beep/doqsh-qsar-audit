@@ -8,7 +8,7 @@ class ReferenceTests(unittest.TestCase):
     def check(self,rows,refs,unit="kcal/mol",tol=1e-6):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"source.csv"
-            with p.open("w",newline="") as f:
+            with p.open("w",newline="",encoding="utf-8") as f:
                 w=csv.writer(f);w.writerow(["compound_id","smiles","y","unit"]);w.writerows(refs)
             rr=[dict(compound_id=i,smiles=s,y=y,split="test") for i,s,y in rows]
             return compare(rr,p,unit,tol)["records"]
