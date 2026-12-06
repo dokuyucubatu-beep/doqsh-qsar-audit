@@ -97,3 +97,10 @@ class ReplayTests(unittest.TestCase):
                               coefficients=[0,0,0,0],intercept=2,rdkit_version=5)))
         with self.assertRaises(ValueError):
             self.run_csv("C,train,1,\nCC,test,2,2\n")
+
+
+def test_installed_version_matches_source_constant():
+    from importlib.metadata import version
+    import doqsh
+    assert version("doqsh") == doqsh.__version__
+    assert ".dev" not in doqsh.__version__
