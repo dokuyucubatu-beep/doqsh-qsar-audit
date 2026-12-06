@@ -128,6 +128,28 @@ class SpecValidationTests(unittest.TestCase):
                                         threshold=[1.5, -2.0, -2.0], value=[0.0, 10.0, 20.0])]))
         self.assertEqual(m.predict([[1.5], [1.6]]).tolist(), [6.0, 11.0])
 
+    def test_default_left_and_float32_sum(self):
+        tree = dict(left=[1, -1, -1], right=[2, -1, -1], feature=[0, -2, -2],
+                    threshold=[1.5, -2.0, -2.0], value=[0.0, 10.0, 20.0])
+        for default, expected in ((1, 10.0), (0, 20.0)):
+            m = Model(self.base(type="tree_ensemble", combine="sum", base=0.0, learning_rate=1.0,
+                                trees=[dict(tree, default_left=[default, 0, 0])]))
+            self.assertEqual(m.predict([[float("nan")], [1.0], [2.0]]).tolist(), [expected, 10.0, 20.0])
+        # Without default_left a missing value goes right, as before.
+        m = Model(self.base(type="tree_ensemble", combine="sum", base=0.0, learning_rate=1.0, trees=[tree]))
+        self.assertEqual(m.predict([[float("nan")]]).tolist(), [20.0])
+        small = dict(tree, value=[0.0, 1e-8, 1e-8])
+        m = Model(self.base(type="tree_ensemble", combine="sum", base=1.0, learning_rate=1.0, accumulate="float32",
+                            trees=[small] * 3))
+        self.assertEqual(m.predict([[0.0]]).tolist(), [1.0])  # 1 + 1e-8 rounds to 1 in float32
+        for bad in (dict(accumulate="float16"), dict(accumulate="float32", combine="mean"),
+                    dict(accumulate="float32", learning_rate=0.1), dict(trees=[dict(tree, default_left=[2, 0, 0])]),
+                    dict(trees=[dict(tree, default_left=[1, 0])])):
+            spec = dict(type="tree_ensemble", combine="sum", base=0.0, learning_rate=1.0, trees=[tree])
+            spec.update(bad)
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                Model(self.base(**spec))
+
 
 if __name__ == "__main__":
     unittest.main()

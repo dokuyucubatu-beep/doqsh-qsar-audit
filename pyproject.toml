@@ -25,6 +25,8 @@ qsar-inspector = "qsar_inspector:cli"
 
 [project.optional-dependencies]
 deepchem = ["deepchem==2.8.0", "numpy<2"]
+# Only needed to export XGBRegressor models; replay and audit use numpy only.
+xgboost = ["xgboost>=2"]
 
 [tool.setuptools]
 packages = ["qsar_inspector", "doqsh"]
