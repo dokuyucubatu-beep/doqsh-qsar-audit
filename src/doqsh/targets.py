@@ -7,6 +7,8 @@ from pathlib import Path
 
 from rdkit import Chem
 
+from .rows import csv_safe
+
 # Scale to kJ/mol. No guessing of log bases, endpoints or dimension.
 ENERGY = {"kJ/mol": 1., "kcal/mol": 4.184}
 MOLAR = {"M":0,"mM":3,"uM":6,"µM":6,"μM":6,"nM":9,"pM":12}
@@ -122,6 +124,6 @@ def write_csv(dest, findings):
         for r in findings:
             row={**r,"reference_rows":" ".join(map(str,r["reference_rows"]))}
             for k,v in row.items():
-                if isinstance(v,str) and v.lstrip().startswith(("=","+","-","@")):
-                    row[k]="'"+v
+                if isinstance(v,str):
+                    row[k]=csv_safe(v)
             writer.writerow(row)

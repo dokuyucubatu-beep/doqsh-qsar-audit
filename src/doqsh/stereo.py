@@ -88,7 +88,7 @@ def analyze(report, smiles, *, model=None, predictions=None, atol=1e-6):
 def write_pairs(dest, report):
     pairs = report["stereo_sensitivity"]["pairs"]
     if pairs:
-        with (dest/"stereo_pairs.csv").open("w", encoding="utf-8", newline="") as f:
+        with (dest/"stereo_pairs.csv").open("w", encoding="utf-8-sig", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=list(pairs[0]))
             writer.writeheader()
             writer.writerows(pairs)

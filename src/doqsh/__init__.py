@@ -14,7 +14,7 @@ from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
 from . import refit
-from .rows import is_masked
+from .rows import csv_safe, is_masked
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
@@ -211,7 +211,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         mapping=[("1 · Defined endpoint","The model card is checked for a definition and unit. The measurement protocol is reviewed by an expert."),
                  ("2 · Unambiguous algorithm","Predictions of the supported model are recomputed. Training history must be verified separately."),
                  ("3 · Applicability domain","Feature range check: "+("computed." if dom["status"]=="computed" else "not performed.")),
-                 ("4 · Goodness of fit, robustness and predictivity","Scores for the reported splits are shown.Scaffold validation and Y-scrambling: "+("computed." if rob["status"]=="computed" else "not performed.")),
+                 ("4 · Goodness of fit, robustness and predictivity","Scores for the reported splits are shown. Scaffold validation and Y-scrambling: "+("computed." if rob["status"]=="computed" else "not performed.")),
                  ("5 · Mechanistic interpretation, if possible","SHAP explains feature contributions to the prediction. Mechanistic interpretation needs independent scientific evidence.")]
         report["oecd_evidence"]=mapping
         extra="<h2>OECD principles and audit scope</h2><ul>"+"".join(f"<li><b>{a}</b> · {b}</li>" for a,b in mapping)+"</ul>"
@@ -344,8 +344,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
             exported = dict(row)
             exported["key"] = exported["key"] or ""
             for k in ("key","source_id","replay_detail"):
-                if exported[k].lstrip().startswith(("=", "+", "-", "@")):
-                    exported[k] = "'" + exported[k]
+                exported[k] = csv_safe(exported[k])
             writer.writerow({**exported, **{k:" ".join(map(str,row[k])) for k in
                             ("matching_train_rows","matching_test_rows","stereo_only_train_rows","stereo_only_test_rows")}})
     (dest/"report.html").write_text(page,encoding="utf-8")

@@ -107,7 +107,7 @@ def _save(data, rows, values, output, provenance, atol=None):
     dest.mkdir(parents=True, exist_ok=False)
     stereo.write_pairs(dest,result)
     (dest/"audit.json").write_text(payload, encoding="utf-8")
-    with (dest/"records.csv").open("w", newline="", encoding="utf-8") as f:
+    with (dest/"records.csv").open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=list(records[0]))
         w.writeheader()
         w.writerows({**r, **{k:" ".join(map(str, r[k])) for k in ("stereo_only_train_rows", "stereo_only_test_rows")}}

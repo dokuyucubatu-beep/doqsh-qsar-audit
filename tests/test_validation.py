@@ -51,3 +51,13 @@ class ClassicalTests(unittest.TestCase):
         m=metrics([1,2,3],[2,2,4],[0,1,2])
         self.assertAlmostEqual(m["q2_f1"],1-2/5)
         self.assertAlmostEqual(m["q2_f3"],0)
+
+
+class LooFailureTests(unittest.TestCase):
+    def test_runtime_error_in_a_fit_is_reported_as_skipped(self):
+        from unittest import mock
+        rows=[(np.array([float(i)]),float(i)**2,"s",i+2) for i in range(5)]
+        with mock.patch("doqsh.validation.clone",side_effect=RuntimeError("solver crashed")):
+            r=loo(None,rows,{"estimator":"LinearRegression"},False,list("abcde"))
+        self.assertEqual(r["status"],"skipped")
+        self.assertIn("solver crashed",r["reason"])

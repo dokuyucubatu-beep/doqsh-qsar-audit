@@ -19,3 +19,10 @@ def weight(row, line):
 def is_masked(row, line):
     """True when w = 0: the row is excluded from fitting and audit computations."""
     return weight(row, line) == 0
+
+
+def csv_safe(text):
+    """Prefix a quote when a spreadsheet could read the cell as a formula."""
+    if text.startswith(("\t", "\r")) or text.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
