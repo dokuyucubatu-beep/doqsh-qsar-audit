@@ -1,5 +1,11 @@
 # DoQSh · QSAR model audit
 
+## Applicability domain and standardized matches (unreleased)
+
+Like the evidence additions below, these sections only add new keys to audit.json and new paragraphs to the report. No existing number, key or default changes.
+
+**kNN applicability domain (`applicability_domain_knn`).** One model-agnostic, distance-based criterion next to the existing min-max feature range check (which is unchanged). For each test and external molecule: the mean Tanimoto distance (1 - similarity) to its `ad_k` nearest training molecules (default 5, or fewer when the training set is smaller; `k_used` shows the value applied), on the Morgan fingerprint of `structural_neighbors` (radius 2, 2048 bits, chirality on). The threshold comes from the training set itself: the `ad_percentile`-th percentile (default 95) of the training molecules' own leave-one-out kNN distances. It is a data-derived default and not a regulatory threshold; by construction about 5% of training molecules lie outside it. Command line: `--ad-k`, `--ad-percentile`. The output has the threshold, the per-set number and share inside/outside, a per-record list (`row`, `record_id` if present, `knn_distance`, `inside`, `abs_residual`) and, where recomputed predictions and measurements exist, the RMSE of the absolute residuals inside and outside with counts. When either group has fewer than 5 records the report says the groups are too small to compare. Limits: the result depends on the fingerprint, k and percentile and not on the model's own features; a molecule also present in training has distance 0; inside is not a proof of reliability and outside is not a proof of error; fewer than 10 usable training structures make the threshold very uncertain (`small_training_set`). With fewer than two readable training structures the section is skipped. Cost is O(n_train^2) similarity evaluations.
+
 ## Audit evidence additions (unreleased)
 
 These sections only add new keys to audit.json and new paragraphs to the report. No existing number, key or default changes. None of them is a compliance decision.

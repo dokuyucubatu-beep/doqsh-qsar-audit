@@ -13,7 +13,7 @@ from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
-from . import refit, audit_evidence
+from . import refit, audit_evidence, applicability
 from .rows import csv_safe, is_masked
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
@@ -55,10 +55,15 @@ def _score(rows, field):
 
 def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None, target_unit=None, target_atol=1e-6,
           training_recipe=None, permutations=19, scientific=True, fit_manifest=None,
-          replicate_tol=audit_evidence.REPLICATE_TOL_DEFAULT):
+          replicate_tol=audit_evidence.REPLICATE_TOL_DEFAULT,
+          ad_k=applicability.AD_K_DEFAULT, ad_percentile=applicability.AD_PERCENTILE_DEFAULT):
     """Replay an explicitly supported JSON model. Return the HTML report path."""
     if not np.isfinite(atol) or atol < 0:
         raise ValueError("atol must be a finite, non-negative number.")
+    if type(ad_k) is not int or ad_k < 1:
+        raise ValueError("ad_k must be a positive integer.")
+    if not np.isfinite(ad_percentile) or not 0 < ad_percentile <= 100:
+        raise ValueError("ad_percentile must be a number in (0, 100].")
     if (reference is None) != (target_unit is None):
         raise ValueError("The measurement audit needs reference and target_unit together.")
     spec = json.loads(Path(model).read_text(encoding="utf-8-sig"))
@@ -321,6 +326,9 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     diagnostics=audit_evidence.baselines_and_residuals(records,results,[i for idx in train.values() for i in idx],point,near)
     report["baseline_residual_diagnostics"]=diagnostics
     extra+=audit_evidence.baselines_section(diagnostics)
+    knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile)
+    report["applicability_domain_knn"]=knn_ad
+    extra+=applicability.knn_section(knn_ad)
     repro=audit_evidence.reproducibility(report,scientific_results,__version__,
         dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific))
     report["reproducibility"]=repro
@@ -397,6 +405,8 @@ def cli():
     a.add_argument("--atol",type=float,default=1e-6)
     a.add_argument("--training-recipe",help="Optional JSON training recipe")
     a.add_argument("--permutations",type=int,default=19)
+    a.add_argument("--ad-k",type=int,default=applicability.AD_K_DEFAULT,help="Neighbours for the kNN applicability domain")
+    a.add_argument("--ad-percentile",type=float,default=applicability.AD_PERCENTILE_DEFAULT,help="Percentile of training leave-one-out kNN distances used as threshold")
     a.add_argument("--replicate-tol",type=float,default=audit_evidence.REPLICATE_TOL_DEFAULT,
                    help="Spread (in y units) above which repeated structures are flagged. Adjustable default, not a scientific threshold.")
     a.add_argument("--replay-only",action="store_true")
@@ -414,4 +424,4 @@ def cli():
         return
     print((demo(args.output) if args.command=="demo" else audit(args.data,args.model,metadata=args.metadata,
           atol=args.atol,output=args.output,reference=args.reference,target_unit=args.target_unit,target_atol=args.target_atol,
-          training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest,replicate_tol=args.replicate_tol)).resolve())
+          training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest,replicate_tol=args.replicate_tol,ad_k=args.ad_k,ad_percentile=args.ad_percentile)).resolve())
