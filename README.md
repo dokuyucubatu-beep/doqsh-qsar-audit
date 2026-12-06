@@ -8,7 +8,7 @@ DoQSh produces a local audit report from the molecules, measurements and predict
 
 **XGBoost models.** With `python -m pip install ".[xgboost]"`, `doqsh.export_model` also writes a fitted `XGBRegressor` (`objective="reg:squarederror"`) as a JSON model file. The audit replays it with numpy only, so xgboost is not needed to run `doqsh audit`. Details are in the [scientific guide](docs/BILIMSEL-KILAVUZ.md).
 
-**Current version 0.3.0a10.dev0, alpha.** If you are taking over development, read the [handover note](docs/DEVIR.md) first, then the [three-model comparison](outputs/DoQSh-cok-modelli/rapor.md). The automated report does not constitute OECD certification.
+**Current version 0.3.0a10, alpha.** If you are taking over development, read the [handover note](docs/DEVIR.md) first, then the [three-model comparison](outputs/DoQSh-cok-modelli/rapor.md). The automated report does not constitute OECD certification.
 
 ## Generating a first report
 

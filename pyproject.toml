@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "doqsh"
-version = "0.3.0a10.dev0"
+dynamic = ["version"]
 description = "Local evidence-based audit of QSAR regression predictions"
 readme = "README.md"
 license = "MIT"
@@ -36,3 +36,6 @@ py-modules = ["audit_model"]
 [tool.setuptools.package-data]
 doqsh = ["example/*.csv", "example/*.json"]
 qsar_inspector = ["examples/*.csv", "examples/*.json"]
+
+[tool.setuptools.dynamic]
+version = {attr = "doqsh.__version__"}
