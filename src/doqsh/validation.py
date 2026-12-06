@@ -17,7 +17,7 @@ def roy(y,p,r2):
     _,a=origin(y,p);_,b=origin(p,y)
     def rm(z):
         if r2 is None or z is None:return None
-        return float(r2*(1-np.sqrt(max(0.,r2-z))))
+        return float(r2*(1-np.sqrt(abs(r2-z))))
     m,n=rm(a),rm(b)
     return dict(rm2=m,rm2_prime=n,mean_rm2=(m+n)/2 if None not in (m,n) else None,
                 delta_rm2=abs(m-n) if None not in (m,n) else None)
@@ -91,9 +91,9 @@ def loo(model,rows,recipe,incomplete,keys):
         result.update(status="computed",n=len(y),rows=[r[3] for r in rows],unique_molecules=len(set(keys)))
         if 1<len(set(keys))<len(keys):
             try:result["leave_one_molecule_out"]=evaluate(LeaveOneGroupOut().split(X,y,keys))
-            except (ValueError,TypeError,ArithmeticError) as e: result["grouped_skip_reason"]=str(e)
+            except (ValueError,TypeError,ArithmeticError,RuntimeError) as e: result["grouped_skip_reason"]=str(e)
         return result
-    except (ValueError,TypeError,ArithmeticError) as e:return skip(str(e))
+    except (ValueError,TypeError,ArithmeticError,RuntimeError) as e:return skip(str(e))
 
 # Panel keys in audit.json keep their original names; these are the English display labels.
 PANEL_LABELS={"Bildirilen CSV":"Reported CSV","Referans kümelerde görülmeyen yapılar":"Structures not seen in reference sets"}

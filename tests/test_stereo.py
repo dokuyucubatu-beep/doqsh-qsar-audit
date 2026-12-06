@@ -53,3 +53,11 @@ class StereoSensitivityTests(unittest.TestCase):
         self.assertEqual((p["row"],p["train_row"],p["test_row"],p["split"]),(4,None,3,"external"))
         self.assertEqual(p["stereo_class"],"tetrahedral")
         self.assertFalse(p["within_atol"])
+
+
+class RobustInputTests(unittest.TestCase):
+    def test_unreadable_or_padded_smiles_do_not_crash(self):
+        p = compare("not-a-smiles", "F[C@H](Cl)Br", atol=None)
+        self.assertEqual(p["stereo_class"], "unresolved")
+        p = compare("  F[C@H](Cl)Br  ", "F[C@@H](Cl)Br", atol=None)
+        self.assertEqual(p["stereo_class"], "tetrahedral")

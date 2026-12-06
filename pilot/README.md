@@ -4,7 +4,8 @@ Pilot, aynı rastgele orman modelini rastgele satır, Bemis–Murcko iskeleti ve
 
 ```powershell
 python split_gap.py veri.csv smiles y kaynak pilot out/yeni_sonuc.csv
-python -m unittest -v test_split_gap
+# Run from the repository root:
+python -m pytest tests/pilot -v
 ```
 
 Python ortamında NumPy, pandas, RDKit, SciPy ve scikit-learn gerekir. Mevcut sonuçları korumak için yeni bir çıktı adı seçin.

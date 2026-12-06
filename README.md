@@ -66,11 +66,11 @@ Documents under `outputs/` are historical experiment records and remain in Turki
 ## Tests
 
 ```bash
-python -m unittest discover -v
-python -m unittest discover -s pilot -p "test_*.py" -v
+python -m pytest -v
+python -m pytest tests/pilot -v
 ```
 
-The pilot tests additionally require `pandas` and `scipy`. Install the pinned dependencies of the competitor comparison into a separate Python 3.11 environment.
+Install pytest first (`python -m pip install pytest`). The pilot tests additionally require `pandas` and `scipy`. Install the pinned dependencies of the competitor comparison into a separate Python 3.11 environment.
 
 ## License
 

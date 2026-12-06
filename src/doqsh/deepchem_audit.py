@@ -10,6 +10,7 @@ from rdkit import Chem
 from audit_model import audit, digest, render
 from .validation import metrics
 from . import stereo
+from .rows import weight as _weight
 
 
 def _number(value, name, line, optional=False):
@@ -39,9 +40,7 @@ def _read(data, replay):
             if split not in {"train", "test", "external"}:
                 raise ValueError(f"Row {i}: unknown split.")
             # A blank weight cell counts as 1, the same as a missing w column.
-            weight = _number((row.get("w") or "").strip() or "1", "w", i)
-            if weight < 0:
-                raise ValueError(f"Row {i}: negative weight.")
+            weight = _weight(row, i)
             point = (row.get("relation") or "=").strip() == "="
             rows.append(dict(row=i, split=split, smiles=row["smiles"].strip(),
                              y=_number(row["y"], "y", i, True) if weight and point else None,
@@ -108,7 +107,7 @@ def _save(data, rows, values, output, provenance, atol=None):
     dest.mkdir(parents=True, exist_ok=False)
     stereo.write_pairs(dest,result)
     (dest/"audit.json").write_text(payload, encoding="utf-8")
-    with (dest/"records.csv").open("w", newline="", encoding="utf-8") as f:
+    with (dest/"records.csv").open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=list(records[0]))
         w.writeheader()
         w.writerows({**r, **{k:" ".join(map(str, r[k])) for k in ("stereo_only_train_rows", "stereo_only_test_rows")}}
