@@ -13,7 +13,7 @@ from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
-from . import refit
+from . import refit, audit_evidence
 from .rows import csv_safe, is_masked
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
@@ -54,7 +54,8 @@ def _score(rows, field):
 
 
 def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None, target_unit=None, target_atol=1e-6,
-          training_recipe=None, permutations=19, scientific=True, fit_manifest=None):
+          training_recipe=None, permutations=19, scientific=True, fit_manifest=None,
+          replicate_tol=audit_evidence.REPLICATE_TOL_DEFAULT):
     """Replay an explicitly supported JSON model. Return the HTML report path."""
     if not np.isfinite(atol) or atol < 0:
         raise ValueError("atol must be a finite, non-negative number.")
@@ -309,6 +310,11 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     interval=extra_checks.intervals(records,results)
     near=extra_checks.neighborhood(records,results)
     report.update(fit_trace=trace,prediction_intervals=interval,structural_neighbors=near)
+    keyed=[(i,"train",k) for k,idx in train.items() for i in idx]+[(i,"train",None) for i in unreadable_train]
+    keyed+=[(r["row"],r["split"],r["key"]) for r in results]
+    replicate_result=audit_evidence.replicates(records,keyed,point,replicate_tol)
+    report["replicate_measurements"]=replicate_result
+    extra+=audit_evidence.replicates_section(replicate_result)
     extra+="<h2>Training leakage, structural similarity and uncertainty</h2>"
     extra+="<p>Fit log: "+{"leakage":"held-out records were used in fitting","unverified":"could not be verified","no_overlap_in_log":"no held-out records seen in the submitted events"}[trace["status"]]+". "+trace["detail"]+"</p>"
     for event in trace.get("events",[]):
@@ -381,6 +387,8 @@ def cli():
     a.add_argument("--atol",type=float,default=1e-6)
     a.add_argument("--training-recipe",help="Optional JSON training recipe")
     a.add_argument("--permutations",type=int,default=19)
+    a.add_argument("--replicate-tol",type=float,default=audit_evidence.REPLICATE_TOL_DEFAULT,
+                   help="Spread (in y units) above which repeated structures are flagged. Adjustable default, not a scientific threshold.")
     a.add_argument("--replay-only",action="store_true")
     for p in (d,a):
         p.add_argument("--output")
@@ -396,4 +404,4 @@ def cli():
         return
     print((demo(args.output) if args.command=="demo" else audit(args.data,args.model,metadata=args.metadata,
           atol=args.atol,output=args.output,reference=args.reference,target_unit=args.target_unit,target_atol=args.target_atol,
-          training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest)).resolve())
+          training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest,replicate_tol=args.replicate_tol)).resolve())

@@ -1,5 +1,11 @@
 # DoQSh · QSAR model audit
 
+## Audit evidence additions (unreleased)
+
+These sections only add new keys to audit.json and new paragraphs to the report. No existing number, key or default changes. None of them is a compliance decision.
+
+**Replicate and conflicting measurements (`replicate_measurements`).** Records with the same canonical isomeric SMILES (the key used by the overlap check) are grouped inside the training, test and external sets separately. For each group the rows, record IDs (if the CSV has `record_id`), measured values and the spread (max - min) are listed. Groups above the tolerance are flagged. The tolerance is `replicate_tol` in `doqsh.audit` or `--replicate-tol` on the command line; the default 0.5 is in the unit of `y` (log units for pIC50, logS and similar). It is a conservative default and not a scientific threshold: the right value depends on the assay. Inequality records (`relation` other than `=`) have no point value and are counted but not compared. Nothing is removed. The overlap check already lists matching row numbers across sets; `cross_set` adds the measured values of those matching records and their spread. Salt, tautomer and stereo-only differences are not merged, and a large spread may come from different assays or conditions rather than an error.
+
 ## 0.3.0a9 · Three new checks
 
 For IC₅₀, the reference CSV must contain endpoint=IC50, assay_id, unit (M, mM, uM/µM, nM, pM), relation and a positive measurement. In the input, y is given in pIC₅₀ units with the same assay_id and a suitable relation. Use `--reference source.csv --target-unit pIC50`. Each ID must map to a single measurement (ChEMBL activity_id in the example). Inequalities are reversed by the log transform. Targets marked as bounds are excluded from point metrics. The data integrity check does not verify the biological equivalence of protocols.
