@@ -19,7 +19,7 @@ python -m pip install -e .
 doqsh demo --output report-demo
 ```
 
-Open `report-demo/report.html` in a browser. `audit.json` contains the machine-readable results. Choose a new output folder to avoid overwriting an existing report. In Jupyter or Colab, `%pip install .` can be used from the root of the cloned repository. A PyPI release is not part of this delivery.
+Open `report-demo/report.html` in a browser. `audit.json` contains the machine-readable results. Choose a new output folder to avoid overwriting an existing report. In Jupyter or Colab, `%pip install .` can be used from the root of the cloned repository. DoQSh is not yet on PyPI: install it from this repository (`pip install .` or `pip install -e .`). A PyPI release is planned.
 
 Example with your own inputs:
 
