@@ -22,7 +22,7 @@ References: [Golbraikh and Tropsha](https://pubmed.ncbi.nlm.nih.gov/11858635/), 
 
 ## 0.3.0a7 · One-button scientific audit
 
-Notebook installation: `%pip install ./doqsh-0.3.0a7-py3-none-any.whl`. On the desktop, run `doqsh-gui` from a terminal. Choose the DoQSh JSON model and the CSV and press **Run all analyses**. If the fields are empty, the bundled ESOL example runs. The interface needs Tk. The same audit runs in the terminal with `doqsh demo`, with your own data via `doqsh audit data.csv --model model.json`, or in Python with `doqsh.audit("data.csv","model.json")`.
+Notebook installation: `%pip install .` from the root of the cloned repository. On the desktop, run `doqsh-gui` from a terminal. Choose the DoQSh JSON model and the CSV and press **Run all analyses**. If the fields are empty, the bundled ESOL example runs. The interface needs Tk. The same audit runs in the terminal with `doqsh demo`, with your own data via `doqsh audit data.csv --model model.json`, or in Python with `doqsh.audit("data.csv","model.json")`.
 
 Scaffold cross-validation and Y-scrambling need the original training data and a supported training recipe. For suitable sklearn regressors, export_model adds this recipe to the model. The known recipe of an older model can be passed with `--training-recipe recipe.json`. Example linear regression recipe:
 
@@ -60,7 +60,7 @@ Before writing, `export_model` compares the sklearn predictions with the DoQSh c
 
 ## Earlier alpha version (0.3.0a5)
 
-Upload the wheel to the notebook working folder and run `%pip install ./doqsh-0.3.0a6-py3-none-any.whl`. The new version compares CSV and model scores on the same scorable records. Counts of missing/invalid predictions and targets are shown separately. For each evaluation record, the prediction differences and the matching training/test records are in `records.csv`. The optional `source_id` column lets you compare publication or experiment IDs. Empty IDs do not count as a shared source. For the external set, the score on structures seen in neither training nor test is reported separately.
+In a notebook, run `%pip install .` from the root of the cloned repository. The new version compares CSV and model scores on the same scorable records. Counts of missing/invalid predictions and targets are shown separately. For each evaluation record, the prediction differences and the matching training/test records are in `records.csv`. The optional `source_id` column lets you compare publication or experiment IDs. Empty IDs do not count as a shared source. For the external set, the score on structures seen in neither training nor test is reported separately.
 
 ```python
 from doqsh import demo, audit
@@ -82,7 +82,7 @@ Terminal use: `doqsh demo` or `doqsh audit data.csv --model model.json`. This ve
 
 ## Notebook and pip installation
 
-Upload the wheel to the notebook working folder and run `%pip install ./qsar_inspector-0.2.0-py3-none-any.whl`. For a local install from the project folder you can use `python -m pip install .`. A single call then produces an HTML report with a JSON file next to it.
+In a notebook, run `%pip install .` from the root of the cloned repository; in a terminal, `python -m pip install .`. A single call then produces an HTML report with a JSON file next to it.
 
 ```python
 from qsar_inspector import inspect_model, demo
