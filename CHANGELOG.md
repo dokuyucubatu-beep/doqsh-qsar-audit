@@ -7,7 +7,7 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 ## [0.3.0a10] - 2026-12-06
 
 The release date is a placeholder and must be set to the actual release day.
-Summary of changes since the repository was made public (PRs #1 to #16).
+Summary of changes since the repository was made public (PRs #1 to #19).
 
 ### Added
 - Export of `XGBRegressor` models to a JSON specification that is replayed with
@@ -29,6 +29,7 @@ Summary of changes since the repository was made public (PRs #1 to #16).
   licence/author metadata (#13); SECURITY.md.
 - CI runs the full test suite from the installed package, and the XGBoost
   tests (#12, #15).
+- CI also installs and tests the package on macOS and Windows (#19).
 
 ### Changed
 - Source moved to a `src/` layout, with tests in `tests/` and benchmarks in
@@ -39,6 +40,14 @@ Summary of changes since the repository was made public (PRs #1 to #16).
   check compares external records with test rows; reports record library
   versions (#12).
 - The package version is read from `doqsh.__version__` (single source).
+- Rows with `w = 0` are excluded from fitting and audit computations in every
+  entry point (#18).
+- All user-facing CSV outputs are written as UTF-8 with a byte-order mark (#18).
+
+### Removed
+- Committed wheels and CC BY-NC data (PIM-1, DLS-100 and tables derived from
+  them) under `outputs/`; some historical experiment scripts no longer run
+  unchanged. See "Historical records" in the README (#17).
 
 ### Fixed
 - `pip install`: RDKit 2026.9.2 and 2026.9.3 are excluded because
@@ -46,6 +55,15 @@ Summary of changes since the repository was made public (PRs #1 to #16).
   is tested in CI (#1).
 - Evaluation-only tables are handled (#5); README paths corrected after the
   move to `src/` (#14).
+- Roy rm2 uses the absolute difference, as published (#18).
+- A blank `w` cell no longer makes `doqsh intervals` fail (#18).
+- The fit manifest and an empty input are validated before heavy computation;
+  unreadable or padded SMILES no longer break the stereo analysis (#18).
+- The energy-unit source check honors `relation`; the endpoint name is matched
+  regardless of case and surrounding spaces (#18).
+- Cells starting with a tab or carriage return are neutralized in CSV outputs,
+  a `RuntimeError` during LOO is reported as a skipped check, and the test
+  commands in the documentation run the tests again (#18).
 
 ### Notes
 - Not published on PyPI; install from the repository.
