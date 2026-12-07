@@ -14,6 +14,7 @@ from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
 from . import refit
+from .rows import csv_safe, is_masked
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
@@ -68,15 +69,23 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     science_train=[]
     replay = load_model(spec)
     rdkit = rdkit_check(replay.rdkit_version)
-    report = evidence(data, model, metadata)
     with Path(data).open(encoding="utf-8-sig",newline="") as handle:
         records = list(csv.DictReader(handle))
+    if not records:
+        raise ValueError("The CSV has no records.")
+    # Cheap input checks run before any heavy computation.
+    trace=extra_checks.fit_trace(records,fit_manifest)
+    report = evidence(data, model, metadata)
     target_check = targets.compare(records,reference,target_unit,target_atol) if reference is not None else None
-    point=lambda r:number(r["y"]) if (r.get("relation") or "=").strip()=="=" else None
+    masked_rows={i for i,r in enumerate(records,2) if is_masked(r,i)}
+    def point(r,i):
+        # Censored (<, >) and masked (w = 0) rows have no point observation.
+        return number(r["y"]) if (r.get("relation") or "=").strip()=="=" and i not in masked_rows else None
     train = defaultdict(list)
     train_sources, test_sources = set(), set()
     has_source = "source_id" in records[0]
     results, pending, unreadable_train = [], [], []
+    masked_train=0
     for i,r in enumerate(records,2):
         smiles = (r["smiles"] or "").strip()
         m = Chem.MolFromSmiles(smiles) if smiles else None
@@ -86,6 +95,9 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         if source and split in ("train", "test"):
             (train_sources if split=="train" else test_sources).add(source)
         if split == "train":
+            if i in masked_rows:
+                masked_train+=1
+                continue
             if key is None:
                 unreadable_train.append(i)
             else:
@@ -94,9 +106,9 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                     x,err=replay.featurizer(m)
                     if err is None:
                         scaf=science.MurckoScaffoldSmiles(mol=m) or "acyclic"
-                        science_train.append((x,point(r),scaf,i))
+                        science_train.append((x,point(r,i),scaf,i))
             continue
-        res = dict(row=i,split=split,key=key,source_id=source,observed=point(r),submitted=number(r["y_pred"]),
+        res = dict(row=i,split=split,key=key,source_id=source,observed=point(r,i),submitted=number(r["y_pred"]),
                    replayed=None,absolute_error=None,replay_status="replayed",replay_detail="")
         if key is None:
             res.update(replay_status="unreadable_structure",replay_detail="SMILES unreadable or empty")
@@ -177,7 +189,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                   scope="The saved model's predictions were recomputed from RDKit features. "
                         "Training history was not verified. This is not an OECD compliance approval.")
     scientific_results=science.run(replay,science_train,[(r,x) for r,x in pending if r["replayed"] is not None],recipe,
-        permutations,len(science_train)!=report["counts"]["train"]) if scientific else {}
+        permutations,len(science_train)!=report["counts"]["train"]-masked_train) if scientific else {}
     report["scientific_checks"]=scientific_results
     extra=""
     if scientific_results:
@@ -199,7 +211,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         mapping=[("1 · Defined endpoint","The model card is checked for a definition and unit. The measurement protocol is reviewed by an expert."),
                  ("2 · Unambiguous algorithm","Predictions of the supported model are recomputed. Training history must be verified separately."),
                  ("3 · Applicability domain","Feature range check: "+("computed." if dom["status"]=="computed" else "not performed.")),
-                 ("4 · Goodness of fit, robustness and predictivity","Scores for the reported splits are shown.Scaffold validation and Y-scrambling: "+("computed." if rob["status"]=="computed" else "not performed.")),
+                 ("4 · Goodness of fit, robustness and predictivity","Scores for the reported splits are shown. Scaffold validation and Y-scrambling: "+("computed." if rob["status"]=="computed" else "not performed.")),
                  ("5 · Mechanistic interpretation, if possible","SHAP explains feature contributions to the prediction. Mechanistic interpretation needs independent scientific evidence.")]
         report["oecd_evidence"]=mapping
         extra="<h2>OECD principles and audit scope</h2><ul>"+"".join(f"<li><b>{a}</b> · {b}</li>" for a,b in mapping)+"</ul>"
@@ -255,11 +267,11 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         front += "<p>No source measurement audit was run. No reference measurement table was provided.</p>"
     if scientific:
         key_by_row={i:key for key,indices in train.items() for i in indices}
-        leave=validation.loo(replay,science_train,recipe,len(science_train)!=report["counts"]["train"],
+        leave=validation.loo(replay,science_train,recipe,len(science_train)!=report["counts"]["train"]-masked_train,
                              [key_by_row[r[3]] for r in science_train])
     else:
         leave=dict(status="skipped",reason="Replay-only mode was selected.")
-    labels=[point(r) for r in records if r["split"].strip().lower()=="train"]
+    labels=[point(r,i) for i,r in enumerate(records,2) if r["split"].strip().lower()=="train" and i not in masked_rows]
     # An incomplete training target distribution cannot be silently used as the reference.
     ytrain=labels if all(v is not None for v in labels) else []
     panels={}
@@ -278,20 +290,19 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     checks=(leave, scientific_results.get("robustness",{}))
     if scientific and any(c.get("reason_code")=="refit_mismatch" for c in checks):
         diagnosis=refit.diagnose(science_train,key_by_row,[r["key"] for r in results],recipe,permutations,
-                                 len(science_train)!=report["counts"]["train"])
+                                 len(science_train)!=report["counts"]["train"]-masked_train)
         report["recipe_refit"]=diagnosis
         extra+=refit.section(diagnosis)
         report["findings"].append(dict(title="Validation of the training recipe alone",
             status={"computed":"Computed","partial":"Partially computed","skipped":"Not computed"}[diagnosis["status"]],
             detail=diagnosis.get("reason",f"{diagnosis['n_train_used']} training rows were used. "
                 "Results are in the separate recipe validation section. The saved model's results did not change.")))
-    trace=extra_checks.fit_trace(records,fit_manifest)
     note=extra_checks.skipped_refit_note(trace,scientific_results.get("robustness",{}),leave)
     if note:
         trace["skipped_checks_note"]=note
         report["findings"].append(dict(title="Skipped tests and fit log",status="Review needed",detail=note))
     stereo_by_row={s["row"]:s for s in report["stereo_overlap"]}
-    stereo.analyze(report, [r["smiles"] for r in records], model=replay, atol=atol)
+    stereo.analyze(report, [(r["smiles"] or "").strip() for r in records], model=replay, atol=atol)
     for r in results:
         r["stereo_only_train_rows"]=stereo_by_row.get(r["row"],{}).get("train_rows",[])
         r["stereo_only_test_rows"]=stereo_by_row.get(r["row"],{}).get("test_rows",[])
@@ -333,8 +344,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
             exported = dict(row)
             exported["key"] = exported["key"] or ""
             for k in ("key","source_id","replay_detail"):
-                if exported[k].lstrip().startswith(("=", "+", "-", "@")):
-                    exported[k] = "'" + exported[k]
+                exported[k] = csv_safe(exported[k])
             writer.writerow({**exported, **{k:" ".join(map(str,row[k])) for k in
                             ("matching_train_rows","matching_test_rows","stereo_only_train_rows","stereo_only_test_rows")}})
     (dest/"report.html").write_text(page,encoding="utf-8")

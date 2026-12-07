@@ -12,10 +12,10 @@ class ReplayTests(unittest.TestCase):
         self.p = Path(self.t.name)
         self.model = self.p/"m.json"
         self.model.write_text(json.dumps(dict(format=doqsh.FORMAT,features=doqsh.FEATURES,
-                              coefficients=[0,0,0,0],intercept=2)))
+                              coefficients=[0,0,0,0],intercept=2)),encoding="utf-8")
     def run_csv(self, data):
         f = self.p/"input.csv"
-        f.write_text("smiles,split,y,y_pred\n"+data)
+        f.write_text("smiles,split,y,y_pred\n"+data,encoding="utf-8")
         page = doqsh.audit(f,self.model,output=self.p/"out")
         return json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
     def test_mismatch_and_equivalent_structures(self):
@@ -48,13 +48,13 @@ class ReplayTests(unittest.TestCase):
 
     def test_source_overlap_and_missing_source(self):
         f = self.p/"sources.csv"
-        f.write_text("smiles,split,y,y_pred,source_id\nC,train,1,,A\nCC,test,2,2,A\nCCC,test,2,2,\n")
+        f.write_text("smiles,split,y,y_pred,source_id\nC,train,1,,A\nCC,test,2,2,A\nCCC,test,2,2,\n",encoding="utf-8")
         page = doqsh.audit(f,self.model,output=self.p/"sources")
         report = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
         self.assertEqual([r["source_overlap"] for r in report["records"]],[True,None])
 
     def test_rejects_wrong_features(self):
-        self.model.write_text('{"format":"other"}')
+        self.model.write_text('{"format":"other"}',encoding="utf-8")
         with self.assertRaises(ValueError):
             self.run_csv("C,train,1,\nC,test,1,2\n")
     def test_demo_known_overlap(self):
@@ -84,9 +84,9 @@ class ReplayTests(unittest.TestCase):
             spec = dict(format=doqsh.FORMAT,features=doqsh.FEATURES,coefficients=[0,0,0,0],intercept=2)
             if version:
                 spec["rdkit_version"] = version
-            self.model.write_text(json.dumps(spec))
+            self.model.write_text(json.dumps(spec),encoding="utf-8")
             f = self.p/"v.csv"
-            f.write_text("smiles,split,y,y_pred\nC,train,1,\nCC,test,2,2\n")
+            f.write_text("smiles,split,y,y_pred\nC,train,1,\nCC,test,2,2\n",encoding="utf-8")
             page = doqsh.audit(f,self.model,output=self.p/label)
             report = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
             statuses[label] = (report["rdkit_check"]["status"], report["findings"][0]["status"])
@@ -94,9 +94,58 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(statuses,{"missing":("missing","No version recorded"),"same":("same","Same version"),
                                    "different":("different","Version mismatch")})
         self.model.write_text(json.dumps(dict(format=doqsh.FORMAT,features=doqsh.FEATURES,
-                              coefficients=[0,0,0,0],intercept=2,rdkit_version=5)))
+                              coefficients=[0,0,0,0],intercept=2,rdkit_version=5)),encoding="utf-8")
         with self.assertRaises(ValueError):
             self.run_csv("C,train,1,\nCC,test,2,2\n")
+
+
+class WeightMaskTests(unittest.TestCase):
+    """Rows with w=0 are excluded from fitting and audit computations in every entry point."""
+    def setUp(self):
+        import numpy as np
+        from sklearn.linear_model import LinearRegression
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.p = Path(t.name)
+        self.smiles = ["C", "CCO", "CCCC", "C1CC1", "C1CCC1", "c1ccccc1"]
+        feats = {"descriptors": ["MolWt", "TPSA"]}
+        X, _ = doqsh.featurize(self.smiles[:5], feats)
+        self.y = X[:, 0] / 10
+        est = LinearRegression().fit(X, self.y)
+        self.model = doqsh.export_model(est, feats, self.p/"m.json", check_smiles=self.smiles)
+
+    def test_masked_training_row_is_left_out_of_loo(self):
+        lines = ["smiles,split,y,y_pred,w"]
+        for s, y in zip(self.smiles[:5], self.y):
+            lines.append(f"{s},train,{y},,1")
+        lines.append("CCCCC,train,999,,0")
+        lines.append("CCCCCC,test,5,,0")
+        f = self.p/"d.csv"
+        f.write_text("\n".join(lines)+"\n")
+        page = doqsh.audit(f, self.model, output=self.p/"out", training_recipe={"estimator": "LinearRegression"})
+        r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["classical_validation"]["loo"]["status"], "computed")
+        self.assertEqual(r["classical_validation"]["loo"]["n"], 5)
+        self.assertIsNone(r["records"][0]["observed"])
+
+
+class EarlyValidationTests(unittest.TestCase):
+    setUp = ReplayTests.setUp
+    def test_fit_manifest_error_comes_before_heavy_work(self):
+        from unittest import mock
+        f = self.p/"input.csv"
+        f.write_text("smiles,split,y,y_pred\nCCO,train,1,\nCCC,test,2,2\n")
+        log = self.p/"log.json"
+        log.write_text('[{"stage":"fit","fit_ids":["a"]}]')
+        with mock.patch.object(doqsh,"evidence",side_effect=AssertionError("ran too early")), \
+             mock.patch.object(doqsh.science,"run",side_effect=AssertionError("ran too early")):
+            with self.assertRaisesRegex(ValueError,"record_id"):
+                doqsh.audit(f,self.model,output=self.p/"o",fit_manifest=log)
+    def test_header_only_csv_is_a_clear_error(self):
+        f = self.p/"empty.csv"
+        f.write_text("smiles,split,y,y_pred\n")
+        with self.assertRaisesRegex(ValueError,"no records"):
+            doqsh.audit(f,self.model,output=self.p/"o")
 
 
 def test_installed_version_matches_source_constant():

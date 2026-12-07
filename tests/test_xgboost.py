@@ -136,7 +136,7 @@ class XGBoostExportTests(unittest.TestCase):
                                    check_smiles=[r["smiles"] for r in rows], atol=1e-5)
         pred = np.full(len(rows), np.nan)
         pred[ok] = m.predict(X[ok])
-        self.assertLessEqual(np.abs(Model(json.loads(model.read_text())).predict(X[ok]) - pred[ok]).max(), 1e-5)
+        self.assertLessEqual(np.abs(Model(json.loads(model.read_text(encoding="utf-8"))).predict(X[ok]) - pred[ok]).max(), 1e-5)
         data = self.p / "example-xgb.csv"
         with data.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)

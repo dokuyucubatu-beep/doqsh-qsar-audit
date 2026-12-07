@@ -27,7 +27,9 @@ def analyze(report, smiles, *, model=None, predictions=None, atol=1e-6):
     """smiles and replayed predictions follow original CSV order, with header at 1."""
     @lru_cache(maxsize=512)
     def inspect(s):
-        mol = Chem.MolFromSmiles(s)
+        mol = Chem.MolFromSmiles((s or "").strip())
+        if mol is None:
+            return "unresolved", None, None
         profile = _profile(mol)
         if model is None:
             return profile, None, None
@@ -86,7 +88,7 @@ def analyze(report, smiles, *, model=None, predictions=None, atol=1e-6):
 def write_pairs(dest, report):
     pairs = report["stereo_sensitivity"]["pairs"]
     if pairs:
-        with (dest/"stereo_pairs.csv").open("w", encoding="utf-8", newline="") as f:
+        with (dest/"stereo_pairs.csv").open("w", encoding="utf-8-sig", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=list(pairs[0]))
             writer.writeheader()
             writer.writerows(pairs)

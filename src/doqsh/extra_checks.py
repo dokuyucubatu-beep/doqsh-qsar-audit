@@ -59,7 +59,7 @@ def neighborhood(rows,results):
                 n_evaluated=len(pairs),median=float(np.median([p["tanimoto"] for p in pairs])) if pairs else None)
 
 def intervals(rows,results):
-    if not {"lower","upper","nominal"}<=rows[0].keys():return dict(status="unverified",detail="The lower, upper and nominal columns are required.")
+    if not rows or not {"lower","upper","nominal"}<=rows[0].keys():return dict(status="unverified",detail="The lower, upper and nominal columns are required.")
     groups={}; invalid=[]
     for r in results:
         raw=rows[r["row"]-2];lo,hi,level=[number(raw.get(k)) for k in ("lower","upper","nominal")]

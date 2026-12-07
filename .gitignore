@@ -12,6 +12,8 @@ vendor/
 kaynak-onbellek/
 rapor-demo/
 rapor-model/
+report-demo/
+report-model/
 ilk-rapor/
 .DS_Store
 
