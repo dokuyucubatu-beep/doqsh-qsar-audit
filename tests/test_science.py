@@ -36,8 +36,10 @@ class ScienceTests(unittest.TestCase):
         page=doqsh.demo(self.p/"demo")
         read=lambda p:json.loads(p.with_name("audit.json").read_text(encoding="utf8"))
         results=read(page)["scientific_checks"]
-        self.assertEqual(results["robustness"]["permutations"],19)
-        self.assertEqual(len(results["robustness"]["shuffled_rmse"]),19)
+        self.assertEqual(doqsh.DEFAULT_PERMUTATIONS,199)
+        self.assertEqual(results["robustness"]["permutations"],199)
+        self.assertEqual(len(results["robustness"]["shuffled_rmse"]),199)
+        self.assertGreaterEqual(results["robustness"]["p_value"],1/200)
         self.assertLess(results["shap"]["additivity_error"],1e-8)
         base=Path(doqsh.__file__).parent/"example"
         p=doqsh.audit(base/"data.csv",base/"model.json",output=self.p/"no")

@@ -55,7 +55,7 @@ def _refit(report, data, estimator, permutations):
                        "Whether rows are exchangeable under permutation and whether the pipeline matches the saved model must be reviewed separately."))
 
 
-def inspect_model(data, model, *, metadata=None, output=None, estimator=None, permutations=19):
+def inspect_model(data, model, *, metadata=None, output=None, estimator=None, permutations=199):
     """Write HTML and JSON and return the HTML path. Never deserialize a model file.
 
     estimator optionally supplies a cloneable regressor accepting 1-D SMILES strings.

@@ -51,7 +51,7 @@ References: [Golbraikh and Tropsha](https://pubmed.ncbi.nlm.nih.gov/11858635/), 
 
 ## 0.3.0a7 · One-button scientific audit
 
-Notebook installation: `%pip install ./doqsh-0.3.0a7-py3-none-any.whl`. On the desktop, run `doqsh-gui` from a terminal. Choose the DoQSh JSON model and the CSV and press **Run all analyses**. If the fields are empty, the bundled ESOL example runs. The interface needs Tk. The same audit runs in the terminal with `doqsh demo`, with your own data via `doqsh audit data.csv --model model.json`, or in Python with `doqsh.audit("data.csv","model.json")`.
+Notebook installation: `%pip install .` from the root of the cloned repository. On the desktop, run `doqsh-gui` from a terminal. Choose the DoQSh JSON model and the CSV and press **Run all analyses**. If the fields are empty, the bundled ESOL example runs. The interface needs Tk. The same audit runs in the terminal with `doqsh demo`, with your own data via `doqsh audit data.csv --model model.json`, or in Python with `doqsh.audit("data.csv","model.json")`.
 
 Scaffold cross-validation and Y-scrambling need the original training data and a supported training recipe. For suitable sklearn regressors, export_model adds this recipe to the model. The known recipe of an older model can be passed with `--training-recipe recipe.json`. Example linear regression recipe:
 
@@ -59,7 +59,7 @@ Scaffold cross-validation and Y-scrambling need the original training data and a
 {"estimator":"LinearRegression","params":{},"scaler":null}
 ```
 
-If the same predictions cannot be reproduced on the original training records, this test is skipped. At most five scaffold folds, training-data permutations and out-of-fold RMSE are used. The default is 19 permutations (smallest p=0.05); it can be raised, e.g. with `--permutations 199`. The result does not cover past hyperparameter selection; row-wise permutation may be unsuitable for dependent observations from the same series or experiment.
+If the same predictions cannot be reproduced on the original training records, this test is skipped. At most five scaffold folds, training-data permutations and out-of-fold RMSE are used. The default is 199 permutations (smallest p=0.005); it can be changed with `--permutations N` (smallest p = 1/(N+1)). The result does not cover past hyperparameter selection; row-wise permutation may be unsuitable for dependent observations from the same series or experiment.
 
 SHAP is computed analytically for linear models, and over all feature subsets for other models with at most eight features. The background contains at most 16 training records and the explanation at most 32 evaluation records (seed 42). Feature ranges are only a rough indicator of the chemical domain. SHAP is not mechanistic evidence. The relation to the [OECD QAF](https://doi.org/10.1787/bbdac345-en) is reported; no formal compliance approval is given. Computed values and the reasons for skipped tests are in audit.json. Use `--replay-only` for the old prediction audit only.
 
@@ -89,7 +89,7 @@ Before writing, `export_model` compares the sklearn predictions with the DoQSh c
 
 ## Earlier alpha version (0.3.0a5)
 
-Upload the wheel to the notebook working folder and run `%pip install ./doqsh-0.3.0a6-py3-none-any.whl`. The new version compares CSV and model scores on the same scorable records. Counts of missing/invalid predictions and targets are shown separately. For each evaluation record, the prediction differences and the matching training/test records are in `records.csv`. The optional `source_id` column lets you compare publication or experiment IDs. Empty IDs do not count as a shared source. For the external set, the score on structures seen in neither training nor test is reported separately.
+In a notebook, run `%pip install .` from the root of the cloned repository. The new version compares CSV and model scores on the same scorable records. Counts of missing/invalid predictions and targets are shown separately. For each evaluation record, the prediction differences and the matching training/test records are in `records.csv`. The optional `source_id` column lets you compare publication or experiment IDs. Empty IDs do not count as a shared source. For the external set, the score on structures seen in neither training nor test is reported separately.
 
 ```python
 from doqsh import demo, audit
@@ -111,7 +111,7 @@ Terminal use: `doqsh demo` or `doqsh audit data.csv --model model.json`. This ve
 
 ## Notebook and pip installation
 
-Upload the wheel to the notebook working folder and run `%pip install ./qsar_inspector-0.2.0-py3-none-any.whl`. For a local install from the project folder you can use `python -m pip install .`. A single call then produces an HTML report with a JSON file next to it.
+In a notebook, run `%pip install .` from the root of the cloned repository; in a terminal, `python -m pip install .`. A single call then produces an HTML report with a JSON file next to it.
 
 ```python
 from qsar_inspector import inspect_model, demo
@@ -119,7 +119,7 @@ demo()  # Synthetic example bundled with the package
 report = inspect_model("data.csv", "model.bin", metadata="model_card.json")
 ```
 
-The model card is optional. The terminal equivalents are `qsar-inspector demo` and `qsar-inspector audit data.csv model.bin`. The model file is only fingerprinted (SHA-256) and is never loaded or run, so ONNX, pickle and other formats are not supported for replay. The predictions come from the CSV `y_pred` column. To refit, add `estimator=training_pipeline, permutations=19` to the same call. This object must be a cloneable scikit-learn regression pipeline that accepts a one-dimensional array of raw SMILES and contains all preprocessing. Fix the seeds of random steps. The software refits the model only on training records in at most five scaffold folds, and compares the RMSE in the same folds against permuted targets. Hyperparameter selection is not repeated automatically. If there are dependent observations, a row-wise permutation test may be unsuitable.
+The model card is optional. The terminal equivalents are `qsar-inspector demo` and `qsar-inspector audit data.csv model.bin`. The model file is only fingerprinted (SHA-256) and is never loaded or run, so ONNX, pickle and other formats are not supported for replay. The predictions come from the CSV `y_pred` column. To refit, add `estimator=training_pipeline` to the same call (optionally `permutations=N`; default 199). This object must be a cloneable scikit-learn regression pipeline that accepts a one-dimensional array of raw SMILES and contains all preprocessing. Fix the seeds of random steps. The software refits the model only on training records in at most five scaffold folds, and compares the RMSE in the same folds against permuted targets. Hyperparameter selection is not repeated automatically. If there are dependent observations, a row-wise permutation test may be unsuitable.
 
 It produces a local, traceable audit report for an existing regression model. No training is done. To choose the CSV, model and optional model card, run the command below in the project folder. Python, RDKit and Tk (for the graphical interface) are required.
 

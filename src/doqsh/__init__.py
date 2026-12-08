@@ -19,9 +19,12 @@ from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
                      load_model, rdkit_check)
 
-__version__ = "0.3.0a10.dev0"
+__version__ = "0.3.0a10"
 FEATURES = ("MolWt", "MolLogP", "TPSA", "NumRotatableBonds")
 FORMAT = "doqsh-linear-v1"
+# Default number of Y-scrambling permutations. The smallest attainable one-sided
+# empirical p-value is 1/(permutations+1): 0.005 for 199, 0.05 for 19.
+DEFAULT_PERMUTATIONS = 199
 RDKIT_STATUS = {"same": "Same version", "different": "Version mismatch", "missing": "No version recorded"}
 
 
@@ -54,7 +57,7 @@ def _score(rows, field):
 
 
 def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None, target_unit=None, target_atol=1e-6,
-          training_recipe=None, permutations=19, scientific=True, fit_manifest=None,
+          training_recipe=None, permutations=DEFAULT_PERMUTATIONS, scientific=True, fit_manifest=None,
           replicate_tol=audit_evidence.REPLICATE_TOL_DEFAULT,
           ad_k=applicability.AD_K_DEFAULT, ad_percentile=applicability.AD_PERCENTILE_DEFAULT,
           cliff_similarity=cliffs.CLIFF_SIMILARITY_DEFAULT, cliff_delta=cliffs.CLIFF_DELTA_DEFAULT):
@@ -417,7 +420,8 @@ def cli():
     a.add_argument("--target-atol",type=float,default=1e-6)
     a.add_argument("--atol",type=float,default=1e-6)
     a.add_argument("--training-recipe",help="Optional JSON training recipe")
-    a.add_argument("--permutations",type=int,default=19)
+    a.add_argument("--permutations",type=int,default=DEFAULT_PERMUTATIONS,
+                   help=f"Y-scrambling permutations (default {DEFAULT_PERMUTATIONS}; smallest p = 1/(N+1))")
     a.add_argument("--ad-k",type=int,default=applicability.AD_K_DEFAULT,help="Neighbours for the kNN applicability domain")
     a.add_argument("--ad-percentile",type=float,default=applicability.AD_PERCENTILE_DEFAULT,help="Percentile of training leave-one-out kNN distances used as threshold")
     a.add_argument("--replicate-tol",type=float,default=audit_evidence.REPLICATE_TOL_DEFAULT,
