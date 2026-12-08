@@ -10,6 +10,9 @@ authors:
   - name: "DoQSh contributors"
 repository-code: "https://github.com/dokuyucubatu-beep/doqsh-qsar-audit"
 license: MIT
+version: 0.3.0a10
+# Placeholder: set to the actual release day before tagging.
+date-released: 2026-12-06
 abstract: >-
   DoQSh produces a local audit report for QSAR regression models from the
   molecules, measurements and predictions a researcher provides. It

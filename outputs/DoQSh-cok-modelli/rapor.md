@@ -53,6 +53,6 @@ Her iki araca da sabit denklemin aynı nokta tahminleri verildi. ESOL'da dış t
 
 ## Kanıt dosyaları
 
-[Görev bazında puanlar](sonuclar/vaka-puanlari.csv) · [Araç kararları](sonuclar/arac-kararlari.json) · [Beklenen cevaplar](sonuclar/beklenen.json) · [Sayısal özet ve girdi özetleri](sonuclar/ozet.json) · [PIM-1 satırları](sonuclar/pim1-denklem.csv) · [Ek kontrol](sonuclar/ek-kontrol.json)
+[Görev bazında puanlar](sonuclar/vaka-puanlari.csv) · [Araç kararları](sonuclar/arac-kararlari.json) · [Beklenen cevaplar](sonuclar/beklenen.json) · [Sayısal özet ve girdi özetleri](sonuclar/ozet.json) · [Ek kontrol](sonuclar/ek-kontrol.json)
 
 **Kaynaklar.** PI3Kγ verisi Sadeghi ve arkadaşlarının [Scientific Reports makalesinden](https://doi.org/10.1038/s41598-022-09843-0), PIM-1 sayıları ve tanımlayıcıları [özgün makalenin](https://doi.org/10.1177/11779322251410083) Tablo 5–7 ve ek Tablo 4S'sinden alınmıştır. PIM-1 yayını [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) altında paylaşılmıştır. Bu denetim ticari yeniden dağıtım izni vermez. Yapılar [ChEMBL](https://www.ebi.ac.uk/chembl/) üzerinden kimlikle eşleştirilmiştir. ESOL, [Walters'ın sabit depo sürümündeki](https://github.com/PatWalters/solubility/tree/d1536c58afe5e0e7ac4c96e2ffef496d5b98664b) uyarlama ve [DLS-100](https://doi.org/10.17630/3a3a5abc-8458-4924-8e6c-b804347605e8) alt kümesidir. [ProQSAR dağıtımı](https://pypi.org/project/proqsar/0.0.9/) ve [puqsar'ın sabit kaynak sürümü](https://github.com/Merck/puqsar/tree/6998b6d44a2908c0aa3c26de9d9e731d8e5d1ee2) kullanılmıştır.

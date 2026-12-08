@@ -16,3 +16,6 @@ report-demo/
 report-model/
 ilk-rapor/
 .DS_Store
+
+# Built wheels are never committed; pinned wheels were removed before the permanent archive.
+*.whl

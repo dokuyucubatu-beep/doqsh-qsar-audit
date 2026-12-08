@@ -27,7 +27,7 @@ python -m pip install .
 python -m unittest discover -s tests/cdk2_validation -v
 ```
 
-Bağımsız hesabı sıfırdan tekrarlamak için aşağıdaki komutları **bu klasörde**, yeni bir çıktı diziniyle çalıştırın. Tarihsel raporların sürümü DoQSh 0.3.0a9, RDKit 2025.09.6 idi. DoQSh'nin arşivlenmiş wheel dosyası depodaki `outputs` klasöründedir.
+Bağımsız hesabı sıfırdan tekrarlamak için aşağıdaki komutları **bu klasörde**, yeni bir çıktı diziniyle çalıştırın. Tarihsel raporların sürümü DoQSh 0.3.0a9, RDKit 2025.09.6 idi. DoQSh'nin o sürüme ait wheel dosyası artık depoda tutulmuyor; ilgili sürümün kaynağından `python -m build --wheel` ile yeniden oluşturulabilir (ana README'deki 'Historical records' bölümüne bakın).
 
 ```sh
 python make_test_cases.py source/cdk2_ic50.csv yeni_vakalar
