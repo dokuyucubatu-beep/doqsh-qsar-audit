@@ -13,7 +13,7 @@ from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
-from . import refit
+from . import refit, audit_evidence, applicability, standardized, cliffs
 from .rows import csv_safe, is_masked
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
@@ -57,10 +57,18 @@ def _score(rows, field):
 
 
 def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None, target_unit=None, target_atol=1e-6,
-          training_recipe=None, permutations=DEFAULT_PERMUTATIONS, scientific=True, fit_manifest=None):
+          training_recipe=None, permutations=DEFAULT_PERMUTATIONS, scientific=True, fit_manifest=None,
+          replicate_tol=audit_evidence.REPLICATE_TOL_DEFAULT,
+          ad_k=applicability.AD_K_DEFAULT, ad_percentile=applicability.AD_PERCENTILE_DEFAULT,
+          cliff_similarity=cliffs.CLIFF_SIMILARITY_DEFAULT, cliff_delta=cliffs.CLIFF_DELTA_DEFAULT):
     """Replay an explicitly supported JSON model. Return the HTML report path."""
     if not np.isfinite(atol) or atol < 0:
         raise ValueError("atol must be a finite, non-negative number.")
+    if type(ad_k) is not int or ad_k < 1:
+        raise ValueError("ad_k must be a positive integer.")
+    if not np.isfinite(ad_percentile) or not 0 < ad_percentile <= 100:
+        raise ValueError("ad_percentile must be a number in (0, 100].")
+    cliffs.validate(cliff_similarity, cliff_delta)
     if (reference is None) != (target_unit is None):
         raise ValueError("The measurement audit needs reference and target_unit together.")
     spec = json.loads(Path(model).read_text(encoding="utf-8-sig"))
@@ -312,6 +320,35 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     interval=extra_checks.intervals(records,results)
     near=extra_checks.neighborhood(records,results)
     report.update(fit_trace=trace,prediction_intervals=interval,structural_neighbors=near)
+    keyed=[(i,"train",k) for k,idx in train.items() for i in idx]+[(i,"train",None) for i in unreadable_train]
+    keyed+=[(r["row"],r["split"],r["key"]) for r in results]
+    replicate_result=audit_evidence.replicates(records,keyed,point,replicate_tol)
+    report["replicate_measurements"]=replicate_result
+    extra+=audit_evidence.replicates_section(replicate_result)
+    std_result=standardized.standardized_matches(records,keyed,point,replicate_tol)
+    report["standardized_matches"]=std_result
+    extra+=standardized.standardized_section(std_result)
+    fit_result=audit_evidence.training_fit(replay,science_train,records,scores,report["counts"]["train"],scientific)
+    report["training_fit"]=fit_result
+    extra+=audit_evidence.fit_section(fit_result)
+    diagnostics=audit_evidence.baselines_and_residuals(records,results,[i for idx in train.values() for i in idx],point,near)
+    report["baseline_residual_diagnostics"]=diagnostics
+    extra+=audit_evidence.baselines_section(diagnostics)
+    knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile)
+    report["applicability_domain_knn"]=knn_ad
+    extra+=applicability.knn_section(knn_ad)
+    cliff_preds={r["row"]:r["replayed"] for r in results if r["replayed"] is not None}
+    tr_ok=[t for t in science_train if t[1] is not None]
+    if tr_ok:
+        tp=np.asarray(replay.predict(np.vstack([t[0] for t in tr_ok])),dtype=float).reshape(-1)
+        cliff_preds.update({t[3]:float(p) for t,p in zip(tr_ok,tp) if np.isfinite(p)})
+    cliff_result=cliffs.analyze(records,keyed,point,results,cliff_preds,cliff_similarity,cliff_delta,target_unit)
+    report["activity_cliffs"]=cliff_result
+    extra+=cliffs.cliff_section(cliff_result)
+    repro=audit_evidence.reproducibility(report,scientific_results,__version__,
+        dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific))
+    report["reproducibility"]=repro
+    extra+=audit_evidence.reproducibility_section(repro)
     extra+="<h2>Training leakage, structural similarity and uncertainty</h2>"
     extra+="<p>Fit log: "+{"leakage":"held-out records were used in fitting","unverified":"could not be verified","no_overlap_in_log":"no held-out records seen in the submitted events"}[trace["status"]]+". "+trace["detail"]+"</p>"
     for event in trace.get("events",[]):
@@ -385,6 +422,14 @@ def cli():
     a.add_argument("--training-recipe",help="Optional JSON training recipe")
     a.add_argument("--permutations",type=int,default=DEFAULT_PERMUTATIONS,
                    help=f"Y-scrambling permutations (default {DEFAULT_PERMUTATIONS}; smallest p = 1/(N+1))")
+    a.add_argument("--ad-k",type=int,default=applicability.AD_K_DEFAULT,help="Neighbours for the kNN applicability domain")
+    a.add_argument("--ad-percentile",type=float,default=applicability.AD_PERCENTILE_DEFAULT,help="Percentile of training leave-one-out kNN distances used as threshold")
+    a.add_argument("--replicate-tol",type=float,default=audit_evidence.REPLICATE_TOL_DEFAULT,
+                   help="Spread (in y units) above which repeated structures are flagged. Adjustable default, not a scientific threshold.")
+    a.add_argument("--cliff-similarity",type=float,default=cliffs.CLIFF_SIMILARITY_DEFAULT,
+                   help="Minimum Tanimoto similarity of an activity-cliff pair. Adjustable default, not a scientific threshold.")
+    a.add_argument("--cliff-delta",type=float,default=cliffs.CLIFF_DELTA_DEFAULT,
+                   help="Minimum |difference of y| of an activity-cliff pair, in the unit of y (1.0 = 10-fold for log-scale targets). Adjustable default.")
     a.add_argument("--replay-only",action="store_true")
     for p in (d,a):
         p.add_argument("--output")
@@ -400,4 +445,5 @@ def cli():
         return
     print((demo(args.output) if args.command=="demo" else audit(args.data,args.model,metadata=args.metadata,
           atol=args.atol,output=args.output,reference=args.reference,target_unit=args.target_unit,target_atol=args.target_atol,
-          training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest)).resolve())
+          training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest,replicate_tol=args.replicate_tol,ad_k=args.ad_k,ad_percentile=args.ad_percentile,
+          cliff_similarity=args.cliff_similarity,cliff_delta=args.cliff_delta)).resolve())
