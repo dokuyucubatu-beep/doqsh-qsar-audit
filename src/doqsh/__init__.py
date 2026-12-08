@@ -13,7 +13,7 @@ from rdkit.Chem import Descriptors
 from audit_model import audit as evidence, number, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
-from . import refit, audit_evidence, applicability, standardized, cliffs
+from . import refit, audit_evidence, applicability, standardized, cliffs, ad_diagnostics
 from .rows import csv_safe, is_masked
 from .uncertainty import conformal_intervals
 from .models import (FORMAT_V2, Model, available_descriptors, export_model, featurize,
@@ -334,11 +334,20 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile)
     report["applicability_domain_knn"]=knn_ad
     extra+=applicability.knn_section(knn_ad)
-    cliff_preds={r["row"]:r["replayed"] for r in results if r["replayed"] is not None}
+    train_preds={}
     tr_ok=[t for t in science_train if t[1] is not None]
     if tr_ok:
         tp=np.asarray(replay.predict(np.vstack([t[0] for t in tr_ok])),dtype=float).reshape(-1)
-        cliff_preds.update({t[3]:float(p) for t,p in zip(tr_ok,tp) if np.isfinite(p)})
+        train_preds={t[3]:float(p) for t,p in zip(tr_ok,tp) if np.isfinite(p)}
+    desc_ad=ad_diagnostics.descriptor_domain(replay,science_train,pending,records,masked_rows,ad_percentile,
+        report["counts"]["train"]-masked_train,scientific)
+    local=ad_diagnostics.local_error(records,results,[i for idx in train.values() for i in idx],train_preds,point,
+        masked_rows,ad_k,scientific)
+    ad_perf=ad_diagnostics.performance(results,knn_ad,scientific_results,desc_ad,masked_rows,_score)
+    report.update(applicability_domain_descriptor=desc_ad,local_error=local,applicability_performance=ad_perf)
+    extra+=ad_diagnostics.descriptor_section(desc_ad)+ad_diagnostics.local_section(local)+ad_diagnostics.performance_section(ad_perf)
+    cliff_preds={r["row"]:r["replayed"] for r in results if r["replayed"] is not None}
+    cliff_preds.update(train_preds)
     cliff_result=cliffs.analyze(records,keyed,point,results,cliff_preds,cliff_similarity,cliff_delta,target_unit)
     report["activity_cliffs"]=cliff_result
     extra+=cliffs.cliff_section(cliff_result)
@@ -418,8 +427,8 @@ def cli():
     a.add_argument("--atol",type=float,default=1e-6)
     a.add_argument("--training-recipe",help="Optional JSON training recipe")
     a.add_argument("--permutations",type=int,default=19)
-    a.add_argument("--ad-k",type=int,default=applicability.AD_K_DEFAULT,help="Neighbours for the kNN applicability domain")
-    a.add_argument("--ad-percentile",type=float,default=applicability.AD_PERCENTILE_DEFAULT,help="Percentile of training leave-one-out kNN distances used as threshold")
+    a.add_argument("--ad-k",type=int,default=applicability.AD_K_DEFAULT,help="Neighbours for the kNN applicability domain and the local error analysis")
+    a.add_argument("--ad-percentile",type=float,default=applicability.AD_PERCENTILE_DEFAULT,help="Percentile of training distances used as kNN (leave-one-out) and Mahalanobis threshold")
     a.add_argument("--replicate-tol",type=float,default=audit_evidence.REPLICATE_TOL_DEFAULT,
                    help="Spread (in y units) above which repeated structures are flagged. Adjustable default, not a scientific threshold.")
     a.add_argument("--cliff-similarity",type=float,default=cliffs.CLIFF_SIMILARITY_DEFAULT,
