@@ -146,3 +146,10 @@ class EarlyValidationTests(unittest.TestCase):
         f.write_text("smiles,split,y,y_pred\n")
         with self.assertRaisesRegex(ValueError,"no records"):
             doqsh.audit(f,self.model,output=self.p/"o")
+
+
+def test_installed_version_matches_source_constant():
+    from importlib.metadata import version
+    import doqsh
+    assert version("doqsh") == doqsh.__version__
+    assert ".dev" not in doqsh.__version__
