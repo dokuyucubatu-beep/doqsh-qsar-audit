@@ -1,4 +1,5 @@
 import json,tempfile,unittest
+from html import escape as html_escape
 from pathlib import Path
 import numpy as np
 from sklearn.linear_model import LinearRegression,Ridge
@@ -50,3 +51,36 @@ class ScienceTests(unittest.TestCase):
                       training_recipe={"estimator":"Ridge","params":{"alpha":1000}})
         r=json.loads(p.with_name("audit.json").read_text(encoding="utf8"))
         self.assertGreater(r["scientific_checks"]["robustness"]["refit_max_error"],1e-6)
+    def _skip_texts(self,name,recipe):
+        base=Path(doqsh.__file__).parent/"example"
+        p=doqsh.audit(base/"data.csv",base/"model.json",output=self.p/name,training_recipe=recipe)
+        r=json.loads(p.with_name("audit.json").read_text(encoding="utf8"))
+        return r["scientific_checks"]["robustness"],r["classical_validation"]["loo"],p.read_text(encoding="utf8")
+    def test_skip_reason_missing_recipe(self):
+        rob,loo,html=self._skip_texts("norecipe",None)
+        for text in (rob["detail"],loo["reason"]):
+            self.assertIn("No training recipe was provided",text)
+            self.assertNotIn("not supported",text)
+        self.assertEqual(rob["reason_code"],"recipe_missing")
+        self.assertEqual(loo["reason_code"],"recipe_missing")
+    def test_skip_reason_unsupported_model_class(self):
+        rob,loo,html=self._skip_texts("xgb",{"estimator":"XGBRegressor","params":{}})
+        for text in (rob["detail"],loo["reason"]):
+            self.assertIn("XGBRegressor",text)
+            self.assertIn("not supported",text)
+            self.assertIn("RandomForestRegressor",text)
+            self.assertNotIn("recipe was provided",text)
+            self.assertNotIn("Unsupported training recipe.",text)
+        self.assertEqual(rob["reason_code"],"unsupported_model_class")
+        self.assertEqual(loo["reason_code"],"unsupported_model_class")
+        self.assertIn(html_escape(loo["reason"]),html)
+    def test_missing_recipe_for_xgboost_like_model_says_unsupported(self):
+        from doqsh import science,validation
+        spec={"format":"doqsh-model-v2","features":self.f,"preprocess":None,
+              "estimator":{"type":"tree_ensemble","combine":"sum","base":0.0,"learning_rate":1.0,"accumulate":"float32",
+                           "trees":[{"left":[-1],"right":[-1],"feature":[-1],"threshold":[0.0],"value":[1.0]}]}}
+        m=doqsh.load_model(spec)
+        rows=[(self.X[i],float(i),"g%d"%(i%3),i) for i in range(len(self.y))]
+        for text in (science.robustness(m,rows,None,3)["detail"],validation.loo(m,rows,None,False,list("abcdef"))["reason"]):
+            self.assertIn("XGBoost",text)
+            self.assertIn("not supported",text)

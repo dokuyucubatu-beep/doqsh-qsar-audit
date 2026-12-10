@@ -47,6 +47,14 @@ class CliffTests(EvidenceBase):
         self.assertEqual(self.cl(data)["n_cliff_pairs"], 0)
         self.assertEqual(self.cl(data, cliff_delta=0.5)["n_cliff_pairs"], 1)
 
+    def test_delta_threshold_is_not_lost_to_float_rounding(self):
+        for lo, hi in ((7.2, 8.2), (7.3, 8.3), (7.0, 8.0)):
+            within = self.cl(f"{A},train,{lo},\n{B},train,{hi},\n", cliff_delta=1.0)
+            self.assertEqual(within["n_cliff_pairs"], 1, (lo, hi))
+            cross = self.cl(meta_rows([(A, "train", lo, "=", "nM", "T1"), (B, "test", hi, "=", "nM", "T1")]),
+                            header=META, cliff_delta=1.0)
+            self.assertEqual(cross["scopes"]["train_vs_test"]["n_cliff_pairs"], 1, (lo, hi))
+
     def test_default_threshold_is_not_reached_by_these_pairs(self):
         r = self.run_csv(f"{A},train,5.0,\n{B},train,8.0,\n")["activity_cliffs"]
         self.assertEqual((r["cliff_similarity"], r["cliff_delta"]), (0.85, 1.0))

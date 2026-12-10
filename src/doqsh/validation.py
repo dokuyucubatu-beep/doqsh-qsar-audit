@@ -3,7 +3,7 @@ import numpy as np
 from html import escape
 from sklearn.base import clone
 from sklearn.model_selection import LeaveOneOut, LeaveOneGroupOut
-from .science import build
+from .science import build, recipe_problem
 
 def ratio(a,b):
     return float(a/b) if b>0 else None
@@ -67,7 +67,8 @@ def metrics(y,p,train=(),qloo=None):
 
 def loo(model,rows,recipe,incomplete,keys):
     skip=lambda reason:dict(status="skipped",reason=reason)
-    if recipe is None:return skip("No training recipe was provided.")
+    problem=recipe_problem(recipe,model)
+    if problem:return dict(status="skipped",reason_code=problem[0],reason=problem[1])
     if incomplete or len(rows)<3 or any(r[1] is None for r in rows):
         return skip("At least three complete training records are required.")
     X=np.vstack([r[0] for r in rows]); y=np.array([r[1] for r in rows])

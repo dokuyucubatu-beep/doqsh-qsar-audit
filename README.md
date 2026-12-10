@@ -6,7 +6,7 @@ DoQSh produces a local audit report from the molecules, measurements and predict
 
 **DeepChem and other regression models.** For an external CSV, `doqsh predictions predictions.csv --output report` is sufficient. To re-run a trained DeepChem model, use the Python call in the [DeepChem guide](docs/DEEPCHEM.md).
 
-**XGBoost models.** With `python -m pip install ".[xgboost]"`, `doqsh.export_model` also writes a fitted `XGBRegressor` (`objective="reg:squarederror"`) as a JSON model file. The audit replays it with numpy only, so xgboost is not needed to run `doqsh audit`. Details are in the [scientific guide](docs/BILIMSEL-KILAVUZ.md).
+**XGBoost models.** With `python -m pip install ".[xgboost]"`, `doqsh.export_model` also writes a fitted `XGBRegressor` (`objective="reg:squarederror"`) as a JSON model file. The audit replays it with numpy only, so xgboost is not needed to run `doqsh audit`. LOO and Y-scrambling retrain the model and do not support XGBoost; a training recipe does not enable them. Details are in the [scientific guide](docs/BILIMSEL-KILAVUZ.md).
 
 **Current version 0.3.0a10, alpha.** If you are taking over development, read the [handover note](docs/DEVIR.md) first, then the [three-model comparison](outputs/DoQSh-cok-modelli/rapor.md). The automated report does not constitute OECD certification.
 
@@ -45,6 +45,7 @@ The audit uses the recorded stereochemistry; it does not infer unknown configura
 
 - For supported JSON models: prediction reproduction, out-of-tolerance differences, missing predictions and the row number of every difference.
 - Cross-set overlap by canonical structure, shared scaffolds and the nearest training neighbour.
+- Applicability domain: kNN Tanimoto distance, leverage with a Williams plot and Mahalanobis distance (descriptor models), local neighbour error and scores inside against outside the domain.
 - For observed–predicted pairs: RMSEP, MAE, CCC, Pearson r², external Q², Roy metrics and Golbraikh–Tropsha criteria.
 - When suitable data and a training recipe are provided: LOO, scaffold-based validation and Y-randomization, which require refitting. Explanation, reference-measurement, prediction-interval and training-record checks have their own input requirements. Evidence that is not provided should be stated in the report.
 
