@@ -31,8 +31,7 @@ Only files from this repository are used, nothing is downloaded:
 
 - `models/` model JSON files and the matching prediction CSV for each model.
 - `run_all.py` rebuilds the models and runs the audits.
-- `audits/<model>/audit.json` for all five models.
-- `audits/m1_ridge_desc_esol/report.html` and `audits/m4_svr_desc_cdk2/report.html`.
+- `audits/<model>/`: the full audit output for each of the five models: `audit.json`, `report.html`, `records.csv`, `stereo_pairs.csv`, and `loo_predictions.csv` (absent for m5, where LOO is skipped).
 
 ## Re-running
 

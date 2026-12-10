@@ -9,7 +9,7 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 ### Added
 - `examples/five-models/`: five exported regression models (Ridge, RandomForest,
   GradientBoosting, SVR, XGBoost) on the bundled ESOL and CDK2 data, a script that
-  rebuilds and audits them, their `audit.json` files and two sample reports.
+  rebuilds and audits them, their `audit.json` files and the full per-model outputs (reports, records, LOO predictions).
 
 ## [0.3.0a10] - 2026-12-06
 
