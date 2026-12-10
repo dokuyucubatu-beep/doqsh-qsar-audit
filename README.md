@@ -45,6 +45,7 @@ The audit uses the recorded stereochemistry; it does not infer unknown configura
 
 - For supported JSON models: prediction reproduction, out-of-tolerance differences, missing predictions and the row number of every difference.
 - Cross-set overlap by canonical structure, shared scaffolds and the nearest training neighbour.
+- Applicability domain: kNN Tanimoto distance, leverage with a Williams plot and Mahalanobis distance (descriptor models), local neighbour error and scores inside against outside the domain.
 - For observed–predicted pairs: RMSEP, MAE, CCC, Pearson r², external Q², Roy metrics and Golbraikh–Tropsha criteria.
 - When suitable data and a training recipe are provided: LOO, scaffold-based validation and Y-randomization, which require refitting. Explanation, reference-measurement, prediction-interval and training-record checks have their own input requirements. Evidence that is not provided should be stated in the report.
 
