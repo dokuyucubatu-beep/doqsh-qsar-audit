@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project is
 alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 
+## [Unreleased]
+
+### Added
+- `examples/five-models/`: five exported regression models (Ridge, RandomForest,
+  GradientBoosting, SVR, XGBoost) on the bundled ESOL and CDK2 data, a script that
+  rebuilds and audits them, their `audit.json` files and two sample reports.
+
 ## [0.3.0a10] - 2026-12-06
 
 The release date is a placeholder and must be set to the actual release day.
