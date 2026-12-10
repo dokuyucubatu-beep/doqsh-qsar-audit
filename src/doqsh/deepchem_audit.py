@@ -9,7 +9,7 @@ from rdkit import Chem
 
 from audit_model import audit, check_headers, digest, read_csv_text, render
 from .validation import metrics
-from . import stereo
+from . import stereo, ad_diagnostics
 from .rows import weight as _weight
 
 
@@ -88,6 +88,10 @@ def _save(data, rows, values, output, provenance, atol=None):
     compared = [r for r in records if r["mismatch"] is not None]
     result["comparison"] = dict(n=len(compared), mismatches=sum(r["mismatch"] for r in compared), atol=atol)
     result["records"] = records
+    result.update(ad_diagnostics.predictions_only())
+    result["findings"].append(dict(title="Leverage, Mahalanobis distance and applicability diagnostics",
+        status="Not run", detail=result["applicability_domain_descriptor"]["reason"] + " "
+        + result["local_error"]["reason"]))
     result["not_run"] = ["LOO", "Y-randomization", "scaffold CV", "SHAP", "uncertainty calibration"]
     result["findings"].append(dict(title="Refitting and explainability", status="Not run",
                                    detail=", ".join(result["not_run"])))

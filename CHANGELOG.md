@@ -6,6 +6,20 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 
 ## [Unreleased]
 
+### Added
+- Evidence checks in the audit: within-set replicate and conflicting
+  measurements, training-fit statistics, a reproducibility record in
+  `audit.json`, baseline comparison and residual diagnostics (#21).
+- kNN applicability domain, flagging of records that match only after salt and
+  tautomer standardization (nothing is removed or averaged), and activity-cliff
+  analysis with target, unit and measurement-type consistency checks (#21).
+- Leverage with Williams plot, Mahalanobis distance, local prediction error and
+  a performance comparison inside and outside the applicability domain.
+
+### Changed
+- The default number of Y-scrambling permutations is now 199 instead of 19, so
+  the smallest possible p-value is 0.005 instead of 0.05 (#20).
+
 ### Fixed
 - The `doqsh` command prints `doqsh: error: <message>` and exits with code 1 for bad input (missing files, invalid
   JSON, a model file that is not a JSON object, an existing output folder) instead of a traceback; `--debug` shows the
