@@ -1,0 +1,47 @@
+# NOT ACTIVE YET: this workflow must not be run until a Trusted Publisher and a
+# `pypi` environment are defined on the PyPI side (PyPI project settings ->
+# Publishing -> add a GitHub publisher for owner dokuyucubatu-beep, repository
+# doqsh-qsar-audit, workflow release.yml, environment pypi) and the `pypi`
+# environment exists in the GitHub repository settings.
+# (PyPI tarafında Trusted Publisher ve `pypi` environment tanımlanana kadar
+# çalıştırılmamalı.) It only runs when a GitHub release is published or when
+# started by hand; nothing here runs on push or pull request.
+name: Release to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build twine
+          python -m build
+      - name: Check the metadata with twine
+        run: python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # required for PyPI Trusted Publishing (OIDC); no API token is stored
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

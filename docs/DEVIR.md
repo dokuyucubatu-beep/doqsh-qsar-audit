@@ -6,19 +6,19 @@
 2. Read the results in the [multi-model report](../outputs/DoQSh-cok-modelli/rapor.md) (in Turkish). Use the [score table](../outputs/DoQSh-cok-modelli/sonuclar/vaka-puanlari.csv) to confirm known gaps. NA means no decision could be taken from that call.
 3. Before a change, run the tests in the repository root and the separate pilot tests. Then run your own trial in a new output folder. Keep the archived reports as the baseline for comparison.
 
-## First three tasks and acceptance criteria
+## Task table and acceptance criteria
 
 | Priority | Task | Done when |
 |---|---|---|
-| 1 | Integrate within-set duplicates into the main report | Scan the training, test and external sets separately. Show the IDs of both rows, both measurements and the difference. Do not delete records. The three positive and three negative tasks caught by the [trial script](../outputs/DoQSh-cok-modelli/ek_kontrol.py) must pass, plus extra tests that shuffle the input row order. |
-| 2 | Allow direct input from a published table into the audit | Measurement–prediction pairs must be scorable without a model file. A fixed equation with named descriptors and coefficients must also be runnable. Give a clear error if a feature name or unit is missing. Report both paths separately from replay from SMILES. |
+| 1 | Integrate within-set duplicates into the main report | **Done (#21).** The main audit has `replicate_measurements`: it scans the training, test and external sets separately, lists the row numbers, `record_id` values, measured values and spread of each group, and deletes nothing (see `src/doqsh/audit_evidence.py` and the scientific guide). Not re-checked against the [trial script](../outputs/DoQSh-cok-modelli/ek_kontrol.py) or with row-order shuffling tests for this note. |
+| 2 | Allow direct input from a published table into the audit | **Partly present:** `doqsh predictions` audits a prediction table without a model file. Whether the fixed-equation path and the missing-feature/unit errors below are covered was not checked. Measurement–prediction pairs must be scorable without a model file. A fixed equation with named descriptors and coefficients must also be runnable. Give a clear error if a feature name or unit is missing. Report both paths separately from replay from SMILES. |
 | 3 | Compare the claim in a paper with the computed value | Metric, definition, set, sample size, tolerance and source table must be stored together. The difference must show in the PI3Kγ RMSEP and PIM-1 MSE examples. No false alarm may be raised for the PIM-1 training MSE example. |
 
-The existing prototype for the first task **is not a feature of the main package**. For the second task, the current basic table audit is in `audit_model.py`. For the third task, the threshold in the competitor comparison script is only for the controlled experiment. Do not carry it over as a universal tolerance.
+The first task is now part of the main package (see the table). For the second task, `doqsh predictions` covers measurement-prediction pairs; the basic table audit is also in `audit_model.py`. For the third task, the threshold in the competitor comparison script is only for the controlled experiment. Do not carry it over as a universal tolerance.
 
 ## Last known comparison
 
-DoQSh 0.3.0a9 found the six error tasks it gave a decision on. It had no ready decision on the three within-set duplicate tasks. ProQSAR 0.0.9 found nine, with extra standardization and row-matching code. Neither tool raised false alarms on its scored negatives. puqsar was run on the interval-building task. These small datasets, partly seen during development, do not provide a general product ranking.
+The comparison below was run with DoQSh 0.3.0a9, before within-set duplicates entered the main package (#21); the current source (0.3.0a10 plus Unreleased changes) has not been re-run against it. DoQSh 0.3.0a9 found the six error tasks it gave a decision on. It had no ready decision on the three within-set duplicate tasks. ProQSAR 0.0.9 found nine, with extra standardization and row-matching code. Neither tool raised false alarms on its scored negatives. puqsar was run on the interval-building task. These small datasets, partly seen during development, do not provide a general product ranking.
 
 ## Using the archive
 

@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project is
 alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 
+## [Unreleased]
+
+### Added
+- CI: the `pip install` workflow now builds the sdist and wheel, runs
+  `twine check --strict`, installs the wheel into a clean virtual environment
+  (Ubuntu and Windows) and runs `doqsh --help` and the demo audit from it. A
+  separate job runs the pilot tests with pandas and scipy and fails if they skip.
+- `.github/workflows/release.yml`: PyPI Trusted Publishing workflow (release
+  published or manual start; `pypi` environment, `id-token: write`). It is
+  prepared only and must not be run until the Trusted Publisher and the `pypi`
+  environment are defined.
+
+### Changed
+- README links and images are absolute GitHub URLs, so they also work on PyPI.
+- `docs/DEVIR.md` reflects that within-set duplicates are in the main package (#21).
+
+### Fixed
+- The installed-version consistency test is now a `unittest` test case; before, test
+  discovery never ran it.
+- `docs/BILIMSEL-KILAVUZ.md` names the working command for the legacy tests
+  (`python -m unittest -v tests.legacy.test_audit`).
+
 ## [0.3.0a10] - 2026-12-06
 
 The release date is a placeholder and must be set to the actual release day.
