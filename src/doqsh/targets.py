@@ -7,6 +7,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
+from audit_model import check_headers, read_csv_text
 from .rows import csv_safe
 
 # Scale to kJ/mol. No guessing of log bases, endpoints or dimension.
@@ -35,9 +36,10 @@ def compare(rows, reference, target_unit, tolerance):
         raise ValueError("The measurement audit requires the compound_id, smiles, y and split columns.")
     source = Path(reference)
     index = defaultdict(list)
-    with source.open(encoding="utf-8-sig",newline="") as f:
+    with read_csv_text(source) as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
+        check_headers(fields, ("compound_id","smiles","y","unit"), source)
         if len(fields)!=len(set(fields)) or not {"compound_id","smiles","y","unit"} <= set(fields):
             raise ValueError("The reference CSV columns must be compound_id, smiles, y, unit.")
         for i, item in enumerate(reader, 2):

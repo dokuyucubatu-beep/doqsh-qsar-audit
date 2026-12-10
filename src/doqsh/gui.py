@@ -1,13 +1,30 @@
 """Local one-button scientific audit. Tk is only imported when launching."""
-def main():
-    import tkinter as tk
-    from tkinter import ttk, filedialog, messagebox
+import argparse
+import sys
+
+
+def main(argv=None):
+    # Arguments are handled before tkinter is imported so that --help never opens a window.
+    argparse.ArgumentParser(prog="doqsh-gui", description="Open the DoQSh desktop window (a graphical display is required). "
+                            "For command-line use run: doqsh audit --help").parse_args(argv)
+    try:
+        import tkinter as tk
+        from tkinter import ttk, filedialog, messagebox
+    except ImportError:
+        sys.exit("doqsh-gui: error: tkinter is not available in this Python. Install a Python build with Tk, or use the 'doqsh' command.")
+    try:
+        root = tk.Tk()
+    except tk.TclError as e:
+        sys.exit(f"doqsh-gui: error: no graphical display available ({e}). Use the 'doqsh' command instead.")
+    _run(root, tk, ttk, filedialog, messagebox)
+
+
+def _run(root, tk, ttk, filedialog, messagebox):
     from concurrent.futures import ThreadPoolExecutor
     from datetime import datetime
     from pathlib import Path
     import webbrowser
     from . import audit,demo
-    root=tk.Tk()
     root.title("DoQSh · Scientific model audit")
     box=ttk.Frame(root,padding=18); box.pack(fill="both",expand=True)
     ttk.Label(box,text="DoQSh",font=("Segoe UI",20)).grid(sticky="w")

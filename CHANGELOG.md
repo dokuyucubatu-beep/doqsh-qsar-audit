@@ -7,6 +7,20 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 ## [Unreleased]
 
 ### Added
+- Evidence checks in the audit: within-set replicate and conflicting
+  measurements, training-fit statistics, a reproducibility record in
+  `audit.json`, baseline comparison and residual diagnostics (#21).
+- kNN applicability domain, flagging of records that match only after salt and
+  tautomer standardization (nothing is removed or averaged), and activity-cliff
+  analysis with target, unit and measurement-type consistency checks (#21).
+- Leverage with Williams plot, Mahalanobis distance, local prediction error and
+  a performance comparison inside and outside the applicability domain.
+- `examples/five-models/`: five exported regression models (Ridge, RandomForest,
+  GradientBoosting, SVR, XGBoost) on the bundled ESOL and CDK2 data, a script that
+  rebuilds and audits them, their `audit.json` files and the full per-model outputs (reports, records, LOO predictions).
+  `run_all.py` writes prediction tables with LF line endings so the SHA-256 recorded in
+  `audit.json` matches the committed CSV; a test checks the bytes (the stored audits were
+  recorded before that and were not regenerated).
 - CI: the `pip install` workflow now builds the sdist and wheel, runs
   `twine check --strict`, installs the wheel into a clean virtual environment
   (Ubuntu and Windows) and runs `doqsh --help` and the demo audit from it. A
@@ -17,10 +31,27 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
   environment are defined.
 
 ### Changed
+- The default number of Y-scrambling permutations is now 199 instead of 19, so
+  the smallest possible p-value is 0.005 instead of 0.05 (#20).
 - README links and images are absolute GitHub URLs, so they also work on PyPI.
 - `docs/DEVIR.md` reflects that within-set duplicates are in the main package (#21).
 
 ### Fixed
+- The `doqsh` command prints `doqsh: error: <message>` and exits with code 1 for bad input (missing files, invalid
+  JSON, a model file that is not a JSON object, an existing output folder) instead of a traceback; `--debug` shows the
+  traceback. The exit code 2 for blocked `intervals` reports is unchanged.
+- The output folder is checked before the audit runs, not after it has finished.
+- CSV files that are not UTF-8 (Windows-1252, UTF-16) are refused with a message naming the file and the fix; UTF-8
+  with BOM is still read. Nothing is guessed.
+- Missing or misspelled CSV headers now name the missing columns and the headers found, and hint at a semicolon
+  separator, letter case, or surrounding or non-breaking spaces. Matching is as strict as before.
+- Y values so large that squared errors overflow raise a clear error instead of `OverflowError`.
+- Activity-cliff delta threshold: pairs exactly at the threshold (for example 7.2 and 8.2 with delta 1.0) are no longer
+  dropped by floating-point rounding, within a set and across sets.
+- `doqsh-gui --help` prints help instead of opening the window; without Tk or a display it exits with a clear message.
+- The audit no longer says the training recipe "was not provided" when the real cause is an unsupported model class
+  such as XGBoost. LOO and Y-scrambling skips now carry `reason_code` (`recipe_missing` or `unsupported_model_class`)
+  and name the supported classes.
 - The installed-version consistency test is now a `unittest` test case; before, test
   discovery never ran it.
 - `docs/BILIMSEL-KILAVUZ.md` names the working command for the legacy tests
