@@ -21,10 +21,20 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
   `run_all.py` writes prediction tables with LF line endings so the SHA-256 recorded in
   `audit.json` matches the committed CSV; a test checks the bytes (the stored audits were
   recorded before that and were not regenerated).
+- CI: the `pip install` workflow now builds the sdist and wheel, runs
+  `twine check --strict`, installs the wheel into a clean virtual environment
+  (Ubuntu and Windows) and runs `doqsh --help` and the demo audit from it. A
+  separate job runs the pilot tests with pandas and scipy and fails if they skip.
+- `.github/workflows/release.yml`: PyPI Trusted Publishing workflow (release
+  published or manual start; `pypi` environment, `id-token: write`). It is
+  prepared only and must not be run until the Trusted Publisher and the `pypi`
+  environment are defined.
 
 ### Changed
 - The default number of Y-scrambling permutations is now 199 instead of 19, so
   the smallest possible p-value is 0.005 instead of 0.05 (#20).
+- README links and images are absolute GitHub URLs, so they also work on PyPI.
+- `docs/DEVIR.md` reflects that within-set duplicates are in the main package (#21).
 
 ### Fixed
 - The `doqsh` command prints `doqsh: error: <message>` and exits with code 1 for bad input (missing files, invalid
@@ -42,6 +52,10 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 - The audit no longer says the training recipe "was not provided" when the real cause is an unsupported model class
   such as XGBoost. LOO and Y-scrambling skips now carry `reason_code` (`recipe_missing` or `unsupported_model_class`)
   and name the supported classes.
+- The installed-version consistency test is now a `unittest` test case; before, test
+  discovery never ran it.
+- `docs/BILIMSEL-KILAVUZ.md` names the working command for the legacy tests
+  (`python -m unittest -v tests.legacy.test_audit`).
 
 ## [0.3.0a10] - 2026-12-06
 

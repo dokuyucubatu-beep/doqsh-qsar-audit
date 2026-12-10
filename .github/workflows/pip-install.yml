@@ -52,7 +52,9 @@ jobs:
           test -s demo-report/audit.json
       # Run from outside the checkout so doqsh, audit_model and qsar_inspector are
       # imported from the installed package. Tests that need optional
-      # dependencies (pandas for tests/pilot) skip themselves.
+      # dependencies skip themselves (the pilot tests run in the `pilot` job).
+      # This is also the only place where VersionTests runs rather than skips:
+      # it compares the installed metadata version with doqsh.__version__.
       - name: Run the test suite against the installed package
         working-directory: ${{ runner.temp }}
         run: python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
@@ -60,3 +62,81 @@ jobs:
         run: |
           doqsh intervals examples/intervals-demo.csv --output interval-smoke
           test -s interval-smoke/intervals.csv
+
+  # Does the distribution we would upload to PyPI build, pass twine's metadata
+  # check, and work when installed from the built files (not from the checkout)?
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build twine
+          python -m build
+          ls -l dist
+      - name: Check the metadata and README rendering with twine
+        run: python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  wheel-install:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Install the wheel into a clean virtual environment
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-venv"
+          # Windows venvs put executables in Scripts/, others in bin/
+          if [ -d "$RUNNER_TEMP/wheel-venv/Scripts" ]; then BIN="$RUNNER_TEMP/wheel-venv/Scripts"; else BIN="$RUNNER_TEMP/wheel-venv/bin"; fi
+          echo "$BIN" > "$RUNNER_TEMP/wheel-bin.txt"
+          "$BIN/python" -m pip install dist/*.whl
+      # Run from outside the checkout (there is none here) so that nothing
+      # but the installed wheel can be imported.
+      - name: doqsh --help and demo audit from the wheel
+        working-directory: ${{ runner.temp }}
+        run: |
+          BIN="$(cat wheel-bin.txt)"
+          "$BIN/doqsh" --help
+          "$BIN/doqsh" demo --output wheel-demo
+          test -s wheel-demo/report.html
+          test -s wheel-demo/audit.json
+          "$BIN/python" -c "import doqsh; from importlib.metadata import version; assert version('doqsh') == doqsh.__version__, (version('doqsh'), doqsh.__version__)"
+
+  # The pilot tests (tests/pilot) need pandas and scipy, which are not package
+  # dependencies, so the jobs above skip them. Run them here and fail if they skip.
+  pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install . pandas scipy
+      - name: Run the pilot tests
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests/pilot -v 2>&1 | tee pilot.log
+          if grep -q "skipped=" pilot.log; then echo "pilot tests were skipped"; exit 1; fi

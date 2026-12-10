@@ -148,8 +148,13 @@ class EarlyValidationTests(unittest.TestCase):
             doqsh.audit(f,self.model,output=self.p/"o")
 
 
-def test_installed_version_matches_source_constant():
-    from importlib.metadata import version
-    import doqsh
-    assert version("doqsh") == doqsh.__version__
-    assert ".dev" not in doqsh.__version__
+class VersionTests(unittest.TestCase):
+    """Must be a TestCase method: unittest discovery ignores module-level test_ functions."""
+    def test_installed_version_matches_source_constant(self):
+        from importlib.metadata import PackageNotFoundError, version
+        try:
+            installed = version("doqsh")
+        except PackageNotFoundError:
+            self.skipTest("doqsh is not installed; run from an installed package (CI does)")
+        self.assertEqual(installed, doqsh.__version__)
+        self.assertNotIn(".dev", doqsh.__version__)

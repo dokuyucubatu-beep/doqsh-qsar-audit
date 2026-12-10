@@ -145,7 +145,7 @@ Example command-line use (the output folder must be new)
 
 ```powershell
 python audit_model.py examples/demo.csv examples/demo_model.json demo-report --metadata examples/demo_card.json
-python -m unittest -v test_audit
+python -m unittest -v tests.legacy.test_audit
 ```
 
 The UTF-8 CSV columns must be `smiles,split,y,y_pred`. Split labels take the values `train`, `test` and optionally `external`. Training predictions may be blank. At least one training row and one evaluation row are required. Performance is not computed with a missing target or prediction; the denominator is shown in the report. The external set is compared with both training and test records.
