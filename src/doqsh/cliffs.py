@@ -107,7 +107,7 @@ def _scan(scope, A, B, thr, dthr, preds, fps):
                 if b["key"] == a["key"]:
                     continue
                 ge_sim += 1
-                if abs(a["value"]-b["value"]) >= dthr:
+                if abs(a["value"]-b["value"]) >= dthr-1e-9:
                     out.append(_pair(scope, a, b, sims[j], preds, sims[j] >= 1.0))
         return examined, exact, out, ge_sim
     cb = Counter(m["key"] for m in B)
@@ -121,7 +121,7 @@ def _scan(scope, A, B, thr, dthr, preds, fps):
             if b["key"] == a["key"]:
                 continue
             ge_sim += 1
-            if abs(a["value"]-b["value"]) >= dthr:
+            if abs(a["value"]-b["value"]) >= dthr-1e-9:
                 out.append(_pair(scope, a, b, sims[j], preds, sims[j] >= 1.0))
     return examined, exact, out, ge_sim
 

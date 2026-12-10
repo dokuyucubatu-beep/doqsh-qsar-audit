@@ -8,7 +8,7 @@ from pathlib import Path
 
 from rdkit import Chem, rdBase
 
-from audit_model import digest
+from audit_model import check_headers, digest, read_csv_text
 from .extra_checks import fit_trace, neighborhood
 from .rows import weight
 
@@ -41,9 +41,10 @@ def _coverage(rows):
 
 
 def _read(path):
-    with Path(path).open(encoding="utf-8-sig", newline="") as f:
+    with read_csv_text(path) as f:
         rd = csv.DictReader(f)
         fields = rd.fieldnames or []
+        check_headers(fields, ("smiles","split","y","y_pred"), path)
         if len(set(fields)) != len(fields) or not {"smiles","split","y","y_pred"} <= set(fields):
             raise ValueError("The CSV needs smiles, split, y, y_pred and unique headers.")
         raw = list(rd)
