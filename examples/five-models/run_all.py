@@ -20,6 +20,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVR
 from xgboost import XGBRegressor
 
+from csvio import write_prediction_csv  # same folder as this script
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 args = sys.argv[1:]
@@ -75,12 +77,7 @@ for name, ds, feats, est in CASES:
     pred = np.full(len(ds), np.nan)
     pred[oka] = est.predict(Xa[oka])
     dp = OUT / "models" / f"{name}.csv"
-    with dp.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["smiles", "split", "y", "y_pred"])
-        for r, p in zip(ds, pred):
-            w.writerow([r["smiles"], r["split"], r["y"],
-                        "" if r["split"] == "train" or np.isnan(p) else repr(float(p))])
+    write_prediction_csv(dp, ds, pred)
     od = OUT / "audits" / name
     if od.exists():
         shutil.rmtree(od)
