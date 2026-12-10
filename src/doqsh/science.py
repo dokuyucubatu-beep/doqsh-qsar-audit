@@ -14,6 +14,25 @@ from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
 CLASSES={c.__name__:c for c in (LinearRegression,Ridge,Lasso,ElasticNet,SVR,NuSVR,
                                 RandomForestRegressor,ExtraTreesRegressor,GradientBoostingRegressor,DecisionTreeRegressor)}
 
+def _supported():
+    return ", ".join(CLASSES)
+
+def recipe_problem(recipe,model=None):
+    """Return (reason_code, message) when the retraining checks cannot run for lack of a usable recipe, else None."""
+    if recipe is None:
+        if getattr(model,"accumulate",None)=="float32":
+            return ("unsupported_model_class","The saved model looks like an exported XGBoost ensemble. LOO and Y-scrambling retrain the model, "
+                    "and XGBoost is not supported for retraining checks, so supplying a training recipe will not enable them. "
+                    f"Supported model classes: {_supported()}.")
+        return ("recipe_missing","No training recipe was provided, and none is inferred from the saved model. "
+                f"Pass one with --training-recipe (supported model classes: {_supported()}).")
+    if isinstance(recipe,dict) and recipe.get("estimator") not in CLASSES:
+        name=recipe.get("estimator")
+        note=" Supplying a recipe does not enable these checks for XGBoost." if "xgb" in str(name).lower() else ""
+        return ("unsupported_model_class",f"The training recipe names model class {name!r}, which is not supported for retraining checks "
+                f"(LOO, Y-scrambling).{note} Supported model classes: {_supported()}.")
+    return None
+
 def make_recipe(est, scaler):
     params=est.get_params(deep=False)
     if type(est) not in CLASSES.values() or not all(isinstance(v,(bool,int,float,str,type(None))) for v in params.values()):
@@ -71,7 +90,8 @@ def shap_values(model,X,T,ids):
                 additivity_error=float(np.max(np.abs(vals.sum(axis=1)+base-model.predict(queries)))))
 
 def robustness(model,rows,recipe,n):
-    if recipe is None:return dict(status="skipped",detail="The original training recipe was not provided. No training method was inferred from the coefficients.")
+    problem=recipe_problem(recipe,model)
+    if problem:return dict(status="skipped",reason_code=problem[0],detail=problem[1])
     if not rows or any(r[1] is None for r in rows):return dict(status="skipped",detail="Training targets are missing.")
     X=np.vstack([r[0] for r in rows]); y=np.array([r[1] for r in rows])
     g=np.array([r[2] for r in rows])

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project is
 alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 
+## [Unreleased]
+
+### Fixed
+- The audit no longer says the training recipe "was not provided" when the real cause is an unsupported model class
+  such as XGBoost. LOO and Y-scrambling skips now carry `reason_code` (`recipe_missing` or `unsupported_model_class`)
+  and name the supported classes.
+
 ## [0.3.0a10] - 2026-12-06
 
 The release date is a placeholder and must be set to the actual release day.
