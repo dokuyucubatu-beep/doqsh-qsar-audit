@@ -6,7 +6,7 @@ DoQSh produces a local audit report from the molecules, measurements and predict
 
 **DeepChem and other regression models.** For an external CSV, `doqsh predictions predictions.csv --output report` is sufficient. To re-run a trained DeepChem model, use the Python call in the [DeepChem guide](docs/DEEPCHEM.md).
 
-**XGBoost models.** With `python -m pip install ".[xgboost]"`, `doqsh.export_model` also writes a fitted `XGBRegressor` (`objective="reg:squarederror"`) as a JSON model file. The audit replays it with numpy only, so xgboost is not needed to run `doqsh audit`. Details are in the [scientific guide](docs/BILIMSEL-KILAVUZ.md).
+**XGBoost models.** With `python -m pip install ".[xgboost]"`, `doqsh.export_model` also writes a fitted `XGBRegressor` (`objective="reg:squarederror"`) as a JSON model file. The audit replays it with numpy only, so xgboost is not needed to run `doqsh audit`. LOO and Y-scrambling retrain the model and do not support XGBoost; a training recipe does not enable them. Details are in the [scientific guide](docs/BILIMSEL-KILAVUZ.md).
 
 **Current version 0.3.0a10, alpha.** If you are taking over development, read the [handover note](docs/DEVIR.md) first, then the [three-model comparison](outputs/DoQSh-cok-modelli/rapor.md). The automated report does not constitute OECD certification.
 

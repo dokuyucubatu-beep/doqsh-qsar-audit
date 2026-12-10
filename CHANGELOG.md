@@ -33,6 +33,9 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 - Activity-cliff delta threshold: pairs exactly at the threshold (for example 7.2 and 8.2 with delta 1.0) are no longer
   dropped by floating-point rounding, within a set and across sets.
 - `doqsh-gui --help` prints help instead of opening the window; without Tk or a display it exits with a clear message.
+- The audit no longer says the training recipe "was not provided" when the real cause is an unsupported model class
+  such as XGBoost. LOO and Y-scrambling skips now carry `reason_code` (`recipe_missing` or `unsupported_model_class`)
+  and name the supported classes.
 
 ## [0.3.0a10] - 2026-12-06
 
