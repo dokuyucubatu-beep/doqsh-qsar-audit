@@ -3,6 +3,7 @@ import argparse
 import csv
 import hashlib
 import html
+import io
 import json
 import math
 from collections import Counter, defaultdict
@@ -10,6 +11,43 @@ from pathlib import Path
 
 from rdkit import Chem, rdBase
 from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
+
+
+def read_csv_text(path):
+    """Return the CSV text as a file-like object. Only UTF-8 (with or without BOM) is accepted.
+
+    Other encodings are refused with a message instead of being guessed at.
+    """
+    path = Path(path)
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as e:
+        kind = "UTF-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "a non-UTF-8 encoding such as Windows-1252/Latin-1"
+        raise ValueError(f"{path.name} is not valid UTF-8 (byte {e.start}); it looks like {kind}. "
+                         "Re-save it as CSV UTF-8 (in Excel: Save As > CSV UTF-8) and run again.") from None
+    return io.StringIO(text, newline="")
+
+
+def check_headers(fields, required, path):
+    """Raise a ValueError naming the missing columns and the headers that were found."""
+    fields = list(fields or [])
+    missing = [c for c in required if c not in fields]
+    if not missing:
+        return
+    found = ", ".join(repr(f) for f in fields) or "none"
+    msg = f"{Path(path).name}: missing required column(s): {', '.join(missing)}. Found: {found}."
+    hints = []
+    if len(fields) == 1 and any(d in fields[0] for d in ";\t|"):
+        d = next(d for d in ";\t|" if d in fields[0])
+        hints.append(f"The whole header was read as one column; the file seems to use {'a semicolon' if d == ';' else repr(d)} as separator. "
+                     "Save it with commas.")
+    for c in missing:
+        close = [f for f in fields if f.replace("\u00a0", " ").strip().lower() == c]
+        if close:
+            hints.append(f"{close[0]!r} differs from {c!r} only in letter case, spaces or a non-breaking space; "
+                         "column names must match exactly (lower case, no surrounding spaces).")
+    raise ValueError(msg + (" " + " ".join(hints) if hints else ""))
 
 
 def digest(path):
@@ -74,12 +112,12 @@ def audit(data, model, metadata=None, *, require_train=True):
             value or "The model card contains no description.")
 
     parts = {k: [] for k in ("train", "test", "external")}
-    with Path(data).open(encoding="utf-8-sig", newline="") as f:
+    with read_csv_text(data) as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
-        missing = {"smiles", "split", "y", "y_pred"} - set(fields)
-        if missing or len(set(fields)) != len(fields):
-            raise ValueError("Check the CSV headers. Required fields: smiles, split, y, y_pred.")
+        check_headers(fields, ("smiles", "split", "y", "y_pred"), data)
+        if len(set(fields)) != len(fields):
+            raise ValueError("Check the CSV headers: a column name appears more than once.")
         for i, row in enumerate(reader, 2):
             split = (row["split"] or "").strip().lower()
             if split not in parts or None in row:
@@ -134,9 +172,13 @@ def audit(data, model, metadata=None, *, require_train=True):
             "Acyclic structures are excluded from the comparison. This check does not show that cross-validation was done.")
         valid = [(y, p) for _, _, _, y, p in rows if y is not None and p is not None]
         n = len(valid)
-        total = sum((y-p)**2 for y,p in valid)
-        mean = sum(y for y,_ in valid)/n if n else None
-        ss = sum((y-mean)**2 for y,_ in valid)
+        try:
+            total = sum((y-p)**2 for y,p in valid)
+            mean = sum(y for y,_ in valid)/n if n else None
+            ss = sum((y-mean)**2 for y,_ in valid)
+        except OverflowError:
+            raise ValueError(f"A y or y_pred value in the {name} set is too large: squared errors overflow. "
+                             "Check the units or typos in those columns.") from None
         metrics[name] = dict(n_total=len(rows), n_scored=n, rmse=math.sqrt(total/n) if n else None,
                              mae=sum(abs(y-p) for y,p in valid)/n if n else None,
                              r2=1-total/ss if ss and n > 1 else None)
@@ -175,6 +217,8 @@ table{{border-collapse:collapse;width:100%}}th,td{{padding:.6em;text-align:left;
 def save(data, model, metadata, output):
     dest = Path(output)
     # A new report directory prevents accidental replacement of inputs or past audits.
+    if dest.exists():
+        raise FileExistsError(f"Output directory already exists: {dest}")
     report = audit(data, model, metadata)
     payload = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     page = render(report)

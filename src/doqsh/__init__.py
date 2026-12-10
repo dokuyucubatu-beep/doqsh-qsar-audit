@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import sys
 from collections import defaultdict
 from datetime import datetime
 from html import escape
@@ -10,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from audit_model import audit as evidence, number, render
+from audit_model import audit as evidence, check_headers, number, read_csv_text, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
 from . import refit, audit_evidence, applicability, standardized, cliffs, ad_diagnostics
@@ -26,6 +27,16 @@ FORMAT = "doqsh-linear-v1"
 # empirical p-value is 1/(permutations+1): 0.005 for 199, 0.05 for 19.
 DEFAULT_PERMUTATIONS = 199
 RDKIT_STATUS = {"same": "Same version", "different": "Version mismatch", "missing": "No version recorded"}
+
+
+def _load_json(path):
+    path=Path(path)
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path.name} is not valid JSON ({e.msg} at line {e.lineno}, column {e.colno}).") from None
+    except UnicodeDecodeError:
+        raise ValueError(f"{path.name} is not valid UTF-8. Save JSON files as UTF-8.") from None
 
 
 def features(mol):
@@ -69,19 +80,27 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     if not np.isfinite(ad_percentile) or not 0 < ad_percentile <= 100:
         raise ValueError("ad_percentile must be a number in (0, 100].")
     cliffs.validate(cliff_similarity, cliff_delta)
+    # Fail on an existing output folder before any computation, not after the audit has run.
+    dest = Path(output) if output else Path(datetime.now().strftime("doqsh-%Y%m%d-%H%M%S-%f"))
+    if dest.exists():
+        raise FileExistsError(f"Output directory already exists: {dest}. Choose a new folder name.")
     if (reference is None) != (target_unit is None):
         raise ValueError("The measurement audit needs reference and target_unit together.")
-    spec = json.loads(Path(model).read_text(encoding="utf-8-sig"))
+    spec = _load_json(model)
+    if not isinstance(spec, dict):
+        raise ValueError(f"The model file {Path(model).name} must contain a JSON object, not {type(spec).__name__}.")
     if type(permutations) is not int or permutations < 1:
         raise ValueError("The number of permutations must be a positive integer.")
     recipe=training_recipe if training_recipe is not None else spec.get("training_recipe")
     if isinstance(recipe,(str,Path)):
-        recipe=json.loads(Path(recipe).read_text(encoding="utf-8-sig"))
+        recipe=_load_json(recipe)
     science_train=[]
     replay = load_model(spec)
     rdkit = rdkit_check(replay.rdkit_version)
-    with Path(data).open(encoding="utf-8-sig",newline="") as handle:
-        records = list(csv.DictReader(handle))
+    with read_csv_text(data) as handle:
+        reader = csv.DictReader(handle)
+        check_headers(reader.fieldnames, ("smiles", "split", "y", "y_pred"), data)
+        records = list(reader)
     if not records:
         raise ValueError("The CSV has no records.")
     # Cheap input checks run before any heavy computation.
@@ -370,7 +389,6 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     if interval.get("unusable_rows"):extra+=f"<p>Records excluded from the interval calculation: {len(interval['unusable_rows'])}.</p>"
     page = render(report).replace("<h1>QSAR-Inspector</h1>",front+extra).replace("QSAR-Inspector audit","DoQSh audit")
     payload = json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)
-    dest = Path(output) if output else Path(datetime.now().strftime("doqsh-%Y%m%d-%H%M%S-%f"))
     dest.mkdir(parents=True,exist_ok=False)
     if "recipe_refit" in report:
         refit.write_predictions(dest,report["recipe_refit"])
@@ -408,18 +426,20 @@ def demo(output=None):
 
 def cli():
     parser=argparse.ArgumentParser(prog="doqsh")
+    common=argparse.ArgumentParser(add_help=False)
+    common.add_argument("--debug",action="store_true",help="Show the full traceback instead of a one-line error message")
     sub=parser.add_subparsers(dest="command",required=True)
-    d=sub.add_parser("demo")
-    uq=sub.add_parser("intervals",help="90 percent prediction intervals and group coverage for regression")
+    d=sub.add_parser("demo",parents=[common])
+    uq=sub.add_parser("intervals",parents=[common],help="90 percent prediction intervals and group coverage for regression")
     uq.add_argument("data")
     uq.add_argument("--output",required=True)
     uq.add_argument("--fit-manifest")
     uq.add_argument("--method",choices=["global","similarity"],default="global",
                     help="Shared half-width (global) or half-width per similarity group (similarity)")
-    table=sub.add_parser("predictions",help="Run the audit on externally supplied regression predictions")
+    table=sub.add_parser("predictions",parents=[common],help="Run the audit on externally supplied regression predictions")
     table.add_argument("data")
     table.add_argument("--output",required=True)
-    a=sub.add_parser("audit")
+    a=sub.add_parser("audit",parents=[common])
     a.add_argument("data")
     a.add_argument("--model",required=True)
     a.add_argument("--metadata")
@@ -443,6 +463,33 @@ def cli():
     for p in (d,a):
         p.add_argument("--output")
     args=parser.parse_args()
+    try:
+        _run(args)
+    except (OSError,ValueError,AttributeError,UnicodeError,json.JSONDecodeError) as e:
+        # Bad input is a user error: one clear line and exit code 1. --debug keeps the traceback.
+        if args.debug:
+            raise
+        print(f"doqsh: error: {_describe(e)}",file=sys.stderr)
+        raise SystemExit(1)
+
+
+def _describe(e):
+    if isinstance(e,FileNotFoundError):
+        return f"file not found: {e.filename or e}"
+    if isinstance(e,FileExistsError):
+        return str(e)
+    if isinstance(e,PermissionError):
+        return f"permission denied: {e.filename or e}"
+    if isinstance(e,json.JSONDecodeError):
+        return f"invalid JSON ({e.msg} at line {e.lineno}, column {e.colno}); check the model, recipe or card file"
+    if isinstance(e,UnicodeError):
+        return f"a text file is not valid UTF-8 ({e}). Save CSV and JSON files as UTF-8"
+    if isinstance(e,AttributeError):
+        return f"a JSON input has an unexpected structure ({e}); expected a JSON object"
+    return str(e)
+
+
+def _run(args):
     if args.command=="intervals":
         page=conformal_intervals(args.data,output=args.output,method=args.method,fit_manifest=args.fit_manifest)
         print(page.resolve())

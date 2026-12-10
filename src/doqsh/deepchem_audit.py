@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from rdkit import Chem
 
-from audit_model import audit, digest, render
+from audit_model import audit, check_headers, digest, read_csv_text, render
 from .validation import metrics
 from . import stereo, ad_diagnostics
 from .rows import weight as _weight
@@ -27,10 +27,11 @@ def _number(value, name, line, optional=False):
 
 def _read(data, replay):
     rows = []
-    with Path(data).open(encoding="utf-8-sig", newline="") as f:
+    with read_csv_text(data) as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
         required = {"smiles", "split", "y"} | (set() if replay else {"y_pred"})
+        check_headers(fields, sorted(required), data)
         if not required.issubset(fields) or len(fields) != len(set(fields)):
             raise ValueError(f"Check the CSV headers. Required fields: {sorted(required)}")
         for i, row in enumerate(reader, 2):

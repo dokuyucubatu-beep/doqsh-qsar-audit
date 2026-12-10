@@ -20,6 +20,20 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 - The default number of Y-scrambling permutations is now 199 instead of 19, so
   the smallest possible p-value is 0.005 instead of 0.05 (#20).
 
+### Fixed
+- The `doqsh` command prints `doqsh: error: <message>` and exits with code 1 for bad input (missing files, invalid
+  JSON, a model file that is not a JSON object, an existing output folder) instead of a traceback; `--debug` shows the
+  traceback. The exit code 2 for blocked `intervals` reports is unchanged.
+- The output folder is checked before the audit runs, not after it has finished.
+- CSV files that are not UTF-8 (Windows-1252, UTF-16) are refused with a message naming the file and the fix; UTF-8
+  with BOM is still read. Nothing is guessed.
+- Missing or misspelled CSV headers now name the missing columns and the headers found, and hint at a semicolon
+  separator, letter case, or surrounding or non-breaking spaces. Matching is as strict as before.
+- Y values so large that squared errors overflow raise a clear error instead of `OverflowError`.
+- Activity-cliff delta threshold: pairs exactly at the threshold (for example 7.2 and 8.2 with delta 1.0) are no longer
+  dropped by floating-point rounding, within a set and across sets.
+- `doqsh-gui --help` prints help instead of opening the window; without Tk or a display it exits with a clear message.
+
 ## [0.3.0a10] - 2026-12-06
 
 The release date is a placeholder and must be set to the actual release day.
