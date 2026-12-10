@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project is
 alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 
+## [Unreleased]
+
+### Added
+- Evidence checks in the audit: within-set replicate and conflicting
+  measurements, training-fit statistics, a reproducibility record in
+  `audit.json`, baseline comparison and residual diagnostics (#21).
+- kNN applicability domain, flagging of records that match only after salt and
+  tautomer standardization (nothing is removed or averaged), and activity-cliff
+  analysis with target, unit and measurement-type consistency checks (#21).
+- Leverage with Williams plot, Mahalanobis distance, local prediction error and
+  a performance comparison inside and outside the applicability domain.
+
+### Changed
+- The default number of Y-scrambling permutations is now 199 instead of 19, so
+  the smallest possible p-value is 0.005 instead of 0.05 (#20).
+
 ## [0.3.0a10] - 2026-12-06
 
 The release date is a placeholder and must be set to the actual release day.
