@@ -9,7 +9,7 @@
   "inputs": {
     "data": {
       "name": "m2_rf_morgan_esol.csv",
-      "sha256": "48db9e7d1776f47d14cbec94f3bfca6c91126ae39f8b52546493675884bed73e"
+      "sha256": "50f152be4a18d0411ae667760a6feffe6b6d7007aad56dd84a37cb872246f3dd"
     },
     "model": {
       "name": "m2_rf_morgan_esol.json",
@@ -3213,6 +3213,870 @@
       }
     ]
   },
+  "applicability_domain_descriptor": {
+    "descriptors": [],
+    "p": 0,
+    "percentile": 95.0,
+    "space_note": "Descriptor space: the model's own RDKit descriptors, as listed, one column each. Leverage and Mahalanobis distance do not change under the model's centring and scaling. The mean, covariance and thresholds come from the training rows with computable descriptors (w > 0); other positive w values are not used as weights.",
+    "note": "Leverage h = x'(X'X)^-1 x with an intercept column in the training matrix X; warning value h* = 3(p+1)/n for p descriptors and n training rows (a QSAR convention, not a regulatory threshold). Mahalanobis distance uses the training mean and sample covariance (n-1). The two are one quantity, h = 1/n + d^2/(n-1), so they are not independent evidence; only the cut-off differs: the Mahalanobis cut-off is a percentile of the training rows' own (in-sample, therefore optimistic) distances. Neither detects a gap or hole inside the descriptor cloud. High leverage does not show that a prediction is wrong.",
+    "status": "skipped",
+    "reason": "The model uses Morgan fingerprint features (512 columns). Leverage and covariance-based distance in sparse bit or count columns are not meaningful here, and restricting them to the descriptors would not describe the model's input space. See the kNN Tanimoto applicability domain.",
+    "leverage": {
+      "status": "skipped",
+      "reason": "The model uses Morgan fingerprint features (512 columns). Leverage and covariance-based distance in sparse bit or count columns are not meaningful here, and restricting them to the descriptors would not describe the model's input space. See the kNN Tanimoto applicability domain."
+    },
+    "mahalanobis": {
+      "status": "skipped",
+      "reason": "The model uses Morgan fingerprint features (512 columns). Leverage and covariance-based distance in sparse bit or count columns are not meaningful here, and restricting them to the descriptors would not describe the model's input space. See the kNN Tanimoto applicability domain."
+    },
+    "williams": {
+      "status": "skipped",
+      "reason": "The model uses Morgan fingerprint features (512 columns). Leverage and covariance-based distance in sparse bit or count columns are not meaningful here, and restricting them to the descriptors would not describe the model's input space. See the kNN Tanimoto applicability domain."
+    }
+  },
+  "local_error": {
+    "k_requested": 5,
+    "note": "Neighbours are chosen by Tanimoto similarity (Morgan radius 2, 2048 bits, chirality on), up to the k most similar; every molecule tied with the k-th is included. Training-neighbour error is the mean |prediction - observation| of the saved model on those training molecules: it is available without the record's own measurement, but it is in-sample and therefore optimistic, especially for flexible models; a record that is also in training counts its own copy. Evaluation-neighbour error uses the other records of the same set (the same canonical structure is excluded): it uses held-out measurements and is a description of where errors cluster, not something known at prediction time. Neighbours can be far away; read the similarity. Spearman correlations are descriptive, need at least 10 records, and have no p-value because records share neighbours.",
+    "status": "computed",
+    "n_training_pool": 140,
+    "splits": {
+      "test": {
+        "n": 30,
+        "mae": 0.7580250000000003,
+        "train_neighbours": {
+          "n": 30,
+          "median_neighbour_mae": 0.3751379999999995,
+          "median_similarity": 0.2874956014429699,
+          "spearman_with_abs_residual": {
+            "n": 30,
+            "rho": 0.22091212458286985
+          }
+        },
+        "evaluation_neighbours": {
+          "n": 30,
+          "median_neighbour_mae": 0.7089380000000002,
+          "median_similarity": 0.1462846692780903,
+          "spearman_with_abs_residual": {
+            "n": 30,
+            "rho": -0.10878754171301447
+          }
+        }
+      },
+      "external": {
+        "n": 15,
+        "mae": 1.447542,
+        "train_neighbours": {
+          "n": 15,
+          "median_neighbour_mae": 0.36377800000000143,
+          "median_similarity": 0.26761617161109874,
+          "spearman_with_abs_residual": {
+            "n": 15,
+            "rho": 0.2571428571428571
+          }
+        },
+        "evaluation_neighbours": {
+          "n": 15,
+          "median_neighbour_mae": 1.1736220000000004,
+          "median_similarity": 0.15095639736005412,
+          "spearman_with_abs_residual": {
+            "n": 15,
+            "rho": -0.6499999999999999
+          }
+        }
+      }
+    },
+    "records": [
+      {
+        "row": 142,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 2.6257599999999996,
+        "train_neighbour_mae": 0.4809100000000016,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3228864734299517,
+        "evaluation_neighbour_mae": 0.8975240000000007,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20372124607418723
+      },
+      {
+        "row": 143,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.8827899999999995,
+        "train_neighbour_mae": 0.5845299999999994,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.16357646549161955,
+        "evaluation_neighbour_mae": 0.9290420000000003,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.12368584913894612
+      },
+      {
+        "row": 144,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.7584799999999996,
+        "train_neighbour_mae": 0.33177571428571445,
+        "n_train_neighbours": 7,
+        "train_neighbour_similarity": 0.5329670329670331,
+        "evaluation_neighbour_mae": 0.9170459999999995,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.0834564656700363
+      },
+      {
+        "row": 145,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.0927299999999998,
+        "train_neighbour_mae": 0.36032833333333253,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.24545454545454545,
+        "evaluation_neighbour_mae": 0.7149159999999991,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.13313131313131313
+      },
+      {
+        "row": 146,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.68548,
+        "train_neighbour_mae": 0.458484,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.19299145299145298,
+        "evaluation_neighbour_mae": 0.9281300000000001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.09344389709906951
+      },
+      {
+        "row": 147,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.06916000000000011,
+        "train_neighbour_mae": 0.4924879999999998,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.1770489844683393,
+        "evaluation_neighbour_mae": 0.5054019999999998,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.16465366341585397
+      },
+      {
+        "row": 148,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.8697899999999987,
+        "train_neighbour_mae": 0.28952799999999834,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.34391941391941394,
+        "evaluation_neighbour_mae": 0.4717960000000014,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.1794480586933417
+      },
+      {
+        "row": 149,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.08052000000000148,
+        "train_neighbour_mae": 0.2690349999999997,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.31183862433862436,
+        "evaluation_neighbour_mae": 1.3417700000000008,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14746794871794872
+      },
+      {
+        "row": 150,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.180819999999998,
+        "train_neighbour_mae": 0.2234733333333342,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.34684343434343434,
+        "evaluation_neighbour_mae": 1.186512000000001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.19311437354915614
+      },
+      {
+        "row": 151,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.4760299999999993,
+        "train_neighbour_mae": 0.3026359999999991,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.14530149939566855,
+        "evaluation_neighbour_mae": 0.45287399999999955,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.12582804792107116
+      },
+      {
+        "row": 152,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.5316899999999984,
+        "train_neighbour_mae": 0.3940380000000026,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.28726279094700147,
+        "evaluation_neighbour_mae": 0.7029600000000013,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20002327421682264
+      },
+      {
+        "row": 153,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.3212900000000025,
+        "train_neighbour_mae": 0.26367800000000186,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.35192012288786484,
+        "evaluation_neighbour_mae": 1.158418,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.151519798468951
+      },
+      {
+        "row": 154,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.06504000000000154,
+        "train_neighbour_mae": 0.36377800000000143,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.2189606934907613,
+        "evaluation_neighbour_mae": 1.0762199999999997,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.13594217347956133
+      },
+      {
+        "row": 155,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.39473999999999965,
+        "train_neighbour_mae": 0.5374200000000003,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3644162480163427,
+        "evaluation_neighbour_mae": 1.0289879999999996,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.2104002061147372
+      },
+      {
+        "row": 156,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.2978099999999997,
+        "train_neighbour_mae": 0.5716120000000003,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.0845079365079365,
+        "evaluation_neighbour_mae": 0.7394117241379313,
+        "n_evaluation_neighbours": 29,
+        "evaluation_neighbour_similarity": 0.005476673427991886
+      },
+      {
+        "row": 157,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.170420000000001,
+        "train_neighbour_mae": 0.37362199999999984,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.41704561580781147,
+        "evaluation_neighbour_mae": 1.0262360000000004,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.15795505357518214
+      },
+      {
+        "row": 158,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.14677999999999924,
+        "train_neighbour_mae": 0.27201142857142757,
+        "n_train_neighbours": 7,
+        "train_neighbour_similarity": 0.26895206243032327,
+        "evaluation_neighbour_mae": 0.6923320000000011,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.1517709149895609
+      },
+      {
+        "row": 159,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 2.394250000000001,
+        "train_neighbour_mae": 0.49465000000000126,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.1162218282898898,
+        "evaluation_neighbour_mae": 1.4078340000000007,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.10112548224924611
+      },
+      {
+        "row": 160,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 2.6748500000000024,
+        "train_neighbour_mae": 0.368616000000001,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.1330368596212265,
+        "evaluation_neighbour_mae": 0.8567980000000001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.11389579759862778
+      },
+      {
+        "row": 161,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.6365000000000003,
+        "train_neighbour_mae": 0.37665399999999927,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.22773214285714288,
+        "evaluation_neighbour_mae": 0.956622000000001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14391347512509534
+      },
+      {
+        "row": 162,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 5.366639999999999,
+        "train_neighbour_mae": 0.2891166666666656,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.09362373737373737,
+        "evaluation_neighbour_mae": 1.0098685714285711,
+        "n_evaluation_neighbours": 7,
+        "evaluation_neighbour_similarity": 0.03749338624338624
+      },
+      {
+        "row": 163,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.9681200000000008,
+        "train_neighbour_mae": 0.40330200000000244,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.23376337947766518,
+        "evaluation_neighbour_mae": 0.46745600000000104,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.25898430475280565
+      },
+      {
+        "row": 164,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.43294000000000255,
+        "train_neighbour_mae": 0.38581200000000165,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.26761617161109874,
+        "evaluation_neighbour_mae": 1.2279920000000004,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.09102179403549267
+      },
+      {
+        "row": 165,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.09828000000000614,
+        "train_neighbour_mae": 0.1753960000000001,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.5838709350189873,
+        "evaluation_neighbour_mae": 1.0090749999999993,
+        "n_evaluation_neighbours": 6,
+        "evaluation_neighbour_similarity": 0.16425093470133031
+      },
+      {
+        "row": 166,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 3.2035800000000005,
+        "train_neighbour_mae": 0.22812200000000046,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.17523189014992294,
+        "evaluation_neighbour_mae": 0.4117960000000016,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.15330946238930912
+      },
+      {
+        "row": 167,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.10097000000000111,
+        "train_neighbour_mae": 0.3658580000000013,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.2877284119389383,
+        "evaluation_neighbour_mae": 0.5770099999999998,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.26020650048875854
+      },
+      {
+        "row": 168,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.84206,
+        "train_neighbour_mae": 0.5234239999999988,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3742279942279942,
+        "evaluation_neighbour_mae": 0.6309199999999991,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.18914634914634915
+      },
+      {
+        "row": 169,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.4495200000000006,
+        "train_neighbour_mae": 0.40040000000000137,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3635351966873706,
+        "evaluation_neighbour_mae": 1.2555640000000001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.16333563377041638
+      },
+      {
+        "row": 170,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.3495499999999989,
+        "train_neighbour_mae": 0.4365020000000027,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.23576694375695711,
+        "evaluation_neighbour_mae": 0.5199200000000004,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.23955047710757738
+      },
+      {
+        "row": 171,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.8425000000000011,
+        "train_neighbour_mae": 0.4038160000000023,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.19831011820912964,
+        "evaluation_neighbour_mae": 1.1736220000000004,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.10565111162640754
+      },
+      {
+        "row": 172,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.04310999999999865,
+        "train_neighbour_mae": 0.37319800000000036,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.22833690106818247,
+        "evaluation_neighbour_mae": 1.26012,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20133986928104575
+      },
+      {
+        "row": 173,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.9835399999999987,
+        "train_neighbour_mae": 0.4566860000000016,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3887021475256769,
+        "evaluation_neighbour_mae": 0.5756000000000004,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.11247313470842883
+      },
+      {
+        "row": 174,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.13171999999999784,
+        "train_neighbour_mae": 0.2607616666666663,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.2618603618603618,
+        "evaluation_neighbour_mae": 0.596942000000001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14510138983823193
+      },
+      {
+        "row": 175,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.2567900000000005,
+        "train_neighbour_mae": 0.2334680000000015,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3113371034423666,
+        "evaluation_neighbour_mae": 0.5200920000000003,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20197999470058292
+      },
+      {
+        "row": 176,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.6790000000000012,
+        "train_neighbour_mae": 0.3234960000000014,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.23108781384643456,
+        "evaluation_neighbour_mae": 1.6059860000000001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.12356654366109317
+      },
+      {
+        "row": 177,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.013570000000002302,
+        "train_neighbour_mae": 0.29160600000000053,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.319665130299464,
+        "evaluation_neighbour_mae": 1.1983140000000014,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14174010697141765
+      },
+      {
+        "row": 178,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.1031700000000002,
+        "train_neighbour_mae": 0.3693760000000021,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.17344231385535733,
+        "evaluation_neighbour_mae": 1.0649119999999996,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.15095639736005412
+      },
+      {
+        "row": 179,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.4781000000000013,
+        "train_neighbour_mae": 0.44844800000000157,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3086633249791144,
+        "evaluation_neighbour_mae": 0.5367140000000004,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.10517247394094684
+      },
+      {
+        "row": 180,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.2945700000000002,
+        "train_neighbour_mae": 0.16525000000000248,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.4716591704147926,
+        "evaluation_neighbour_mae": 0.7180820000000001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20802645840596506
+      },
+      {
+        "row": 181,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 3.0861400000000003,
+        "train_neighbour_mae": 0.47929500000000136,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.18244291780608726,
+        "evaluation_neighbour_mae": 0.7418979999999998,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.11227005801791448
+      },
+      {
+        "row": 182,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.11062000000000305,
+        "train_neighbour_mae": 0.4745220000000014,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.39260877684407103,
+        "evaluation_neighbour_mae": 0.5053859999999988,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.08529705785519738
+      },
+      {
+        "row": 183,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.4709500000000004,
+        "train_neighbour_mae": 0.3475300000000011,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.5078509316770186,
+        "evaluation_neighbour_mae": 1.4512780000000003,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.21834900731452458
+      },
+      {
+        "row": 184,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.0689199999999981,
+        "train_neighbour_mae": 0.28431799999999996,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3357142857142857,
+        "evaluation_neighbour_mae": 0.8350499999999998,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.12452487297648587
+      },
+      {
+        "row": 185,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.4368199999999973,
+        "train_neighbour_mae": 0.5553159999999997,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.4475155305399207,
+        "evaluation_neighbour_mae": 1.1330200000000006,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14041619577249048
+      },
+      {
+        "row": 186,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.287769999999997,
+        "train_neighbour_mae": 0.2533249999999978,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.29572649572649573,
+        "evaluation_neighbour_mae": 1.2111880000000002,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.2037086848732496
+      }
+    ]
+  },
+  "applicability_performance": {
+    "note": "RMSE, MAE, mean error (prediction - observation) and R² of the recomputed predictions inside and outside each criterion, with molecule-level bootstrap intervals for RMSE. Descriptive: no significance test, the groups differ in more than their distance to training, and R² depends on the spread of y inside a group. A group with fewer than 5 records is too small to compare and gets no R² or interval. Records also present in training sit inside most criteria and have in-sample errors, so the scores without them are given too. The criteria overlap and are not independent confirmations.",
+    "min_group": 5,
+    "criteria": {
+      "knn_tanimoto": {
+        "label": "kNN Tanimoto distance",
+        "status": "computed",
+        "splits": {
+          "test": {
+            "all": {
+              "inside": {
+                "n": 26,
+                "molecules": 26,
+                "r2": 0.7075485697356957,
+                "rmse": 0.8897920197633914,
+                "rmse_ci95": [
+                  0.5317769884281778,
+                  1.3729743212849754
+                ],
+                "mae": 0.611454230769231,
+                "bias": 0.46003269230769245
+              },
+              "outside": {
+                "n": 4,
+                "molecules": 4,
+                "r2": null,
+                "rmse": 1.9234195422476097,
+                "rmse_ci95": null,
+                "mae": 1.7107350000000006,
+                "bias": 0.8238150000000011
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 23,
+                "molecules": 23,
+                "r2": 0.6732600384651316,
+                "rmse": 0.9412567301243312,
+                "rmse_ci95": [
+                  0.5518076710632606,
+                  1.3613692962203505
+                ],
+                "mae": 0.6644108695652177,
+                "bias": 0.5372160869565216
+              },
+              "outside": {
+                "n": 4,
+                "molecules": 4,
+                "r2": null,
+                "rmse": 1.9234195422476097,
+                "rmse_ci95": null,
+                "mae": 1.7107350000000006,
+                "bias": 0.8238150000000011
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          },
+          "external": {
+            "all": {
+              "inside": {
+                "n": 14,
+                "molecules": 14,
+                "r2": 0.25328766069968367,
+                "rmse": 1.4717176904677456,
+                "rmse_ci95": [
+                  0.9718860405947459,
+                  1.9635342578138755
+                ],
+                "mae": 1.167606428571429,
+                "bias": -0.08738500000000013
+              },
+              "outside": {
+                "n": 1,
+                "molecules": 1,
+                "r2": null,
+                "rmse": 5.366639999999999,
+                "rmse_ci95": null,
+                "mae": 5.366639999999999,
+                "bias": 5.366639999999999
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 12,
+                "molecules": 12,
+                "r2": 0.20823474136271536,
+                "rmse": 1.5816324891995825,
+                "rmse_ci95": [
+                  1.0586206017122546,
+                  2.0622943653872787
+                ],
+                "mae": 1.298980833333334,
+                "bias": -0.03872250000000036
+              },
+              "outside": {
+                "n": 1,
+                "molecules": 1,
+                "r2": null,
+                "rmse": 5.366639999999999,
+                "rmse_ci95": null,
+                "mae": 5.366639999999999,
+                "bias": 5.366639999999999
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          }
+        }
+      },
+      "feature_range": {
+        "label": "Training feature range",
+        "status": "computed",
+        "splits": {
+          "test": {
+            "all": {
+              "inside": {
+                "n": 11,
+                "molecules": 11,
+                "r2": 0.8038907997373627,
+                "rmse": 0.7712529251631578,
+                "rmse_ci95": [
+                  0.461391254802893,
+                  1.0054948999362643
+                ],
+                "mae": 0.585924545454546,
+                "bias": 0.11550454545454579
+              },
+              "outside": {
+                "n": 19,
+                "molecules": 19,
+                "r2": 0.12826262682240575,
+                "rmse": 1.2320288129106827,
+                "rmse_ci95": [
+                  0.6449107921970809,
+                  1.7091830758841688
+                ],
+                "mae": 0.857662105263158,
+                "bias": 0.7360821052631581
+              },
+              "n_not_classified": 0,
+              "comparable": true
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 8,
+                "molecules": 8,
+                "r2": 0.8059932894740649,
+                "rmse": 0.8898977017823456,
+                "rmse_ci95": [
+                  0.5739967309627604,
+                  1.1119556679443203
+                ],
+                "mae": 0.728601250000001,
+                "bias": 0.2082087499999995
+              },
+              "outside": {
+                "n": 19,
+                "molecules": 19,
+                "r2": 0.12826262682240575,
+                "rmse": 1.2320288129106827,
+                "rmse_ci95": [
+                  0.6449107921970809,
+                  1.7091830758841688
+                ],
+                "mae": 0.857662105263158,
+                "bias": 0.7360821052631581
+              },
+              "n_not_classified": 0,
+              "comparable": true
+            }
+          },
+          "external": {
+            "all": {
+              "inside": {
+                "n": 7,
+                "molecules": 7,
+                "r2": 0.20300833706310772,
+                "rmse": 1.1289564036375748,
+                "rmse_ci95": [
+                  0.7225703674392805,
+                  1.4246427805612933
+                ],
+                "mae": 1.0100257142857145,
+                "bias": -0.19241142857142884
+              },
+              "outside": {
+                "n": 8,
+                "molecules": 8,
+                "r2": -0.22265857453844506,
+                "rmse": 2.5050541013743595,
+                "rmse_ci95": [
+                  1.0524686550554505,
+                  3.6126055947127687
+                ],
+                "mae": 1.83036875,
+                "bias": 0.6862662499999999
+              },
+              "n_not_classified": 0,
+              "comparable": true
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 5,
+                "molecules": 5,
+                "r2": 0.06133664182356002,
+                "rmse": 1.3127979626583832,
+                "rmse_ci95": [
+                  0.9869509762181736,
+                  1.587126208623624
+                ],
+                "mae": 1.2622920000000009,
+                "bias": -0.11763200000000089
+              },
+              "outside": {
+                "n": 8,
+                "molecules": 8,
+                "r2": -0.22265857453844506,
+                "rmse": 2.5050541013743595,
+                "rmse_ci95": [
+                  1.0524686550554505,
+                  3.6126055947127687
+                ],
+                "mae": 1.83036875,
+                "bias": 0.6862662499999999
+              },
+              "n_not_classified": 0,
+              "comparable": true
+            }
+          }
+        }
+      },
+      "leverage": {
+        "label": "Leverage h <= h*",
+        "status": "skipped",
+        "reason": "The model uses Morgan fingerprint features (512 columns). Leverage and covariance-based distance in sparse bit or count columns are not meaningful here, and restricting them to the descriptors would not describe the model's input space. See the kNN Tanimoto applicability domain."
+      },
+      "mahalanobis": {
+        "label": "Mahalanobis distance",
+        "status": "skipped",
+        "reason": "The model uses Morgan fingerprint features (512 columns). Leverage and covariance-based distance in sparse bit or count columns are not meaningful here, and restricting them to the descriptors would not describe the model's input space. See the kNN Tanimoto applicability domain."
+      }
+    },
+    "status": "computed"
+  },
   "activity_cliffs": {
     "method": "Tanimoto, Morgan r=2, 2048 bits, chirality on",
     "cliff_similarity": 0.85,
@@ -3378,7 +4242,7 @@
     "inputs": {
       "data": {
         "name": "m2_rf_morgan_esol.csv",
-        "sha256": "48db9e7d1776f47d14cbec94f3bfca6c91126ae39f8b52546493675884bed73e"
+        "sha256": "50f152be4a18d0411ae667760a6feffe6b6d7007aad56dd84a37cb872246f3dd"
       },
       "model": {
         "name": "m2_rf_morgan_esol.json",
