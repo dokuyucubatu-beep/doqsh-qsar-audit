@@ -9,7 +9,7 @@
   "inputs": {
     "data": {
       "name": "m1_ridge_desc_esol.csv",
-      "sha256": "cfc5724bfd138d02c9eca6e9e63c344f91d6a9ab43015169a9e2b74ead65cf0b"
+      "sha256": "3cdd854ef88b829208de1d23e9b002ca63c7f330056823f3c0df4e9a1c21c0cc"
     },
     "model": {
       "name": "m1_ridge_desc_esol.json",
@@ -3544,6 +3544,3589 @@
       }
     ]
   },
+  "applicability_domain_descriptor": {
+    "descriptors": [
+      "MolWt",
+      "MolLogP",
+      "TPSA",
+      "NumHDonors",
+      "NumHAcceptors",
+      "NumRotatableBonds",
+      "AromaticAtomFraction"
+    ],
+    "p": 7,
+    "percentile": 95.0,
+    "space_note": "Descriptor space: the model's own RDKit descriptors, as listed, one column each. Leverage and Mahalanobis distance do not change under the model's centring and scaling. The mean, covariance and thresholds come from the training rows with computable descriptors (w > 0); other positive w values are not used as weights.",
+    "note": "Leverage h = x'(X'X)^-1 x with an intercept column in the training matrix X; warning value h* = 3(p+1)/n for p descriptors and n training rows (a QSAR convention, not a regulatory threshold). Mahalanobis distance uses the training mean and sample covariance (n-1). The two are one quantity, h = 1/n + d^2/(n-1), so they are not independent evidence; only the cut-off differs: the Mahalanobis cut-off is a percentile of the training rows' own (in-sample, therefore optimistic) distances. Neither detects a gap or hole inside the descriptor cloud. High leverage does not show that a prediction is wrong.",
+    "status": "computed",
+    "n_training_used": 140,
+    "n_training_without_descriptors": 0,
+    "n_evaluation_masked_excluded": 0,
+    "condition_number": 7.775469898746502,
+    "ill_conditioned": false,
+    "records": [
+      {
+        "row": 142,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.024864894603127324,
+        "inside_leverage": true,
+        "mahalanobis": 1.5695104991613007,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 143,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.03239787411083165,
+        "inside_leverage": true,
+        "mahalanobis": 1.8736187868796725,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 144,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.033496417392541986,
+        "inside_leverage": true,
+        "mahalanobis": 1.9139343966568427,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 145,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.025466858147663907,
+        "inside_leverage": true,
+        "mahalanobis": 1.5959436517835273,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 146,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.02742427181073712,
+        "inside_leverage": true,
+        "mahalanobis": 1.6790225248147557,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 147,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.015305746124186247,
+        "inside_leverage": true,
+        "mahalanobis": 1.0651955540673015,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 148,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.028367412651043134,
+        "inside_leverage": true,
+        "mahalanobis": 1.7176184720821597,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 149,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.06666877866833897,
+        "inside_leverage": true,
+        "mahalanobis": 2.8764740728958387,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 150,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.034928815005738315,
+        "inside_leverage": true,
+        "mahalanobis": 1.9652603244711584,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 151,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.09572227634173952,
+        "inside_leverage": true,
+        "mahalanobis": 3.508922807450265,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 152,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.039721342943165414,
+        "inside_leverage": true,
+        "mahalanobis": 2.1280059976989842,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 153,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.0360247170569152,
+        "inside_leverage": true,
+        "mahalanobis": 2.003641317215751,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 154,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.029312832167999434,
+        "inside_leverage": true,
+        "mahalanobis": 1.7554562166271133,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 155,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.021908103255152463,
+        "inside_leverage": true,
+        "mahalanobis": 1.4326092313010723,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 156,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.03277745420313812,
+        "inside_leverage": true,
+        "mahalanobis": 1.8876464158785289,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 157,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.06716504025642736,
+        "inside_leverage": true,
+        "mahalanobis": 2.8884396224927844,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 158,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.053754078418764076,
+        "inside_leverage": true,
+        "mahalanobis": 2.5453800811177616,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 159,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.11683483120679175,
+        "inside_leverage": true,
+        "mahalanobis": 3.904764320018163,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 160,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.05818779284296455,
+        "inside_leverage": true,
+        "mahalanobis": 2.6636903090102138,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 161,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.05847940333476614,
+        "inside_leverage": true,
+        "mahalanobis": 2.671288063963778,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 162,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.32766704272820457,
+        "inside_leverage": false,
+        "mahalanobis": 6.6747930152449895,
+        "inside_mahalanobis": false
+      },
+      {
+        "row": 163,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.023032774983795464,
+        "inside_leverage": true,
+        "mahalanobis": 1.4861690953220723,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 164,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.060070592786685,
+        "inside_leverage": true,
+        "mahalanobis": 2.7123707811602884,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 165,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.05883269385600669,
+        "inside_leverage": true,
+        "mahalanobis": 2.680464008922296,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 166,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.06775600407744833,
+        "inside_leverage": true,
+        "mahalanobis": 2.902624230572772,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 167,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.019886273432478816,
+        "inside_leverage": true,
+        "mahalanobis": 1.3309150477237126,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 168,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.039168399056633926,
+        "inside_leverage": true,
+        "mahalanobis": 2.1098697414804954,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 169,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.03384093435124499,
+        "inside_leverage": true,
+        "mahalanobis": 1.9264040936329818,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 170,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.027286188259092226,
+        "inside_leverage": true,
+        "mahalanobis": 1.6732970522763366,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 171,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.37826709727163277,
+        "inside_leverage": false,
+        "mahalanobis": 7.182358204510536,
+        "inside_mahalanobis": false
+      },
+      {
+        "row": 172,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.05449728041740174,
+        "inside_leverage": true,
+        "mahalanobis": 2.5655924920301936,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 173,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.03907107716359777,
+        "inside_leverage": true,
+        "mahalanobis": 2.106661477998529,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 174,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.05232932122897463,
+        "inside_leverage": true,
+        "mahalanobis": 2.506176072818973,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 175,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.034928815005738315,
+        "inside_leverage": true,
+        "mahalanobis": 1.9652603244711584,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 176,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.028060552360223163,
+        "inside_leverage": true,
+        "mahalanobis": 1.7051567773122438,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 177,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.08390557715954891,
+        "inside_leverage": true,
+        "mahalanobis": 3.266499362057209,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 178,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.06069178838646364,
+        "inside_leverage": true,
+        "mahalanobis": 2.728241456114415,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 179,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.041765571417325786,
+        "inside_leverage": true,
+        "mahalanobis": 2.1937541530789497,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 180,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.02570646190617972,
+        "inside_leverage": true,
+        "mahalanobis": 1.6063440049073667,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 181,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.03493745064467293,
+        "inside_leverage": true,
+        "mahalanobis": 1.9655656938277069,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 182,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.10111836909946585,
+        "inside_leverage": true,
+        "mahalanobis": 3.6142213770006686,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 183,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.026743284654894426,
+        "inside_leverage": true,
+        "mahalanobis": 1.6505936581040115,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 184,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.10374688464388046,
+        "inside_leverage": true,
+        "mahalanobis": 3.664418074216183,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 185,
+        "split": "test",
+        "record_id": null,
+        "leverage": 0.02868023014519081,
+        "inside_leverage": true,
+        "mahalanobis": 1.730229709409817,
+        "inside_mahalanobis": true
+      },
+      {
+        "row": 186,
+        "split": "external",
+        "record_id": null,
+        "leverage": 0.05449728041740174,
+        "inside_leverage": true,
+        "mahalanobis": 2.5655924920301936,
+        "inside_mahalanobis": true
+      }
+    ],
+    "leverage": {
+      "status": "computed",
+      "h_star": 0.17142857142857143,
+      "h_star_note": "3(p+1)/n",
+      "threshold_above_1": false,
+      "n_training_above": 5,
+      "max_training": 0.37547367865515757,
+      "training": [
+        {
+          "row": 2,
+          "leverage": 0.10111836909946585
+        },
+        {
+          "row": 3,
+          "leverage": 0.026743284654894426
+        },
+        {
+          "row": 4,
+          "leverage": 0.10374688464388046
+        },
+        {
+          "row": 5,
+          "leverage": 0.02868023014519081
+        },
+        {
+          "row": 6,
+          "leverage": 0.05449728041740174
+        },
+        {
+          "row": 7,
+          "leverage": 0.025644645408455586
+        },
+        {
+          "row": 8,
+          "leverage": 0.03500255601444525
+        },
+        {
+          "row": 9,
+          "leverage": 0.07730487706392596
+        },
+        {
+          "row": 10,
+          "leverage": 0.02613470903004373
+        },
+        {
+          "row": 11,
+          "leverage": 0.027395526508705977
+        },
+        {
+          "row": 12,
+          "leverage": 0.10666559133062921
+        },
+        {
+          "row": 13,
+          "leverage": 0.021154556302668392
+        },
+        {
+          "row": 14,
+          "leverage": 0.1586909621191901
+        },
+        {
+          "row": 15,
+          "leverage": 0.05006559353591729
+        },
+        {
+          "row": 16,
+          "leverage": 0.07759301281960114
+        },
+        {
+          "row": 17,
+          "leverage": 0.03610941085772436
+        },
+        {
+          "row": 18,
+          "leverage": 0.026682143272400597
+        },
+        {
+          "row": 19,
+          "leverage": 0.022928813038615964
+        },
+        {
+          "row": 20,
+          "leverage": 0.0394627756834343
+        },
+        {
+          "row": 21,
+          "leverage": 0.0712851516012101
+        },
+        {
+          "row": 22,
+          "leverage": 0.01809662811257091
+        },
+        {
+          "row": 23,
+          "leverage": 0.030554313348232238
+        },
+        {
+          "row": 24,
+          "leverage": 0.05784362499119525
+        },
+        {
+          "row": 25,
+          "leverage": 0.0579137855934066
+        },
+        {
+          "row": 26,
+          "leverage": 0.05122463975479088
+        },
+        {
+          "row": 27,
+          "leverage": 0.050446033494135074
+        },
+        {
+          "row": 28,
+          "leverage": 0.020298248514923393
+        },
+        {
+          "row": 29,
+          "leverage": 0.0424549603214295
+        },
+        {
+          "row": 30,
+          "leverage": 0.09048655918571316
+        },
+        {
+          "row": 31,
+          "leverage": 0.0734848596720134
+        },
+        {
+          "row": 32,
+          "leverage": 0.025508644586067785
+        },
+        {
+          "row": 33,
+          "leverage": 0.212201589299535
+        },
+        {
+          "row": 34,
+          "leverage": 0.07134190170560906
+        },
+        {
+          "row": 35,
+          "leverage": 0.0414850852885452
+        },
+        {
+          "row": 36,
+          "leverage": 0.030128484780930144
+        },
+        {
+          "row": 37,
+          "leverage": 0.04303567896693546
+        },
+        {
+          "row": 38,
+          "leverage": 0.03912690581558803
+        },
+        {
+          "row": 39,
+          "leverage": 0.044110210966968884
+        },
+        {
+          "row": 40,
+          "leverage": 0.039787264653149836
+        },
+        {
+          "row": 41,
+          "leverage": 0.04096300903596832
+        },
+        {
+          "row": 42,
+          "leverage": 0.049405824637529606
+        },
+        {
+          "row": 43,
+          "leverage": 0.016510666726636727
+        },
+        {
+          "row": 44,
+          "leverage": 0.03281403896424022
+        },
+        {
+          "row": 45,
+          "leverage": 0.032785947138671626
+        },
+        {
+          "row": 46,
+          "leverage": 0.019631203766952102
+        },
+        {
+          "row": 47,
+          "leverage": 0.3069884769908686
+        },
+        {
+          "row": 48,
+          "leverage": 0.16494443865845157
+        },
+        {
+          "row": 49,
+          "leverage": 0.1690165657569967
+        },
+        {
+          "row": 50,
+          "leverage": 0.0326978962290989
+        },
+        {
+          "row": 51,
+          "leverage": 0.04697430685969759
+        },
+        {
+          "row": 52,
+          "leverage": 0.027772967704771088
+        },
+        {
+          "row": 53,
+          "leverage": 0.03242981412432644
+        },
+        {
+          "row": 54,
+          "leverage": 0.08884992915912604
+        },
+        {
+          "row": 55,
+          "leverage": 0.08191906562430087
+        },
+        {
+          "row": 56,
+          "leverage": 0.03508175244089655
+        },
+        {
+          "row": 57,
+          "leverage": 0.024895403307039054
+        },
+        {
+          "row": 58,
+          "leverage": 0.08561609034033271
+        },
+        {
+          "row": 59,
+          "leverage": 0.10211328856632275
+        },
+        {
+          "row": 60,
+          "leverage": 0.0391830345126553
+        },
+        {
+          "row": 61,
+          "leverage": 0.03552245182823457
+        },
+        {
+          "row": 62,
+          "leverage": 0.027536584496767318
+        },
+        {
+          "row": 63,
+          "leverage": 0.05911579146624925
+        },
+        {
+          "row": 64,
+          "leverage": 0.023683237160647314
+        },
+        {
+          "row": 65,
+          "leverage": 0.05193558441691065
+        },
+        {
+          "row": 66,
+          "leverage": 0.09646096463820725
+        },
+        {
+          "row": 67,
+          "leverage": 0.03776558284943746
+        },
+        {
+          "row": 68,
+          "leverage": 0.032283340972350645
+        },
+        {
+          "row": 69,
+          "leverage": 0.026715676419354
+        },
+        {
+          "row": 70,
+          "leverage": 0.01886272515728751
+        },
+        {
+          "row": 71,
+          "leverage": 0.048986078738616344
+        },
+        {
+          "row": 72,
+          "leverage": 0.02890133071812836
+        },
+        {
+          "row": 73,
+          "leverage": 0.047080992437009556
+        },
+        {
+          "row": 74,
+          "leverage": 0.03449601491207126
+        },
+        {
+          "row": 75,
+          "leverage": 0.019886273432478813
+        },
+        {
+          "row": 76,
+          "leverage": 0.0579137855934066
+        },
+        {
+          "row": 77,
+          "leverage": 0.0837695665105973
+        },
+        {
+          "row": 78,
+          "leverage": 0.024000226596410698
+        },
+        {
+          "row": 79,
+          "leverage": 0.025882560856781006
+        },
+        {
+          "row": 80,
+          "leverage": 0.06155150229209757
+        },
+        {
+          "row": 81,
+          "leverage": 0.021405666080870803
+        },
+        {
+          "row": 82,
+          "leverage": 0.09686365676462638
+        },
+        {
+          "row": 83,
+          "leverage": 0.08782133129403923
+        },
+        {
+          "row": 84,
+          "leverage": 0.03384093435124499
+        },
+        {
+          "row": 85,
+          "leverage": 0.030160543679413725
+        },
+        {
+          "row": 86,
+          "leverage": 0.12147027407774465
+        },
+        {
+          "row": 87,
+          "leverage": 0.03888303007446598
+        },
+        {
+          "row": 88,
+          "leverage": 0.37547367865515757
+        },
+        {
+          "row": 89,
+          "leverage": 0.04612976167446556
+        },
+        {
+          "row": 90,
+          "leverage": 0.022717262545976172
+        },
+        {
+          "row": 91,
+          "leverage": 0.08126701119555856
+        },
+        {
+          "row": 92,
+          "leverage": 0.023546031860221146
+        },
+        {
+          "row": 93,
+          "leverage": 0.024481909463514306
+        },
+        {
+          "row": 94,
+          "leverage": 0.088849929159126
+        },
+        {
+          "row": 95,
+          "leverage": 0.02953944316433681
+        },
+        {
+          "row": 96,
+          "leverage": 0.04133512281623838
+        },
+        {
+          "row": 97,
+          "leverage": 0.02464078928433536
+        },
+        {
+          "row": 98,
+          "leverage": 0.029161220404985026
+        },
+        {
+          "row": 99,
+          "leverage": 0.036792403209376344
+        },
+        {
+          "row": 100,
+          "leverage": 0.027536584496767318
+        },
+        {
+          "row": 101,
+          "leverage": 0.027424271810737116
+        },
+        {
+          "row": 102,
+          "leverage": 0.11497479293944768
+        },
+        {
+          "row": 103,
+          "leverage": 0.035767722696449226
+        },
+        {
+          "row": 104,
+          "leverage": 0.018955860573612905
+        },
+        {
+          "row": 105,
+          "leverage": 0.019179568364976154
+        },
+        {
+          "row": 106,
+          "leverage": 0.024405721290531514
+        },
+        {
+          "row": 107,
+          "leverage": 0.052782211450198735
+        },
+        {
+          "row": 108,
+          "leverage": 0.05946885867892322
+        },
+        {
+          "row": 109,
+          "leverage": 0.2106071505785471
+        },
+        {
+          "row": 110,
+          "leverage": 0.05866871865493007
+        },
+        {
+          "row": 111,
+          "leverage": 0.03642784352479862
+        },
+        {
+          "row": 112,
+          "leverage": 0.045407550747347855
+        },
+        {
+          "row": 113,
+          "leverage": 0.023150944389255065
+        },
+        {
+          "row": 114,
+          "leverage": 0.03705244052849012
+        },
+        {
+          "row": 115,
+          "leverage": 0.10787871562059521
+        },
+        {
+          "row": 116,
+          "leverage": 0.05866871865493007
+        },
+        {
+          "row": 117,
+          "leverage": 0.03885534588757519
+        },
+        {
+          "row": 118,
+          "leverage": 0.03192954671170611
+        },
+        {
+          "row": 119,
+          "leverage": 0.043009527488116754
+        },
+        {
+          "row": 120,
+          "leverage": 0.04533482946967176
+        },
+        {
+          "row": 121,
+          "leverage": 0.023362438152229943
+        },
+        {
+          "row": 122,
+          "leverage": 0.029517042320322904
+        },
+        {
+          "row": 123,
+          "leverage": 0.03312979775831237
+        },
+        {
+          "row": 124,
+          "leverage": 0.11619536271274353
+        },
+        {
+          "row": 125,
+          "leverage": 0.12360868782211076
+        },
+        {
+          "row": 126,
+          "leverage": 0.07084293886860075
+        },
+        {
+          "row": 127,
+          "leverage": 0.06868254160888437
+        },
+        {
+          "row": 128,
+          "leverage": 0.026839369547438006
+        },
+        {
+          "row": 129,
+          "leverage": 0.027892931680914657
+        },
+        {
+          "row": 130,
+          "leverage": 0.020298248514923393
+        },
+        {
+          "row": 131,
+          "leverage": 0.03866364228728278
+        },
+        {
+          "row": 132,
+          "leverage": 0.0367938921612211
+        },
+        {
+          "row": 133,
+          "leverage": 0.03968602129105363
+        },
+        {
+          "row": 134,
+          "leverage": 0.024864894603127324
+        },
+        {
+          "row": 135,
+          "leverage": 0.11524288146124347
+        },
+        {
+          "row": 136,
+          "leverage": 0.03765758005931633
+        },
+        {
+          "row": 137,
+          "leverage": 0.03014374496730109
+        },
+        {
+          "row": 138,
+          "leverage": 0.25522658476890486
+        },
+        {
+          "row": 139,
+          "leverage": 0.025144103883012626
+        },
+        {
+          "row": 140,
+          "leverage": 0.027855265242515564
+        },
+        {
+          "row": 141,
+          "leverage": 0.02710532133776795
+        }
+      ],
+      "splits": {
+        "test": {
+          "n": 30,
+          "n_inside": 30,
+          "n_outside": 0
+        },
+        "external": {
+          "n": 15,
+          "n_inside": 13,
+          "n_outside": 2
+        }
+      }
+    },
+    "mahalanobis": {
+      "status": "computed",
+      "threshold": 4.594369476710758,
+      "threshold_note": "95th percentile of the training rows' distances: a data-derived default.",
+      "training": {
+        "min": 1.1411071519122828,
+        "median": 2.096354559031438,
+        "max": 7.155276667621579
+      },
+      "splits": {
+        "test": {
+          "n": 30,
+          "n_inside": 30,
+          "n_outside": 0
+        },
+        "external": {
+          "n": 15,
+          "n_inside": 13,
+          "n_outside": 2
+        }
+      }
+    },
+    "williams": {
+      "status": "computed",
+      "residual_sd": 1.02253815354597,
+      "degrees_of_freedom": 132,
+      "h_star": 0.17142857142857143,
+      "outlier_limit": 3.0,
+      "splits": {
+        "train": {
+          "n": 140,
+          "high_leverage": 5,
+          "residual_outlier": 1,
+          "both": 0
+        },
+        "test": {
+          "n": 30,
+          "high_leverage": 0,
+          "residual_outlier": 0,
+          "both": 0
+        },
+        "external": {
+          "n": 15,
+          "high_leverage": 2,
+          "residual_outlier": 0,
+          "both": 0
+        }
+      },
+      "points": [
+        {
+          "row": 2,
+          "split": "train",
+          "leverage": 0.10111836909946585,
+          "standardized_residual": 1.3754872365167905,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 3,
+          "split": "train",
+          "leverage": 0.026743284654894426,
+          "standardized_residual": -1.6851790507949589,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 4,
+          "split": "train",
+          "leverage": 0.10374688464388046,
+          "standardized_residual": -0.8657476707136231,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 5,
+          "split": "train",
+          "leverage": 0.02868023014519081,
+          "standardized_residual": -0.4001781956559581,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 6,
+          "split": "train",
+          "leverage": 0.05449728041740174,
+          "standardized_residual": 0.44106491831729094,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 7,
+          "split": "train",
+          "leverage": 0.025644645408455586,
+          "standardized_residual": 0.3269235393401667,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 8,
+          "split": "train",
+          "leverage": 0.03500255601444525,
+          "standardized_residual": -0.6636127351709714,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 9,
+          "split": "train",
+          "leverage": 0.07730487706392596,
+          "standardized_residual": -0.5891418932211754,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 10,
+          "split": "train",
+          "leverage": 0.02613470903004373,
+          "standardized_residual": 0.7716682769161842,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 11,
+          "split": "train",
+          "leverage": 0.027395526508705977,
+          "standardized_residual": -0.07945624215774401,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 12,
+          "split": "train",
+          "leverage": 0.10666559133062921,
+          "standardized_residual": -0.979636441754831,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 13,
+          "split": "train",
+          "leverage": 0.021154556302668392,
+          "standardized_residual": 0.1897798042077074,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 14,
+          "split": "train",
+          "leverage": 0.1586909621191901,
+          "standardized_residual": -0.8150694281664065,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 15,
+          "split": "train",
+          "leverage": 0.05006559353591729,
+          "standardized_residual": 0.8479000190112851,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 16,
+          "split": "train",
+          "leverage": 0.07759301281960114,
+          "standardized_residual": -0.6200842335034895,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 17,
+          "split": "train",
+          "leverage": 0.03610941085772436,
+          "standardized_residual": 0.676689843526693,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 18,
+          "split": "train",
+          "leverage": 0.026682143272400597,
+          "standardized_residual": 0.5743971402663768,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 19,
+          "split": "train",
+          "leverage": 0.022928813038615964,
+          "standardized_residual": -1.0557513018938771,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 20,
+          "split": "train",
+          "leverage": 0.0394627756834343,
+          "standardized_residual": 0.26906307178872463,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 21,
+          "split": "train",
+          "leverage": 0.0712851516012101,
+          "standardized_residual": 1.0586216678552431,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 22,
+          "split": "train",
+          "leverage": 0.01809662811257091,
+          "standardized_residual": 0.21183913990006467,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 23,
+          "split": "train",
+          "leverage": 0.030554313348232238,
+          "standardized_residual": 1.1204462897562117,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 24,
+          "split": "train",
+          "leverage": 0.05784362499119525,
+          "standardized_residual": -0.7485316672879538,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 25,
+          "split": "train",
+          "leverage": 0.0579137855934066,
+          "standardized_residual": 2.046353563001422,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 26,
+          "split": "train",
+          "leverage": 0.05122463975479088,
+          "standardized_residual": -0.9034768051636578,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 27,
+          "split": "train",
+          "leverage": 0.050446033494135074,
+          "standardized_residual": 1.110619546920205,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 28,
+          "split": "train",
+          "leverage": 0.020298248514923393,
+          "standardized_residual": 0.5084503909497591,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 29,
+          "split": "train",
+          "leverage": 0.0424549603214295,
+          "standardized_residual": -0.2161626372884348,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 30,
+          "split": "train",
+          "leverage": 0.09048655918571316,
+          "standardized_residual": 0.2377492178872235,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 31,
+          "split": "train",
+          "leverage": 0.0734848596720134,
+          "standardized_residual": 0.7267175779154884,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 32,
+          "split": "train",
+          "leverage": 0.025508644586067785,
+          "standardized_residual": 0.790476770967942,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 33,
+          "split": "train",
+          "leverage": 0.212201589299535,
+          "standardized_residual": 0.6167652547776658,
+          "high_leverage": true,
+          "residual_outlier": false
+        },
+        {
+          "row": 34,
+          "split": "train",
+          "leverage": 0.07134190170560906,
+          "standardized_residual": -1.99305365971955,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 35,
+          "split": "train",
+          "leverage": 0.0414850852885452,
+          "standardized_residual": -0.6319740123089754,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 36,
+          "split": "train",
+          "leverage": 0.030128484780930144,
+          "standardized_residual": -0.24335953810687297,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 37,
+          "split": "train",
+          "leverage": 0.04303567896693546,
+          "standardized_residual": -0.21541873097864278,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 38,
+          "split": "train",
+          "leverage": 0.03912690581558803,
+          "standardized_residual": -0.17980456911254245,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 39,
+          "split": "train",
+          "leverage": 0.044110210966968884,
+          "standardized_residual": 1.111541760104161,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 40,
+          "split": "train",
+          "leverage": 0.039787264653149836,
+          "standardized_residual": -0.9388521276952974,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 41,
+          "split": "train",
+          "leverage": 0.04096300903596832,
+          "standardized_residual": 1.107190681877714,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 42,
+          "split": "train",
+          "leverage": 0.049405824637529606,
+          "standardized_residual": 0.9868897979139841,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 43,
+          "split": "train",
+          "leverage": 0.016510666726636727,
+          "standardized_residual": 0.19839498858263185,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 44,
+          "split": "train",
+          "leverage": 0.03281403896424022,
+          "standardized_residual": -0.5423246747980174,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 45,
+          "split": "train",
+          "leverage": 0.032785947138671626,
+          "standardized_residual": 1.1294261918605102,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 46,
+          "split": "train",
+          "leverage": 0.019631203766952102,
+          "standardized_residual": -0.42796656823754525,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 47,
+          "split": "train",
+          "leverage": 0.3069884769908686,
+          "standardized_residual": 1.359819253131654,
+          "high_leverage": true,
+          "residual_outlier": false
+        },
+        {
+          "row": 48,
+          "split": "train",
+          "leverage": 0.16494443865845157,
+          "standardized_residual": -0.5436079043165922,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 49,
+          "split": "train",
+          "leverage": 0.1690165657569967,
+          "standardized_residual": -1.0232969277655721,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 50,
+          "split": "train",
+          "leverage": 0.0326978962290989,
+          "standardized_residual": -1.168776468100305,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 51,
+          "split": "train",
+          "leverage": 0.04697430685969759,
+          "standardized_residual": 0.10722071241026247,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 52,
+          "split": "train",
+          "leverage": 0.027772967704771088,
+          "standardized_residual": 0.9568661235901083,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 53,
+          "split": "train",
+          "leverage": 0.03242981412432644,
+          "standardized_residual": 0.992974091580098,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 54,
+          "split": "train",
+          "leverage": 0.08884992915912604,
+          "standardized_residual": -0.1776361705569552,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 55,
+          "split": "train",
+          "leverage": 0.08191906562430087,
+          "standardized_residual": 1.2792463797057254,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 56,
+          "split": "train",
+          "leverage": 0.03508175244089655,
+          "standardized_residual": 0.1966992774794508,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 57,
+          "split": "train",
+          "leverage": 0.024895403307039054,
+          "standardized_residual": -0.05295205258881073,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 58,
+          "split": "train",
+          "leverage": 0.08561609034033271,
+          "standardized_residual": -0.5287654389046519,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 59,
+          "split": "train",
+          "leverage": 0.10211328856632275,
+          "standardized_residual": -4.030650853253757,
+          "high_leverage": false,
+          "residual_outlier": true
+        },
+        {
+          "row": 60,
+          "split": "train",
+          "leverage": 0.0391830345126553,
+          "standardized_residual": 0.6102657875149912,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 61,
+          "split": "train",
+          "leverage": 0.03552245182823457,
+          "standardized_residual": -0.7489562118574942,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 62,
+          "split": "train",
+          "leverage": 0.027536584496767318,
+          "standardized_residual": -0.9633579620540966,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 63,
+          "split": "train",
+          "leverage": 0.05911579146624925,
+          "standardized_residual": -0.17381442509390246,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 64,
+          "split": "train",
+          "leverage": 0.023683237160647314,
+          "standardized_residual": -0.08425230887886787,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 65,
+          "split": "train",
+          "leverage": 0.05193558441691065,
+          "standardized_residual": 0.32400445917282,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 66,
+          "split": "train",
+          "leverage": 0.09646096463820725,
+          "standardized_residual": 1.6339613321565596,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 67,
+          "split": "train",
+          "leverage": 0.03776558284943746,
+          "standardized_residual": 1.1193669777739028,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 68,
+          "split": "train",
+          "leverage": 0.032283340972350645,
+          "standardized_residual": 0.8467090331948941,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 69,
+          "split": "train",
+          "leverage": 0.026715676419354,
+          "standardized_residual": 0.5318783304283908,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 70,
+          "split": "train",
+          "leverage": 0.01886272515728751,
+          "standardized_residual": -1.0685623002647824,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 71,
+          "split": "train",
+          "leverage": 0.048986078738616344,
+          "standardized_residual": -0.8392933496286504,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 72,
+          "split": "train",
+          "leverage": 0.02890133071812836,
+          "standardized_residual": -0.46510381435385467,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 73,
+          "split": "train",
+          "leverage": 0.047080992437009556,
+          "standardized_residual": -1.04082643710547,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 74,
+          "split": "train",
+          "leverage": 0.03449601491207126,
+          "standardized_residual": 1.2069254837630163,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 75,
+          "split": "train",
+          "leverage": 0.019886273432478813,
+          "standardized_residual": -0.2916263299727381,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 76,
+          "split": "train",
+          "leverage": 0.0579137855934066,
+          "standardized_residual": 1.8214230807476266,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 77,
+          "split": "train",
+          "leverage": 0.0837695665105973,
+          "standardized_residual": -0.3679056179291249,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 78,
+          "split": "train",
+          "leverage": 0.024000226596410698,
+          "standardized_residual": -0.23008306108554072,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 79,
+          "split": "train",
+          "leverage": 0.025882560856781006,
+          "standardized_residual": -0.4237612509067107,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 80,
+          "split": "train",
+          "leverage": 0.06155150229209757,
+          "standardized_residual": -0.6263160175313984,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 81,
+          "split": "train",
+          "leverage": 0.021405666080870803,
+          "standardized_residual": -0.3425231382744175,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 82,
+          "split": "train",
+          "leverage": 0.09686365676462638,
+          "standardized_residual": 0.03877709756138216,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 83,
+          "split": "train",
+          "leverage": 0.08782133129403923,
+          "standardized_residual": 1.8996046950830707,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 84,
+          "split": "train",
+          "leverage": 0.03384093435124499,
+          "standardized_residual": -1.3269383142279916,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 85,
+          "split": "train",
+          "leverage": 0.030160543679413725,
+          "standardized_residual": -0.5460394382944388,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 86,
+          "split": "train",
+          "leverage": 0.12147027407774465,
+          "standardized_residual": 0.08386670863303704,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 87,
+          "split": "train",
+          "leverage": 0.03888303007446598,
+          "standardized_residual": 0.06750201518608638,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 88,
+          "split": "train",
+          "leverage": 0.37547367865515757,
+          "standardized_residual": -0.08669478861234509,
+          "high_leverage": true,
+          "residual_outlier": false
+        },
+        {
+          "row": 89,
+          "split": "train",
+          "leverage": 0.04612976167446556,
+          "standardized_residual": -0.35327854006921927,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 90,
+          "split": "train",
+          "leverage": 0.022717262545976172,
+          "standardized_residual": -0.2416360983092444,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 91,
+          "split": "train",
+          "leverage": 0.08126701119555856,
+          "standardized_residual": 0.509839643479311,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 92,
+          "split": "train",
+          "leverage": 0.023546031860221146,
+          "standardized_residual": 1.3556181070647513,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 93,
+          "split": "train",
+          "leverage": 0.024481909463514306,
+          "standardized_residual": -1.0685947284576447,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 94,
+          "split": "train",
+          "leverage": 0.088849929159126,
+          "standardized_residual": 0.8981183097872812,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 95,
+          "split": "train",
+          "leverage": 0.02953944316433681,
+          "standardized_residual": -0.895810294052834,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 96,
+          "split": "train",
+          "leverage": 0.04133512281623838,
+          "standardized_residual": 0.15747883174932437,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 97,
+          "split": "train",
+          "leverage": 0.02464078928433536,
+          "standardized_residual": -0.5515464538090885,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 98,
+          "split": "train",
+          "leverage": 0.029161220404985026,
+          "standardized_residual": -0.7185735612554627,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 99,
+          "split": "train",
+          "leverage": 0.036792403209376344,
+          "standardized_residual": 1.1262340393879233,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 100,
+          "split": "train",
+          "leverage": 0.027536584496767318,
+          "standardized_residual": -1.4132189265616864,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 101,
+          "split": "train",
+          "leverage": 0.027424271810737116,
+          "standardized_residual": -1.087642113779908,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 102,
+          "split": "train",
+          "leverage": 0.11497479293944768,
+          "standardized_residual": 1.3805937542000744,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 103,
+          "split": "train",
+          "leverage": 0.035767722696449226,
+          "standardized_residual": -0.8106937041316385,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 104,
+          "split": "train",
+          "leverage": 0.018955860573612905,
+          "standardized_residual": -1.0873972106243464,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 105,
+          "split": "train",
+          "leverage": 0.019179568364976154,
+          "standardized_residual": 1.495123409123055,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 106,
+          "split": "train",
+          "leverage": 0.024405721290531514,
+          "standardized_residual": 0.5961168931249532,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 107,
+          "split": "train",
+          "leverage": 0.052782211450198735,
+          "standardized_residual": -0.11828737019625157,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 108,
+          "split": "train",
+          "leverage": 0.05946885867892322,
+          "standardized_residual": 0.7660670655554063,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 109,
+          "split": "train",
+          "leverage": 0.2106071505785471,
+          "standardized_residual": 0.16347846781372213,
+          "high_leverage": true,
+          "residual_outlier": false
+        },
+        {
+          "row": 110,
+          "split": "train",
+          "leverage": 0.05866871865493007,
+          "standardized_residual": -0.6431436000984514,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 111,
+          "split": "train",
+          "leverage": 0.03642784352479862,
+          "standardized_residual": 0.6805862205133179,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 112,
+          "split": "train",
+          "leverage": 0.045407550747347855,
+          "standardized_residual": 1.5045684038130207,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 113,
+          "split": "train",
+          "leverage": 0.023150944389255065,
+          "standardized_residual": -0.23340200876003245,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 114,
+          "split": "train",
+          "leverage": 0.03705244052849012,
+          "standardized_residual": -1.2376698893240234,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 115,
+          "split": "train",
+          "leverage": 0.10787871562059521,
+          "standardized_residual": 2.582452696577438,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 116,
+          "split": "train",
+          "leverage": 0.05866871865493007,
+          "standardized_residual": -1.3609652260736056,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 117,
+          "split": "train",
+          "leverage": 0.03885534588757519,
+          "standardized_residual": 0.14691324259754754,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 118,
+          "split": "train",
+          "leverage": 0.03192954671170611,
+          "standardized_residual": 0.4042924537790749,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 119,
+          "split": "train",
+          "leverage": 0.043009527488116754,
+          "standardized_residual": 1.0348771909780403,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 120,
+          "split": "train",
+          "leverage": 0.04533482946967176,
+          "standardized_residual": -1.344108589459629,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 121,
+          "split": "train",
+          "leverage": 0.023362438152229943,
+          "standardized_residual": 0.05855642159919509,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 122,
+          "split": "train",
+          "leverage": 0.029517042320322904,
+          "standardized_residual": -0.5293243534341218,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 123,
+          "split": "train",
+          "leverage": 0.03312979775831237,
+          "standardized_residual": -1.0030362404563815,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 124,
+          "split": "train",
+          "leverage": 0.11619536271274353,
+          "standardized_residual": -1.182139147795013,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 125,
+          "split": "train",
+          "leverage": 0.12360868782211076,
+          "standardized_residual": 0.18653785957165953,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 126,
+          "split": "train",
+          "leverage": 0.07084293886860075,
+          "standardized_residual": -0.20152147802003462,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 127,
+          "split": "train",
+          "leverage": 0.06868254160888437,
+          "standardized_residual": -0.36611530581661583,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 128,
+          "split": "train",
+          "leverage": 0.026839369547438006,
+          "standardized_residual": -0.040602056575263966,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 129,
+          "split": "train",
+          "leverage": 0.027892931680914657,
+          "standardized_residual": -1.185850572140348,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 130,
+          "split": "train",
+          "leverage": 0.020298248514923393,
+          "standardized_residual": 0.31285866725080724,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 131,
+          "split": "train",
+          "leverage": 0.03866364228728278,
+          "standardized_residual": 2.011457226070583,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 132,
+          "split": "train",
+          "leverage": 0.0367938921612211,
+          "standardized_residual": -0.4484626478443094,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 133,
+          "split": "train",
+          "leverage": 0.03968602129105363,
+          "standardized_residual": -0.6234300174803831,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 134,
+          "split": "train",
+          "leverage": 0.024864894603127324,
+          "standardized_residual": -2.4342804025487554,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 135,
+          "split": "train",
+          "leverage": 0.11524288146124347,
+          "standardized_residual": 0.6318698793077949,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 136,
+          "split": "train",
+          "leverage": 0.03765758005931633,
+          "standardized_residual": 0.5540066529618872,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 137,
+          "split": "train",
+          "leverage": 0.03014374496730109,
+          "standardized_residual": 1.4423181368635374,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 138,
+          "split": "train",
+          "leverage": 0.25522658476890486,
+          "standardized_residual": 0.11550534837268449,
+          "high_leverage": true,
+          "residual_outlier": false
+        },
+        {
+          "row": 139,
+          "split": "train",
+          "leverage": 0.025144103883012626,
+          "standardized_residual": -0.7393438623525773,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 140,
+          "split": "train",
+          "leverage": 0.027855265242515564,
+          "standardized_residual": -0.045396685111216736,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 141,
+          "split": "train",
+          "leverage": 0.02710532133776795,
+          "standardized_residual": 0.28495739901011463,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 142,
+          "split": "external",
+          "leverage": 0.024864894603127324,
+          "standardized_residual": -2.502737505843389,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 143,
+          "split": "test",
+          "leverage": 0.03239787411083165,
+          "standardized_residual": 2.160862144606244,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 144,
+          "split": "external",
+          "leverage": 0.033496417392541986,
+          "standardized_residual": 1.5652199593326583,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 145,
+          "split": "test",
+          "leverage": 0.025466858147663907,
+          "standardized_residual": 1.0514566254061912,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 146,
+          "split": "test",
+          "leverage": 0.02742427181073712,
+          "standardized_residual": -1.087642113779908,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 147,
+          "split": "test",
+          "leverage": 0.015305746124186247,
+          "standardized_residual": 0.04625600477853029,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 148,
+          "split": "test",
+          "leverage": 0.028367412651043134,
+          "standardized_residual": 0.4245896346115671,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 149,
+          "split": "test",
+          "leverage": 0.06666877866833897,
+          "standardized_residual": -0.5852394278504769,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 150,
+          "split": "external",
+          "leverage": 0.034928815005738315,
+          "standardized_residual": 0.09107710983580544,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 151,
+          "split": "test",
+          "leverage": 0.09572227634173952,
+          "standardized_residual": 0.3849193855478246,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 152,
+          "split": "test",
+          "leverage": 0.039721342943165414,
+          "standardized_residual": 0.7228272277675977,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 153,
+          "split": "external",
+          "leverage": 0.0360247170569152,
+          "standardized_residual": -1.1571886129053748,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 154,
+          "split": "external",
+          "leverage": 0.029312832167999434,
+          "standardized_residual": -0.029775449234930536,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 155,
+          "split": "test",
+          "leverage": 0.021908103255152463,
+          "standardized_residual": -0.12044014033048643,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 156,
+          "split": "test",
+          "leverage": 0.03277745420313812,
+          "standardized_residual": -0.16680148843380202,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 157,
+          "split": "test",
+          "leverage": 0.06716504025642736,
+          "standardized_residual": 0.33669381845725305,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 158,
+          "split": "test",
+          "leverage": 0.053754078418764076,
+          "standardized_residual": -0.12728221323869296,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 159,
+          "split": "test",
+          "leverage": 0.11683483120679175,
+          "standardized_residual": 0.5588582229329327,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 160,
+          "split": "test",
+          "leverage": 0.05818779284296455,
+          "standardized_residual": 1.1748762264296753,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 161,
+          "split": "test",
+          "leverage": 0.05847940333476614,
+          "standardized_residual": 0.35876570197097446,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 162,
+          "split": "external",
+          "leverage": 0.32766704272820457,
+          "standardized_residual": -0.24365766199758865,
+          "high_leverage": true,
+          "residual_outlier": false
+        },
+        {
+          "row": 163,
+          "split": "test",
+          "leverage": 0.023032774983795464,
+          "standardized_residual": 1.2476823720591332,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 164,
+          "split": "external",
+          "leverage": 0.060070592786685,
+          "standardized_residual": 0.48597268085386575,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 165,
+          "split": "test",
+          "leverage": 0.05883269385600669,
+          "standardized_residual": 0.038637446109933644,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 166,
+          "split": "test",
+          "leverage": 0.06775600407744833,
+          "standardized_residual": -0.08488315084315094,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 167,
+          "split": "test",
+          "leverage": 0.019886273432478816,
+          "standardized_residual": 0.021320427945585085,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 168,
+          "split": "test",
+          "leverage": 0.039168399056633926,
+          "standardized_residual": 1.7092373380193888,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 169,
+          "split": "external",
+          "leverage": 0.03384093435124499,
+          "standardized_residual": -1.2780403833032536,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 170,
+          "split": "test",
+          "leverage": 0.027286188259092226,
+          "standardized_residual": 1.0379486267329683,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 171,
+          "split": "external",
+          "leverage": 0.37826709727163277,
+          "standardized_residual": 1.8933419269726375,
+          "high_leverage": true,
+          "residual_outlier": false
+        },
+        {
+          "row": 172,
+          "split": "external",
+          "leverage": 0.05449728041740174,
+          "standardized_residual": 0.5173456905598821,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 173,
+          "split": "test",
+          "leverage": 0.03907107716359777,
+          "standardized_residual": 1.2321814679890526,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 174,
+          "split": "test",
+          "leverage": 0.05232932122897463,
+          "standardized_residual": 0.8772132704863503,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 175,
+          "split": "test",
+          "leverage": 0.034928815005738315,
+          "standardized_residual": 0.1008566960207537,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 176,
+          "split": "external",
+          "leverage": 0.028060552360223163,
+          "standardized_residual": -0.34565339163109426,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 177,
+          "split": "test",
+          "leverage": 0.08390557715954891,
+          "standardized_residual": 0.7957230581239649,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 178,
+          "split": "external",
+          "leverage": 0.06069178838646364,
+          "standardized_residual": 1.1468010377105688,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 179,
+          "split": "test",
+          "leverage": 0.041765571417325786,
+          "standardized_residual": -0.6466948803269446,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 180,
+          "split": "test",
+          "leverage": 0.02570646190617972,
+          "standardized_residual": -0.12430943326123887,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 181,
+          "split": "external",
+          "leverage": 0.03493745064467293,
+          "standardized_residual": -0.29009512945434435,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 182,
+          "split": "test",
+          "leverage": 0.10111836909946585,
+          "standardized_residual": 1.3754872365167905,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 183,
+          "split": "external",
+          "leverage": 0.026743284654894426,
+          "standardized_residual": -1.6851790507949589,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 184,
+          "split": "test",
+          "leverage": 0.10374688464388046,
+          "standardized_residual": -0.8657476707136231,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 185,
+          "split": "test",
+          "leverage": 0.02868023014519081,
+          "standardized_residual": -0.4001781956559581,
+          "high_leverage": false,
+          "residual_outlier": false
+        },
+        {
+          "row": 186,
+          "split": "external",
+          "leverage": 0.05449728041740174,
+          "standardized_residual": 0.44106491831729094,
+          "high_leverage": false,
+          "residual_outlier": false
+        }
+      ],
+      "note": "Standardized residual = (prediction - observation) / s, with s = sqrt(training SSE / (n - p - 1)) from the recomputed predictions of the saved model on training rows with a point measurement; no (1 - h) correction. Lines mark h* and +/- 3. The degrees of freedom are those of ordinary least squares. For other estimators (regularized, SVR, trees) leverage is only a distance in descriptor space, not the model's hat value, and a small training error inflates the standardized residuals."
+    }
+  },
+  "local_error": {
+    "k_requested": 5,
+    "note": "Neighbours are chosen by Tanimoto similarity (Morgan radius 2, 2048 bits, chirality on), up to the k most similar; every molecule tied with the k-th is included. Training-neighbour error is the mean |prediction - observation| of the saved model on those training molecules: it is available without the record's own measurement, but it is in-sample and therefore optimistic, especially for flexible models; a record that is also in training counts its own copy. Evaluation-neighbour error uses the other records of the same set (the same canonical structure is excluded): it uses held-out measurements and is a description of where errors cluster, not something known at prediction time. Neighbours can be far away; read the similarity. Spearman correlations are descriptive, need at least 10 records, and have no p-value because records share neighbours.",
+    "status": "computed",
+    "n_training_pool": 140,
+    "splits": {
+      "test": {
+        "n": 30,
+        "mae": 0.6771115284176832,
+        "train_neighbours": {
+          "n": 30,
+          "median_neighbour_mae": 0.74831315386985,
+          "median_similarity": 0.2874956014429699,
+          "spearman_with_abs_residual": {
+            "n": 30,
+            "rho": 0.34060066740823136
+          }
+        },
+        "evaluation_neighbours": {
+          "n": 30,
+          "median_neighbour_mae": 0.6417521817548311,
+          "median_similarity": 0.1462846692780903,
+          "spearman_with_abs_residual": {
+            "n": 30,
+            "rho": 0.3308120133481646
+          }
+        }
+      },
+      "external": {
+        "n": 15,
+        "mae": 0.9320878716247304,
+        "train_neighbours": {
+          "n": 15,
+          "median_neighbour_mae": 0.7567332620230349,
+          "median_similarity": 0.26761617161109874,
+          "spearman_with_abs_residual": {
+            "n": 15,
+            "rho": 0.2071428571428571
+          }
+        },
+        "evaluation_neighbours": {
+          "n": 15,
+          "median_neighbour_mae": 0.8673701577685001,
+          "median_similarity": 0.15095639736005412,
+          "spearman_with_abs_residual": {
+            "n": 15,
+            "rho": -0.3285714285714285
+          }
+        }
+      }
+    },
+    "records": [
+      {
+        "row": 142,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 2.5591445880353456,
+        "train_neighbour_mae": 1.117124452974888,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3228864734299517,
+        "evaluation_neighbour_mae": 0.8673701577685001,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20372124607418723
+      },
+      {
+        "row": 143,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 2.209563987413054,
+        "train_neighbour_mae": 0.7373482493712185,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.16357646549161955,
+        "evaluation_neighbour_mae": 0.7659669549545234,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.12368584913894612
+      },
+      {
+        "row": 144,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.600497127109315,
+        "train_neighbour_mae": 0.8360290397243596,
+        "n_train_neighbours": 7,
+        "train_neighbour_similarity": 0.5329670329670331,
+        "evaluation_neighbour_mae": 0.4959478201663826,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.0834564656700363
+      },
+      {
+        "row": 145,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.0751545162765235,
+        "train_neighbour_mae": 0.6384770640280554,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.24545454545454545,
+        "evaluation_neighbour_mae": 0.7666495606955015,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.13313131313131313
+      },
+      {
+        "row": 146,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.112155558743343,
+        "train_neighbour_mae": 0.7592780583684814,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.19299145299145298,
+        "evaluation_neighbour_mae": 0.5951320831000751,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.09344389709906951
+      },
+      {
+        "row": 147,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.04729852971665194,
+        "train_neighbour_mae": 0.5750041153253705,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.1770489844683393,
+        "evaluation_neighbour_mae": 0.4169730014453153,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.16465366341585397
+      },
+      {
+        "row": 148,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.43415910099046995,
+        "train_neighbour_mae": 0.7789393898074195,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.34391941391941394,
+        "evaluation_neighbour_mae": 0.8292429013219508,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.1794480586933417
+      },
+      {
+        "row": 149,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.5984296439365266,
+        "train_neighbour_mae": 0.7153078594772281,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.31183862433862436,
+        "evaluation_neighbour_mae": 0.8788988704704364,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14746794871794872
+      },
+      {
+        "row": 150,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.093129819721808,
+        "train_neighbour_mae": 0.8338226621138761,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.34684343434343434,
+        "evaluation_neighbour_mae": 1.3605731114312076,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.19311437354915614
+      },
+      {
+        "row": 151,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.39359475776212194,
+        "train_neighbour_mae": 0.6025329159540954,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.14530149939566855,
+        "evaluation_neighbour_mae": 0.4950794271754136,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.12582804792107116
+      },
+      {
+        "row": 152,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.7391184188142317,
+        "train_neighbour_mae": 1.1224748583110231,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.28726279094700147,
+        "evaluation_neighbour_mae": 0.8455086750614548,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20002327421682264
+      },
+      {
+        "row": 153,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.1832695075446842,
+        "train_neighbour_mae": 0.6390494364533668,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.35192012288786484,
+        "evaluation_neighbour_mae": 1.1425451738666323,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.151519798468951
+      },
+      {
+        "row": 154,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.030446532881687638,
+        "train_neighbour_mae": 1.1332270861080338,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.2189606934907613,
+        "evaluation_neighbour_mae": 1.1790146651010662,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.13594217347956133
+      },
+      {
+        "row": 155,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.12315463870635313,
+        "train_neighbour_mae": 0.47960261838832513,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3644162480163427,
+        "evaluation_neighbour_mae": 0.15021508473123113,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.2104002061147372
+      },
+      {
+        "row": 156,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.1705608859918194,
+        "train_neighbour_mae": 0.5858989784155212,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.0845079365079365,
+        "evaluation_neighbour_mae": 0.6945787919496096,
+        "n_evaluation_neighbours": 29,
+        "evaluation_neighbour_similarity": 0.005476673427991886
+      },
+      {
+        "row": 157,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.3442822754356216,
+        "train_neighbour_mae": 0.6714581067346991,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.41704561580781147,
+        "evaluation_neighbour_mae": 0.7200047382973566,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.15795505357518214
+      },
+      {
+        "row": 158,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.13015091930433753,
+        "train_neighbour_mae": 0.7197097678951491,
+        "n_train_neighbours": 7,
+        "train_neighbour_similarity": 0.26895206243032327,
+        "evaluation_neighbour_mae": 0.48954244276235803,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.1517709149895609
+      },
+      {
+        "row": 159,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.5714538553718231,
+        "train_neighbour_mae": 0.62000098895112,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.1162218282898898,
+        "evaluation_neighbour_mae": 0.6243783737869999,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.10112548224924611
+      },
+      {
+        "row": 160,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.2013557672184572,
+        "train_neighbour_mae": 0.5842347020711761,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.1330368596212265,
+        "evaluation_neighbour_mae": 0.8483441088483978,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.11389579759862778
+      },
+      {
+        "row": 161,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.36685161844902403,
+        "train_neighbour_mae": 0.918636447653061,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.22773214285714288,
+        "evaluation_neighbour_mae": 0.2787295623467109,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14391347512509534
+      },
+      {
+        "row": 162,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.2491492557963424,
+        "train_neighbour_mae": 0.31932552024100597,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.09362373737373737,
+        "evaluation_neighbour_mae": 0.6613782479244484,
+        "n_evaluation_neighbours": 7,
+        "evaluation_neighbour_similarity": 0.03749338624338624
+      },
+      {
+        "row": 163,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.275802828937202,
+        "train_neighbour_mae": 1.35152001172253,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.23376337947766518,
+        "evaluation_neighbour_mae": 0.3929799049236834,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.25898430475280565
+      },
+      {
+        "row": 164,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.4969256077540969,
+        "train_neighbour_mae": 0.5338460247149737,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.26761617161109874,
+        "evaluation_neighbour_mae": 0.7929495503399232,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.09102179403549267
+      },
+      {
+        "row": 165,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.039508262802983474,
+        "train_neighbour_mae": 0.8265991874840036,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.5838709350189873,
+        "evaluation_neighbour_mae": 0.7490337865327437,
+        "n_evaluation_neighbours": 6,
+        "evaluation_neighbour_similarity": 0.16425093470133031
+      },
+      {
+        "row": 166,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.08679626033031962,
+        "train_neighbour_mae": 0.8155305835445535,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.17523189014992294,
+        "evaluation_neighbour_mae": 0.13117145326490798,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.15330946238930912
+      },
+      {
+        "row": 167,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.021800951024288473,
+        "train_neighbour_mae": 0.7629196310761815,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.2877284119389383,
+        "evaluation_neighbour_mae": 0.16697064549811538,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.26020650048875854
+      },
+      {
+        "row": 168,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.747760391590175,
+        "train_neighbour_mae": 1.4832306062815417,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3742279942279942,
+        "evaluation_neighbour_mae": 0.4935800662171905,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.18914634914634915
+      },
+      {
+        "row": 169,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.3068450537000929,
+        "train_neighbour_mae": 0.5649007666509845,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3635351966873706,
+        "evaluation_neighbour_mae": 1.1824295142282855,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.16333563377041638
+      },
+      {
+        "row": 170,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.0613420722551048,
+        "train_neighbour_mae": 1.2950329305667903,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.23576694375695711,
+        "evaluation_neighbour_mae": 0.6771145298828043,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.23955047710757738
+      },
+      {
+        "row": 171,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.9360143580377698,
+        "train_neighbour_mae": 0.8895446419546449,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.19831011820912964,
+        "evaluation_neighbour_mae": 0.41795662279353685,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.10565111162640754
+      },
+      {
+        "row": 172,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.5290057071700667,
+        "train_neighbour_mae": 0.5938290659539683,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.22833690106818247,
+        "evaluation_neighbour_mae": 0.7102461041542323,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20133986928104575
+      },
+      {
+        "row": 173,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.2599525631110886,
+        "train_neighbour_mae": 0.844549920041269,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3887021475256769,
+        "evaluation_neighbour_mae": 0.7115922953364908,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.11247313470842883
+      },
+      {
+        "row": 174,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.8969840378691343,
+        "train_neighbour_mae": 0.6646692461513365,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.2618603618603618,
+        "evaluation_neighbour_mae": 0.7690804876067872,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14510138983823193
+      },
+      {
+        "row": 175,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.10312981972180868,
+        "train_neighbour_mae": 0.9455617432138015,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3113371034423666,
+        "evaluation_neighbour_mae": 0.6591259897226623,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20197999470058292
+      },
+      {
+        "row": 176,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.3534437808453612,
+        "train_neighbour_mae": 1.129323599802883,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.23108781384643456,
+        "evaluation_neighbour_mae": 1.0711564888957645,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.12356654366109317
+      },
+      {
+        "row": 177,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.8136571865880318,
+        "train_neighbour_mae": 0.5273851007072621,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.319665130299464,
+        "evaluation_neighbour_mae": 0.6094004808862006,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14174010697141765
+      },
+      {
+        "row": 178,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.1726478155851674,
+        "train_neighbour_mae": 0.7567332620230349,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.17344231385535733,
+        "evaluation_neighbour_mae": 0.648621128656903,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.15095639736005412
+      },
+      {
+        "row": 179,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.661270188837146,
+        "train_neighbour_mae": 1.1359451742923878,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3086633249791144,
+        "evaluation_neighbour_mae": 0.1484096332513535,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.10517247394094684
+      },
+      {
+        "row": 180,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.1271111383552932,
+        "train_neighbour_mae": 0.3103575537697615,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.4716591704147926,
+        "evaluation_neighbour_mae": 0.39160946787602446,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.20802645840596506
+      },
+      {
+        "row": 181,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.2966333380249244,
+        "train_neighbour_mae": 0.5777778086403361,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.18244291780608726,
+        "evaluation_neighbour_mae": 0.9171198391434334,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.11227005801791448
+      },
+      {
+        "row": 182,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 1.406488179053928,
+        "train_neighbour_mae": 1.4759357431089541,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.39260877684407103,
+        "evaluation_neighbour_mae": 0.4842896085978903,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.08529705785519738
+      },
+      {
+        "row": 183,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 1.7231598749942278,
+        "train_neighbour_mae": 1.0834884672015432,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.5078509316770186,
+        "evaluation_neighbour_mae": 1.0991665499694583,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.21834900731452458
+      },
+      {
+        "row": 184,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.8852600246482327,
+        "train_neighbour_mae": 0.8490854628585274,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.3357142857142857,
+        "evaluation_neighbour_mae": 0.7071233622432259,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.12452487297648587
+      },
+      {
+        "row": 185,
+        "split": "test",
+        "record_id": null,
+        "abs_residual": 0.40919747327540135,
+        "train_neighbour_mae": 0.6657218301385527,
+        "n_train_neighbours": 5,
+        "train_neighbour_similarity": 0.4475155305399207,
+        "evaluation_neighbour_mae": 0.715490869694676,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.14041619577249048
+      },
+      {
+        "row": 186,
+        "split": "external",
+        "record_id": null,
+        "abs_residual": 0.4510057071700668,
+        "train_neighbour_mae": 0.5284841860022412,
+        "n_train_neighbours": 6,
+        "train_neighbour_similarity": 0.29572649572649573,
+        "evaluation_neighbour_mae": 0.7258461041542322,
+        "n_evaluation_neighbours": 5,
+        "evaluation_neighbour_similarity": 0.2037086848732496
+      }
+    ]
+  },
+  "applicability_performance": {
+    "note": "RMSE, MAE, mean error (prediction - observation) and R² of the recomputed predictions inside and outside each criterion, with molecule-level bootstrap intervals for RMSE. Descriptive: no significance test, the groups differ in more than their distance to training, and R² depends on the spread of y inside a group. A group with fewer than 5 records is too small to compare and gets no R² or interval. Records also present in training sit inside most criteria and have in-sample errors, so the scores without them are given too. The criteria overlap and are not independent confirmations.",
+    "min_group": 5,
+    "criteria": {
+      "knn_tanimoto": {
+        "label": "kNN Tanimoto distance",
+        "status": "computed",
+        "splits": {
+          "test": {
+            "all": {
+              "inside": {
+                "n": 26,
+                "molecules": 26,
+                "r2": 0.7027711776924248,
+                "rmse": 0.8970302565604376,
+                "rmse_ci95": [
+                  0.6602156586833412,
+                  1.1341065686406275
+                ],
+                "mae": 0.6913992533148569,
+                "bias": 0.3734357266889372
+              },
+              "outside": {
+                "n": 4,
+                "molecules": 4,
+                "r2": null,
+                "rmse": 0.6988961005429395,
+                "rmse_ci95": null,
+                "mae": 0.5842413165860554,
+                "bias": 0.49896087359014574
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 23,
+                "molecules": 23,
+                "r2": 0.711506879914317,
+                "rmse": 0.8844528750838344,
+                "rmse_ci95": [
+                  0.6144891659330752,
+                  1.1530114181122586
+                ],
+                "mae": 0.6641493438786397,
+                "bias": 0.41727383533835094
+              },
+              "outside": {
+                "n": 4,
+                "molecules": 4,
+                "r2": null,
+                "rmse": 0.6988961005429395,
+                "rmse_ci95": null,
+                "mae": 0.5842413165860554,
+                "bias": 0.49896087359014574
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          },
+          "external": {
+            "all": {
+              "inside": {
+                "n": 14,
+                "molecules": 14,
+                "r2": 0.4763734806354487,
+                "rmse": 1.2324197884889667,
+                "rmse_ci95": [
+                  0.8278463168883985,
+                  1.5989745154653503
+                ],
+                "mae": 0.980869201326758,
+                "bias": -0.08383689524843095
+              },
+              "outside": {
+                "n": 1,
+                "molecules": 1,
+                "r2": null,
+                "rmse": 0.2491492557963424,
+                "rmse_ci95": null,
+                "mae": 0.2491492557963424,
+                "bias": -0.2491492557963424
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 12,
+                "molecules": 12,
+                "r2": 0.5228283671526346,
+                "rmse": 1.2278481647492956,
+                "rmse_ci95": [
+                  0.7302320036211702,
+                  1.644195097499236
+                ],
+                "mae": 0.9631669363675265,
+                "bias": 0.008203136195510644
+              },
+              "outside": {
+                "n": 1,
+                "molecules": 1,
+                "r2": null,
+                "rmse": 0.2491492557963424,
+                "rmse_ci95": null,
+                "mae": 0.2491492557963424,
+                "bias": -0.2491492557963424
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          }
+        }
+      },
+      "feature_range": {
+        "label": "Training feature range",
+        "status": "computed",
+        "splits": {
+          "test": {
+            "all": {
+              "inside": {
+                "n": 29,
+                "molecules": 29,
+                "r2": 0.6996099510959405,
+                "rmse": 0.8875766568621899,
+                "rmse_ci95": [
+                  0.6560876205256497,
+                  1.0887697897700506
+                ],
+                "mae": 0.6945787919496096,
+                "bias": 0.4095080439401646
+              },
+              "outside": {
+                "n": 1,
+                "molecules": 1,
+                "r2": null,
+                "rmse": 0.1705608859918194,
+                "rmse_ci95": null,
+                "mae": 0.1705608859918194,
+                "bias": -0.1705608859918194
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 26,
+                "molecules": 26,
+                "r2": 0.707173099092441,
+                "rmse": 0.8752283317731697,
+                "rmse_ci95": [
+                  0.6217136458372924,
+                  1.121903501519688
+                ],
+                "mae": 0.6708399726754275,
+                "bias": 0.45245009973594147
+              },
+              "outside": {
+                "n": 1,
+                "molecules": 1,
+                "r2": null,
+                "rmse": 0.1705608859918194,
+                "rmse_ci95": null,
+                "mae": 0.1705608859918194,
+                "bias": -0.1705608859918194
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          },
+          "external": {
+            "all": {
+              "inside": {
+                "n": 14,
+                "molecules": 14,
+                "r2": 0.6472069439731163,
+                "rmse": 1.1205210282964708,
+                "rmse_ci95": [
+                  0.7026684264325144,
+                  1.5053159296501202
+                ],
+                "mae": 0.8603788368809419,
+                "bias": -0.2399200105222961
+              },
+              "outside": {
+                "n": 1,
+                "molecules": 1,
+                "r2": null,
+                "rmse": 1.9360143580377698,
+                "rmse_ci95": null,
+                "mae": 1.9360143580377698,
+                "bias": 1.9360143580377698
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 12,
+                "molecules": 12,
+                "r2": 0.6782845059162652,
+                "rmse": 1.0956450590585907,
+                "rmse_ci95": [
+                  0.5862201938580301,
+                  1.5642152546267447
+                ],
+                "mae": 0.8225948445140743,
+                "bias": -0.1738938316239987
+              },
+              "outside": {
+                "n": 1,
+                "molecules": 1,
+                "r2": null,
+                "rmse": 1.9360143580377698,
+                "rmse_ci95": null,
+                "mae": 1.9360143580377698,
+                "bias": 1.9360143580377698
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          }
+        }
+      },
+      "leverage": {
+        "label": "Leverage h <= h*",
+        "status": "computed",
+        "splits": {
+          "test": {
+            "all": {
+              "inside": {
+                "n": 30,
+                "molecules": 30,
+                "r2": 0.7375434057367121,
+                "rmse": 0.8732137643636388,
+                "rmse_ci95": [
+                  0.6572952941396619,
+                  1.0755808637109379
+                ],
+                "mae": 0.6771115284176832,
+                "bias": 0.3901724129424317
+              },
+              "outside": {
+                "n": 0,
+                "molecules": 0,
+                "r2": null,
+                "rmse": null,
+                "rmse_ci95": null,
+                "mae": null,
+                "bias": null
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 27,
+                "molecules": 27,
+                "r2": 0.7514579600896337,
+                "rmse": 0.8594944997352697,
+                "rmse_ci95": [
+                  0.6180029751199582,
+                  1.1080882678500692
+                ],
+                "mae": 0.6523111176130717,
+                "bias": 0.42937561878306135
+              },
+              "outside": {
+                "n": 0,
+                "molecules": 0,
+                "r2": null,
+                "rmse": null,
+                "rmse_ci95": null,
+                "mae": null,
+                "bias": null
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          },
+          "external": {
+            "all": {
+              "inside": {
+                "n": 13,
+                "molecules": 13,
+                "r2": 0.5144533263302604,
+                "rmse": 1.1607645986855206,
+                "rmse_ci95": [
+                  0.7191312848545627,
+                  1.5849762217960335
+                ],
+                "mae": 0.9073964969643724,
+                "bias": -0.2392100685781387
+              },
+              "outside": {
+                "n": 2,
+                "molecules": 2,
+                "r2": null,
+                "rmse": 1.3802584805376616,
+                "rmse_ci95": null,
+                "mae": 1.092581806917056,
+                "bias": 0.8434325511207137
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 11,
+                "molecules": 11,
+                "r2": 0.5598194409901579,
+                "rmse": 1.1418956246526752,
+                "rmse_ci95": [
+                  0.6280378682160744,
+                  1.6041666379225006
+                ],
+                "mae": 0.8747262616702316,
+                "bias": -0.1670524294265129
+              },
+              "outside": {
+                "n": 2,
+                "molecules": 2,
+                "r2": null,
+                "rmse": 1.3802584805376616,
+                "rmse_ci95": null,
+                "mae": 1.092581806917056,
+                "bias": 0.8434325511207137
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          }
+        }
+      },
+      "mahalanobis": {
+        "label": "Mahalanobis distance",
+        "status": "computed",
+        "splits": {
+          "test": {
+            "all": {
+              "inside": {
+                "n": 30,
+                "molecules": 30,
+                "r2": 0.7375434057367121,
+                "rmse": 0.8732137643636388,
+                "rmse_ci95": [
+                  0.6572952941396619,
+                  1.0755808637109379
+                ],
+                "mae": 0.6771115284176832,
+                "bias": 0.3901724129424317
+              },
+              "outside": {
+                "n": 0,
+                "molecules": 0,
+                "r2": null,
+                "rmse": null,
+                "rmse_ci95": null,
+                "mae": null,
+                "bias": null
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 27,
+                "molecules": 27,
+                "r2": 0.7514579600896337,
+                "rmse": 0.8594944997352697,
+                "rmse_ci95": [
+                  0.6180029751199582,
+                  1.1080882678500692
+                ],
+                "mae": 0.6523111176130717,
+                "bias": 0.42937561878306135
+              },
+              "outside": {
+                "n": 0,
+                "molecules": 0,
+                "r2": null,
+                "rmse": null,
+                "rmse_ci95": null,
+                "mae": null,
+                "bias": null
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          },
+          "external": {
+            "all": {
+              "inside": {
+                "n": 13,
+                "molecules": 13,
+                "r2": 0.5144533263302604,
+                "rmse": 1.1607645986855206,
+                "rmse_ci95": [
+                  0.7191312848545627,
+                  1.5849762217960335
+                ],
+                "mae": 0.9073964969643724,
+                "bias": -0.2392100685781387
+              },
+              "outside": {
+                "n": 2,
+                "molecules": 2,
+                "r2": null,
+                "rmse": 1.3802584805376616,
+                "rmse_ci95": null,
+                "mae": 1.092581806917056,
+                "bias": 0.8434325511207137
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            },
+            "not_seen_in_training": {
+              "inside": {
+                "n": 11,
+                "molecules": 11,
+                "r2": 0.5598194409901579,
+                "rmse": 1.1418956246526752,
+                "rmse_ci95": [
+                  0.6280378682160744,
+                  1.6041666379225006
+                ],
+                "mae": 0.8747262616702316,
+                "bias": -0.1670524294265129
+              },
+              "outside": {
+                "n": 2,
+                "molecules": 2,
+                "r2": null,
+                "rmse": 1.3802584805376616,
+                "rmse_ci95": null,
+                "mae": 1.092581806917056,
+                "bias": 0.8434325511207137
+              },
+              "n_not_classified": 0,
+              "comparable": false
+            }
+          }
+        }
+      }
+    },
+    "status": "computed"
+  },
   "activity_cliffs": {
     "method": "Tanimoto, Morgan r=2, 2048 bits, chirality on",
     "cliff_similarity": 0.85,
@@ -3713,7 +7296,7 @@
     "inputs": {
       "data": {
         "name": "m1_ridge_desc_esol.csv",
-        "sha256": "cfc5724bfd138d02c9eca6e9e63c344f91d6a9ab43015169a9e2b74ead65cf0b"
+        "sha256": "3cdd854ef88b829208de1d23e9b002ca63c7f330056823f3c0df4e9a1c21c0cc"
       },
       "model": {
         "name": "m1_ridge_desc_esol.json",
