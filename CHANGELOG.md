@@ -7,6 +7,10 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
 ## [Unreleased]
 
 ### Added
+- `doqsh audit` prints a notice and one line per stage to stderr when the
+  training set has 200 or more records, so a long run does not look hung.
+  Results, report files, stdout and exit codes are unchanged. From Python,
+  `audit(..., progress=callback)` receives the same lines; the default is silent.
 - Evidence checks in the audit: within-set replicate and conflicting
   measurements, training-fit statistics, a reproducibility record in
   `audit.json`, baseline comparison and residual diagnostics (#21).
