@@ -26,6 +26,9 @@ FORMAT = "doqsh-linear-v1"
 # Default number of Y-scrambling permutations. The smallest attainable one-sided
 # empirical p-value is 1/(permutations+1): 0.005 for 199, 0.05 for 19.
 DEFAULT_PERMUTATIONS = 199
+# From this many training records on, audit() reports its stages to the progress callback.
+# It only controls messages; no computation depends on it.
+PROGRESS_MIN_TRAIN = 200
 RDKIT_STATUS = {"same": "Same version", "different": "Version mismatch", "missing": "No version recorded"}
 
 
@@ -71,8 +74,13 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
           training_recipe=None, permutations=DEFAULT_PERMUTATIONS, scientific=True, fit_manifest=None,
           replicate_tol=audit_evidence.REPLICATE_TOL_DEFAULT,
           ad_k=applicability.AD_K_DEFAULT, ad_percentile=applicability.AD_PERCENTILE_DEFAULT,
-          cliff_similarity=cliffs.CLIFF_SIMILARITY_DEFAULT, cliff_delta=cliffs.CLIFF_DELTA_DEFAULT):
-    """Replay an explicitly supported JSON model. Return the HTML report path."""
+          cliff_similarity=cliffs.CLIFF_SIMILARITY_DEFAULT, cliff_delta=cliffs.CLIFF_DELTA_DEFAULT,
+          progress=None):
+    """Replay an explicitly supported JSON model. Return the HTML report path.
+
+    progress, if given, is called with one line of text before each stage when the training set has
+    at least PROGRESS_MIN_TRAIN records.
+    """
     if not np.isfinite(atol) or atol < 0:
         raise ValueError("atol must be a finite, non-negative number.")
     if type(ad_k) is not int or ad_k < 1:
@@ -111,6 +119,16 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     def point(r,i):
         # Censored (<, >) and masked (w = 0) rows have no point observation.
         return number(r["y"]) if (r.get("relation") or "=").strip()=="=" and i not in masked_rows else None
+    n_train=sum((r["split"] or "").strip().lower()=="train" for r in records)
+    def stage(message):
+        if progress is not None and n_train>=PROGRESS_MIN_TRAIN:
+            progress(message)
+    notice=f"{n_train} training records: this audit can take a long time, depending on the model type. A single stage can run for many minutes without new output."
+    if scientific and science.recipe_problem(recipe,replay) is None:
+        notice+=(" The model is retrained for leave-one-out (once per training record) and for Y-scrambling "
+                 f"({permutations} permutations, each cross-validated).")
+    stage(notice)
+    stage("reading structures and recomputing predictions...")
     train = defaultdict(list)
     train_sources, test_sources = set(), set()
     has_source = "source_id" in records[0]
@@ -218,6 +236,8 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                   compared=len(checked), mismatched_rows=mismatch,
                   scope="The saved model's predictions were recomputed from RDKit features. "
                         "Training history was not verified. This is not an OECD compliance approval.")
+    if scientific:
+        stage("SHAP, feature ranges, scaffold cross-validation and Y-scrambling...")
     scientific_results=science.run(replay,science_train,[(r,x) for r,x in pending if r["replayed"] is not None],recipe,
         permutations,len(science_train)!=report["counts"]["train"]-masked_train) if scientific else {}
     report["scientific_checks"]=scientific_results
@@ -297,6 +317,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         front += "<p>No source measurement audit was run. No reference measurement table was provided.</p>"
     if scientific:
         key_by_row={i:key for key,indices in train.items() for i in indices}
+        stage("leave-one-out validation...")
         leave=validation.loo(replay,science_train,recipe,len(science_train)!=report["counts"]["train"]-masked_train,
                              [key_by_row[r[3]] for r in science_train])
     else:
@@ -319,6 +340,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     extra+=validation.section(panels,leave)
     checks=(leave, scientific_results.get("robustness",{}))
     if scientific and any(c.get("reason_code")=="refit_mismatch" for c in checks):
+        stage("the recipe did not reproduce the saved model; validating the recipe on its own...")
         diagnosis=refit.diagnose(science_train,key_by_row,[r["key"] for r in results],recipe,permutations,
                                  len(science_train)!=report["counts"]["train"]-masked_train)
         report["recipe_refit"]=diagnosis
@@ -331,6 +353,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     if note:
         trace["skipped_checks_note"]=note
         report["findings"].append(dict(title="Skipped tests and fit log",status="Review needed",detail=note))
+    stage("stereochemistry, similarity, replicate and standardized-structure checks...")
     stereo_by_row={s["row"]:s for s in report["stereo_overlap"]}
     stereo.analyze(report, [(r["smiles"] or "").strip() for r in records], model=replay, atol=atol)
     for r in results:
@@ -353,6 +376,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     diagnostics=audit_evidence.baselines_and_residuals(records,results,[i for idx in train.values() for i in idx],point,near)
     report["baseline_residual_diagnostics"]=diagnostics
     extra+=audit_evidence.baselines_section(diagnostics)
+    stage("applicability domain and activity cliffs...")
     knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile)
     report["applicability_domain_knn"]=knn_ad
     extra+=applicability.knn_section(knn_ad)
@@ -373,6 +397,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     cliff_result=cliffs.analyze(records,keyed,point,results,cliff_preds,cliff_similarity,cliff_delta,target_unit)
     report["activity_cliffs"]=cliff_result
     extra+=cliffs.cliff_section(cliff_result)
+    stage("writing the report...")
     repro=audit_evidence.reproducibility(report,scientific_results,__version__,
         dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific))
     report["reproducibility"]=repro
@@ -489,6 +514,14 @@ def _describe(e):
     return str(e)
 
 
+def _progress(message):
+    # stderr only, so stdout stays the report path. A closed or broken stderr must not fail the audit.
+    try:
+        print(f"doqsh: {message}",file=sys.stderr,flush=True)
+    except (OSError,ValueError):
+        pass
+
+
 def _run(args):
     if args.command=="intervals":
         page=conformal_intervals(args.data,output=args.output,method=args.method,fit_manifest=args.fit_manifest)
@@ -502,4 +535,4 @@ def _run(args):
     print((demo(args.output) if args.command=="demo" else audit(args.data,args.model,metadata=args.metadata,
           atol=args.atol,output=args.output,reference=args.reference,target_unit=args.target_unit,target_atol=args.target_atol,
           training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest,replicate_tol=args.replicate_tol,ad_k=args.ad_k,ad_percentile=args.ad_percentile,
-          cliff_similarity=args.cliff_similarity,cliff_delta=args.cliff_delta)).resolve())
+          cliff_similarity=args.cliff_similarity,cliff_delta=args.cliff_delta,progress=_progress)).resolve())
