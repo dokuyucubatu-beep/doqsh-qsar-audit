@@ -5,6 +5,7 @@ The headline case is the one that produced the defect: the same records give
 correct. The layer's job is to make that visible rather than silent.
 """
 
+import dataclasses
 import json
 import unittest
 
@@ -151,15 +152,53 @@ class ErrorFloorTests(unittest.TestCase):
             record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, 0.0),
             record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, 10.0),
         ]
-        # mean 5, residuals -5 and +5, rms = 5
-        self.assertAlmostEqual(error_floor_of(records), 5.0)
+        # Two measurements 10 apart: the sample standard deviation is
+        # 10/sqrt(2) = 7.0711. Dividing the squared residuals by the record
+        # count instead of the degrees of freedom gave 5.0, understating the
+        # measurement noise by 29%.
+        self.assertAlmostEqual(error_floor_of(records), 10 / 2 ** 0.5)
 
-    def test_error_floor_is_zero_when_no_structure_disagrees(self):
+    def test_error_floor_is_unknown_when_nothing_was_measured_twice(self):
+        """Two structures measured once each say nothing about measurement noise.
+
+        This returned 0.0, which reads as "the measurements are exact" — the
+        strongest claim the number can make, from no evidence at all. None says
+        there is nothing to report, and error_floor_structures says why.
+        """
         records = [
             record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, 3.0),
             record("BBBBBBBBBBBBBB-UHFFFAOYSA-N", SPLIT_TEST, 9.0),
         ]
-        self.assertEqual(summarize(records).error_floor, 0.0)
+        counts = summarize(records)
+        self.assertIsNone(counts.error_floor)
+        self.assertEqual(counts.error_floor_structures, 0)
+        self.assertEqual(counts.error_floor_records, 0)
+
+    def test_the_floor_says_how_much_it_rests_on(self):
+        records = [
+            record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, 0.0),
+            record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, 10.0),
+            record("BBBBBBBBBBBBBB-UHFFFAOYSA-N", SPLIT_TEST, 9.0),
+        ]
+        counts = summarize(records)
+        self.assertEqual(counts.error_floor_structures, 1)
+        self.assertEqual(counts.error_floor_records, 2)
+        self.assertIn("error_floor_structures", counts.as_dict())
+
+    def test_a_structure_measured_once_does_not_dilute_the_floor(self):
+        """The old denominator counted records that carry no information.
+
+        A singleton contributes 0 to the squared residuals and 1 to the record
+        count, so adding singletons drove the floor towards zero: on a set where
+        they outnumbered replicate pairs 20 to 1 the floor came out 78% below
+        the noise actually in the data.
+        """
+        pair = [record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, 0.0),
+                record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, 10.0)]
+        alone = [record(f"{chr(66 + i) * 14}-UHFFFAOYSA-N", SPLIT_TEST, float(i))
+                 for i in range(20)]
+        self.assertAlmostEqual(summarize(pair).error_floor,
+                               summarize(pair + alone).error_floor)
 
     def test_error_floor_is_none_without_values(self):
         records = [record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, None)]
@@ -171,7 +210,10 @@ class ErrorFloorTests(unittest.TestCase):
             record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, 10.0),
             record("AAAAAAAAAAAAAA-UHFFFAOYSA-N", SPLIT_TRAIN, None),
         ]
-        self.assertAlmostEqual(error_floor_of(with_gap), 5.0)
+        # The record with no value is not a third measurement: the floor is the
+        # one from the two numbers, 10/sqrt(2), not a number diluted by it.
+        self.assertAlmostEqual(error_floor_of(with_gap), 10 / 2 ** 0.5)
+        self.assertEqual(summarize(with_gap).error_floor_records, 2)
 
 
 class DocumentedFigureTests(unittest.TestCase):
@@ -237,7 +279,10 @@ class DefinitionValidityTests(unittest.TestCase):
 
     def test_definition_is_frozen(self):
         definition = Definition()
-        with self.assertRaises(Exception):
+        # FrozenInstanceError, not Exception: a blind assertion would also pass if
+        # the assignment failed for some unrelated reason, which proves nothing
+        # about the dataclass being frozen.
+        with self.assertRaises(dataclasses.FrozenInstanceError):
             definition.pool = POOL_ALL  # type: ignore[misc]
 
     def test_counts_serialise_with_their_definition(self):
@@ -249,8 +294,6 @@ class DefinitionValidityTests(unittest.TestCase):
         self.assertIn("label", payload["definition"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class CensoredRecordTests(unittest.TestCase):
@@ -326,9 +369,11 @@ class GuardTests(unittest.TestCase):
                 records = definitions.from_rows(rows, "k", "f", "v")
                 self.assertIsNone(records[1].value)
                 counts = definitions.summarize(records)
-                # One comparable number is left, so no conflict and a finite floor.
+                # One comparable number is left, so there is no conflict — and no
+                # replicate either, so the floor is unknown rather than zero.
                 self.assertEqual(counts.conflicting_structures, 0)
-                self.assertEqual(counts.error_floor, 0.0)
+                self.assertIsNone(counts.error_floor)
+                self.assertEqual(counts.error_floor_records, 0)
                 self.assertNotIn("NaN", json.dumps(counts.as_dict(), allow_nan=False))
 
     def test_the_split_overlap_count_covers_agreeing_structures_too(self):
@@ -366,3 +411,50 @@ class GuardTests(unittest.TestCase):
                                      "require_same_definition") if n not in definitions.__all__)
         self.assertEqual(missing, [], "a documented, tested function is not exported")
         self.assertTrue(set(definitions.__all__) <= public)
+
+
+
+
+class ReplicateDepthTests(unittest.TestCase):
+    """The conflicting-structure count depends on how often things were measured.
+
+    max - min is the right test for the claim being made — two records of this
+    structure disagree by more than the tolerance — but the range grows with the
+    number of draws, so the count is not comparable between datasets of
+    different replicate depth. Measured on identical noise (sd 1.0, tolerance
+    2.0): flagged 16% of the time at two replicates, 61% at five, always at
+    fifty. The depth is reported rather than the statistic changed, because
+    changing it would make the number mean something other than what it says.
+    """
+
+    @staticmethod
+    def _group(key, values):
+        return [record(key, SPLIT_TRAIN, v) for v in values]
+
+    def test_the_depth_of_every_replicated_structure_is_reported(self):
+        records = (self._group("AAAAAAAAAAAAAA-UHFFFAOYSA-N", [1.0, 1.1])
+                   + self._group("BBBBBBBBBBBBBB-UHFFFAOYSA-N", [2.0, 2.1])
+                   + self._group("CCCCCCCCCCCCCC-UHFFFAOYSA-N", [3.0, 3.1, 3.2])
+                   + self._group("DDDDDDDDDDDDDD-UHFFFAOYSA-N", [4.0]))
+        counts = summarize(records)
+        self.assertEqual(counts.replicate_depth, ((2, 2), (3, 1)))
+        self.assertEqual(counts.as_dict()["replicate_depth"], {"2": 2, "3": 1})
+
+    def test_a_structure_measured_once_has_no_depth_entry(self):
+        counts = summarize(self._group("AAAAAAAAAAAAAA-UHFFFAOYSA-N", [1.0]))
+        self.assertEqual(counts.replicate_depth, ())
+
+    def test_more_measurements_of_the_same_noise_reach_the_tolerance(self):
+        """Pins the dependence the field exists to expose, rather than hiding it."""
+        tight = Definition(value_tolerance=1.5)
+        few = summarize(self._group("AAAAAAAAAAAAAA-UHFFFAOYSA-N", [0.0, 1.0]), tight)
+        many = summarize(self._group("AAAAAAAAAAAAAA-UHFFFAOYSA-N",
+                                     [0.0, 0.5, 1.0, 1.5, 2.0]), tight)
+        self.assertEqual(few.conflicting_structures, 0)
+        self.assertEqual(many.conflicting_structures, 1)
+        self.assertEqual(few.replicate_depth, ((2, 1),))
+        self.assertEqual(many.replicate_depth, ((5, 1),))
+
+
+if __name__ == "__main__":
+    unittest.main()

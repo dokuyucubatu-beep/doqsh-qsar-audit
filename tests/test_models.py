@@ -49,8 +49,8 @@ class ExportReplayTests(unittest.TestCase):
         with data.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["smiles", "split", "y", "y_pred"])
-            w.writerows([s, "train", y, ""] for s, y in zip(SMILES, self.y))
-            w.writerows([s, "test", 0.5*i, p] for i, (s, p) in enumerate(zip(TEST, estimator.predict(Xt))))
+            w.writerows([s, "train", y, ""] for s, y in zip(SMILES, self.y, strict=True))
+            w.writerows([s, "test", 0.5*i, p] for i, (s, p) in enumerate(zip(TEST, estimator.predict(Xt), strict=True)))
             w.writerow(["xyz(", "test", 1, 1])
         page = doqsh.audit(data, path, output=self.p/f"{name}-report")
         r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
@@ -151,8 +151,6 @@ class SpecValidationTests(unittest.TestCase):
                 Model(self.base(**spec))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class MalformedFieldsRaiseValueErrorTests(unittest.TestCase):
@@ -191,3 +189,7 @@ class MalformedFieldsRaiseValueErrorTests(unittest.TestCase):
 
     def test_a_valid_file_still_loads(self):
         self.assertIsNotNone(Model(self._base()))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -134,7 +134,7 @@ def training_fit(replay, science_train, records, scores, n_train, scientific=Tru
         return skipped("The model returned no finite prediction for the training records.")
     y = np.array([r[1] for r in rows])
     res = dict(status="computed", note=FIT_NOTE, n_train_records=n_train, n_with_measurement_and_features=len(rows),
-               n_predicted=int(ok.sum()), rows=[r[3] for r, k in zip(rows, ok) if k])
+               n_predicted=int(ok.sum()), rows=[r[3] for r, k in zip(rows, ok, strict=True) if k])
     res["replayed"] = _fit(y[ok], pred[ok])
     pairs = [(r[1], n) for r in rows for n in [number(records[r[3]-2].get("y_pred"))] if n is not None]
     res["submitted"] = _fit([a for a, _ in pairs], [b for _, b in pairs]) if pairs else None

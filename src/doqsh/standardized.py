@@ -78,7 +78,7 @@ def standardized_matches(records, keyed_rows, point, tol=audit_evidence.REPLICAT
             if key not in cache:
                 try:
                     cache[key] = standardize_key(key, chooser, uncharger, enumerator)
-                except Exception as e:  # RDKit raises several exception types; one bad record must not stop the audit
+                except Exception:  # RDKit raises several exception types; one bad record must not stop the audit
                     cache[key] = (None, False)
             std, cap = cache[key]
             if std is None:

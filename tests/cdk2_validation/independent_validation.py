@@ -80,7 +80,7 @@ def run_case(d):
         out[f"scaler_dev_{name}"] = float(max(np.max(abs(mean - X[ix].mean(0))),
                                               np.max(abs(scale - X[ix].std(0)))))
     # 5. fit manifest vs split labels
-    lab = dict(zip(ids, split))
+    lab = dict(zip(ids, split, strict=True))
     out["manifest"] = [dict(stage=e["stage"], n=len(e["fit_ids"]),
                             test_ids_in_fit=sum(lab[i] == "test" for i in e["fit_ids"])) for e in manifest]
     # 6. honest refit: same recipe, training rows only, duplicates of test structures removed

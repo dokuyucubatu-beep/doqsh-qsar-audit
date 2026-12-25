@@ -96,8 +96,6 @@ class UnitTests(unittest.TestCase):
             standardized.standardize_key("nonsense", *args)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 # L- and D-alanine, and the E and Z isomers of pent-3-en-2-one. These differ
@@ -134,3 +132,7 @@ class StereoIsNotCollapsedTests(EvidenceBase):
                 f"c,{HYDROXYPYRIDINE},test,2.9,2\nd,CCCCC,test,1.0,2\n")
         r = self.run_csv(data, header=H)["standardized_matches"]
         self.assertEqual(r["n_groups"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

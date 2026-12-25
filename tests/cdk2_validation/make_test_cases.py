@@ -12,7 +12,6 @@ from pathlib import Path
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
-from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.pipeline import make_pipeline
@@ -46,7 +45,7 @@ def write_case(d, rows, model, pred, feats_card, answer, fit_events):
     with (d / "data.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["record_id", "smiles", "split", "y", "y_pred"])
-        for r, p in zip(rows, pred):
+        for r, p in zip(rows, pred, strict=True):
             w.writerow([r["record_id"], r["smiles"], r["split"], r["y"], "" if r["split"] == "train" else float(p)])
     (d / "fit_manifest.json").write_text(json.dumps(fit_events, indent=2), encoding="utf-8")
     (d / "card.json").write_text(json.dumps(feats_card, indent=2, ensure_ascii=False), encoding="utf-8")

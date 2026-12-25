@@ -70,7 +70,7 @@ for name, ds, feats, est in CASES:
         continue
     tr = [r for r in ds if r["split"] == "train"]
     X, ok = doqsh.featurize([r["smiles"] for r in tr], feats)
-    est.fit(X[ok], np.array([float(r["y"]) for r, o in zip(tr, ok) if o]))
+    est.fit(X[ok], np.array([float(r["y"]) for r, o in zip(tr, ok, strict=True) if o]))
     mp = OUT / "models" / f"{name}.json"
     doqsh.export_model(est, feats, mp, check_smiles=[r["smiles"] for r in ds])
     Xa, oka = doqsh.featurize([r["smiles"] for r in ds], feats)

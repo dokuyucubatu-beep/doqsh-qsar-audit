@@ -36,7 +36,7 @@ class ClassicalTests(unittest.TestCase):
     def test_true_loo_and_duplicate(self):
         x=np.array([[1.],[1.],[2.],[4.],[5.]])
         y=np.array([1.,2.,5.,6.,10.])
-        rows=[(v,t,"same",i+2) for i,(v,t) in enumerate(zip(x,y))]
+        rows=[(v,t,"same",i+2) for i,(v,t) in enumerate(zip(x,y, strict=True))]
         m=LinearRegression().fit(x,y)
         r=loo(m,rows,{"estimator":"LinearRegression"},False,["a","a","b","c","d"])
         oof=cross_val_predict(LinearRegression(),x,y,cv=LeaveOneOut())

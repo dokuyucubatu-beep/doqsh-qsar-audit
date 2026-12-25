@@ -86,8 +86,6 @@ class UnitTests(unittest.TestCase):
         self.assertAlmostEqual(applicability._knn_distance(np.array([.9, .1, .5, .7]), 2), 1-.8)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ThresholdOverDistinctStructuresTests(EvidenceBase):
@@ -136,3 +134,7 @@ class MaskedRecordsGetNoVerdictTests(EvidenceBase):
         self.assertEqual(knn["splits"]["test"]["n_masked_excluded"], 1)
         self.assertEqual(knn["splits"]["test"]["n_evaluated"], 1)
         self.assertEqual([x["row"] for x in knn["records"]], [12])
+
+
+if __name__ == "__main__":
+    unittest.main()

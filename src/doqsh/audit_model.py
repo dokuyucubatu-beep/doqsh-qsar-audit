@@ -6,7 +6,7 @@ import html
 import io
 import json
 import math
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
 from rdkit import Chem, rdBase

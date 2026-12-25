@@ -173,6 +173,14 @@ class Counts:
     error_floor: float | None
     structures_in_both_splits: int = 0
     censored_records: int = 0
+    #: How much the floor rests on. A floor from three replicate pairs is not
+    #: the same claim as one from four hundred, and the number alone hides which.
+    error_floor_structures: int = 0
+    error_floor_records: int = 0
+    #: (replicates, structures measured that many times), ascending. Without it
+    #: a conflicting-structure count cannot be compared between two datasets,
+    #: since max - min grows with the number of measurements.
+    replicate_depth: tuple[tuple[int, int], ...] = ()
     conflicting_keys: tuple[str, ...] = field(default=(), repr=False)
 
     def as_dict(self) -> dict:
@@ -186,6 +194,9 @@ class Counts:
             "conflicting_structures_spanning_split": self.conflicting_structures_spanning_split,
             "structures_in_both_splits": self.structures_in_both_splits,
             "error_floor": self.error_floor,
+            "error_floor_structures": self.error_floor_structures,
+            "error_floor_records": self.error_floor_records,
+            "replicate_depth": {str(n): count for n, count in self.replicate_depth},
         }
 
     def line(self, name: str) -> str:
@@ -237,7 +248,10 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
     spanning = 0
     in_both = 0
     residual_sum = 0.0
-    valued_total = 0
+    residual_df = 0
+    depth: dict[int, int] = {}
+    replicated_structures = 0
+    replicated_records = 0
 
     for structure, members in groups.items():
         # Counted for every structure, not only the conflicting ones: a
@@ -248,12 +262,31 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
             in_both += 1
         valued = [m for m in members if m.value is not None]
         values = [m.value for m in valued if m.value is not None]
-        if values:
+        # Only a structure measured more than once says anything about
+        # measurement noise, and each group spends one degree of freedom on its
+        # own mean. Summing over every group and dividing by the record count
+        # understated the floor badly: with two replicates throughout by 25%,
+        # and by 78% on a set where singletons outnumber replicates 20 to 1,
+        # because a structure measured once contributes 0 to the numerator and
+        # 1 to the denominator while carrying no information at all.
+        if len(values) > 1:
             mean = sum(values) / len(values)
             residual_sum += sum((v - mean) ** 2 for v in values)
-            valued_total += len(values)
+            residual_df += len(values) - 1
+            replicated_structures += 1
+            replicated_records += len(values)
 
         if len(values) > 1:
+            depth[len(values)] = depth.get(len(values), 0) + 1
+            # max - min, deliberately. The claim is that two records of this
+            # structure disagree by more than the tolerance, which is true
+            # whatever the replicate count — but the count of such structures is
+            # not comparable between datasets of different replicate depth,
+            # because the range grows with the number of draws. Measured on
+            # identical noise (sd 1.0, tolerance 2.0): a structure measured
+            # twice is flagged 16% of the time, five times 61%, fifty times
+            # always. replicate_depth is reported so that dependence is visible
+            # instead of hidden inside one number.
             spread = max(values) - min(values)
             if spread > definition.value_tolerance:
                 conflicting.append(structure)
@@ -263,7 +296,10 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
                 if len(splits) > 1:
                     spanning += 1
 
-    floor = math.sqrt(residual_sum / valued_total) if valued_total else None
+    # None, not 0.0, when nothing was measured twice: a set with no replicates
+    # supports no statement about its measurement noise, and a floor of zero
+    # would read as one.
+    floor = math.sqrt(residual_sum / residual_df) if residual_df else None
 
     return Counts(
         definition=definition,
@@ -275,6 +311,9 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
         conflicting_structures_spanning_split=spanning,
         structures_in_both_splits=in_both,
         error_floor=floor,
+        error_floor_structures=replicated_structures,
+        error_floor_records=replicated_records,
+        replicate_depth=tuple(sorted(depth.items())),
         # Counted, never compared: a bound and a number cannot be read as
         # agreement or as a conflict by value_tolerance, so these records are
         # reported rather than folded into either number.

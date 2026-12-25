@@ -35,6 +35,17 @@ xgboost = ["xgboost>=2"]
 # arithmetic. The declared dependencies alone keep `unittest discover` green:
 # without this extra those tests skip, as the xgboost ones do.
 property-tests = ["hypothesis>=6"]
+# The research pilot under tests/pilot, which reads its tables with pandas and
+# skips without it. CONTRIBUTING documented `pip install -e ".[pilot]"` as the
+# first step of the development setup while no such extra existed, so that
+# command failed and installed nothing.
+pilot = ["pandas>=1.5"]
+# The lint and optional test tooling the documents ask contributors to run.
+# Neither ruff nor pytest appeared anywhere in this file or in any workflow, so
+# the documented commands could not be installed from the project's own
+# metadata. `unittest discover` remains the gate CI runs; pytest is a
+# convenience that must agree with it.
+dev = ["ruff>=0.5", "pytest>=7"]
 
 [tool.setuptools]
 packages = ["qsar_inspector", "doqsh"]
@@ -46,3 +57,20 @@ qsar_inspector = ["examples/*.csv", "examples/*.json"]
 
 [tool.setuptools.dynamic]
 version = {attr = "doqsh.__version__"}
+
+# CONTRIBUTING and the pull-request template both require `ruff check .` to
+# pass. With no configuration here it ran ruff's defaults over everything in the
+# working tree, reported 541 problems on the project's own files, and could not
+# pass — so the gate asked for something unreachable. These are the rules the
+# project enforces: the ones that find defects, not the ones that restyle code.
+# `dict(...)` over `{...}` (C408) and import order (I001) are this codebase's
+# habits and are left alone deliberately.
+[tool.ruff]
+line-length = 120
+extend-exclude = ["outputs", "benchmarks", ".claude"]
+
+[tool.ruff.lint]
+# E9 syntax errors, F undefined or unused names, B likely bugs.
+select = ["E9", "F", "B"]
+# F401 in a package's __init__ is a re-export, which __all__ already records.
+per-file-ignores = { "src/doqsh/__init__.py" = ["F401"], "qsar_inspector/__init__.py" = ["F401"] }

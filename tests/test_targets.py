@@ -2,7 +2,7 @@ import csv
 import tempfile
 import unittest
 from pathlib import Path
-from doqsh.targets import compare,write_csv
+from doqsh.targets import compare
 
 class ReferenceTests(unittest.TestCase):
     def check(self,rows,refs,unit="kcal/mol",tol=1e-6):

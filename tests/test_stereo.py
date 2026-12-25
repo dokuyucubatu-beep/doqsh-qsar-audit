@@ -33,7 +33,9 @@ class StereoSensitivityTests(unittest.TestCase):
         for chiral in (False,True):
             feat = Featurizer({"morgan":{"radius":2,"n_bits":2048,"chirality":chiral}})
             x,z = (feat(Chem.MolFromSmiles(s))[0] for s in (a,b))
-            model = SimpleNamespace(featurizer=feat, predict=lambda X:X@(x-z))
+            # x and z are bound as defaults: a lambda that closed over the loop
+            # variables would see the last iteration's values if it were ever called later.
+            model = SimpleNamespace(featurizer=feat, predict=lambda X, x=x, z=z: X@(x-z))
             p = compare(a,b,model=model)
             self.assertEqual(p["same_features"],not chiral)
             self.assertEqual(p["within_atol"],not chiral)

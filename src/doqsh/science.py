@@ -10,8 +10,11 @@ from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVR, NuSVR
+# Re-exported on purpose: doqsh/__init__.py reaches it as
+# science.MurckoScaffoldSmiles, an attribute access that ruff's F401 cannot
+# see. Removing it as "unused" broke the audit outright.
+from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles  # noqa: F401
 from sklearn.tree import DecisionTreeRegressor
-from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
 
 CLASSES={c.__name__:c for c in (LinearRegression,Ridge,Lasso,ElasticNet,SVR,NuSVR,
                                 RandomForestRegressor,ExtraTreesRegressor,GradientBoostingRegressor,DecisionTreeRegressor)}

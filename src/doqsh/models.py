@@ -59,7 +59,7 @@ def _array(value, shape, what, kind="f"):
     except ValueError:
         _fail(f"{what} must be a regular numeric array.")
     if a.dtype.kind not in ("iu" if kind == "i" else "iuf") or a.ndim != len(shape) or any(
-            s is not None and s != n for s, n in zip(shape, a.shape)) or (a.size and not np.isfinite(a).all()):
+            s is not None and s != n for s, n in zip(shape, a.shape, strict=True)) or (a.size and not np.isfinite(a).all()):
         _fail(f"{what} is invalid: expected shape {shape}, found {a.shape}.")
     return a.astype(np.intp if kind == "i" else float)
 

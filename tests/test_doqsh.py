@@ -102,7 +102,6 @@ class ReplayTests(unittest.TestCase):
 class WeightMaskTests(unittest.TestCase):
     """Rows with w=0 are excluded from fitting and audit computations in every entry point."""
     def setUp(self):
-        import numpy as np
         from sklearn.linear_model import LinearRegression
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
@@ -116,7 +115,7 @@ class WeightMaskTests(unittest.TestCase):
 
     def test_masked_training_row_is_left_out_of_loo(self):
         lines = ["smiles,split,y,y_pred,w"]
-        for s, y in zip(self.smiles[:5], self.y):
+        for s, y in zip(self.smiles[:5], self.y, strict=True):
             lines.append(f"{s},train,{y},,1")
         lines.append("CCCCC,train,999,,0")
         lines.append("CCCCCC,test,5,,0")
@@ -167,7 +166,6 @@ class VersionTests(unittest.TestCase):
         reads pyproject.toml, so the claim in CONTRIBUTING — that the version
         lives in one place — is checked wherever the suite runs.
         """
-        import re
         text = (Path(__file__).resolve().parent.parent/"pyproject.toml").read_text(encoding="utf-8")
         self.assertIn('dynamic = ["version"]', text,
                       "a literal version in pyproject.toml would be a second source")
@@ -195,7 +193,7 @@ class MaskedRowsAreNotComparedTests(unittest.TestCase):
 
     def test_masked_rows_are_left_out_of_the_headline_metrics(self):
         lines = ["smiles,split,y,y_pred,w"]
-        for s, y in zip(self.smiles[:4], self.y):
+        for s, y in zip(self.smiles[:4], self.y[:4], strict=True):
             lines.append(f"{s},train,{y},{y},1")
         lines.append("C1CCC1,test,1.0,1.0,1")
         # A wildly wrong row, masked: it must not move the metrics.
@@ -211,7 +209,7 @@ class MaskedRowsAreNotComparedTests(unittest.TestCase):
 
     def test_masked_training_row_does_not_raise_a_shared_source(self):
         lines = ["smiles,split,y,y_pred,source_id,w"]
-        for s, y in zip(self.smiles[:4], self.y):
+        for s, y in zip(self.smiles[:4], self.y[:4], strict=True):
             lines.append(f"{s},train,{y},{y},train-{s},1")
         # Masked training row that shares its source with the test record.
         lines.append("C1CCC1,train,9.0,,shared-source,0")
@@ -224,7 +222,7 @@ class MaskedRowsAreNotComparedTests(unittest.TestCase):
         self.assertIn("0 records matched a known source", finding["detail"])
 
 
-class EarlyValidationTests(unittest.TestCase):
+class CheapChecksComeFirstTests(unittest.TestCase):
     """Arguments are checked before the computation, not inside it.
 
     target_atol was validated only inside targets.compare, which runs only when

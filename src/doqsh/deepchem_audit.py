@@ -69,7 +69,7 @@ def _save(data, rows, values, output, provenance, atol=None):
             # different leakage answers depending on the entry point.
             w.writerow(["smiles", "split", "y", "y_pred", "w"])
             w.writerows((r["smiles"], r["split"], r["y"], v, 0 if r["masked"] else 1)
-                        for r, v in zip(rows, values))
+                        for r, v in zip(rows, values, strict=True))
         result = audit(path, None, require_train=False)
     replay = atol is not None
     stereo.analyze(result, [r["smiles"] for r in rows], predictions=values if replay else None, atol=atol)
@@ -79,12 +79,12 @@ def _save(data, rows, values, output, provenance, atol=None):
                       "The submitted regression predictions were audited. The model was not run."
                   ) + " Training history and the independence of the external set were not verified. This is not an OECD approval.")
     for split in ("test", "external"):
-        pairs = [(r["y"], v) for r,v in zip(rows, values) if r["split"] == split
+        pairs = [(r["y"], v) for r,v in zip(rows, values, strict=True) if r["split"] == split
                  and r["y"] is not None and v is not None]
         result["classical"][split] = metrics([y for y,v in pairs], [v for y,v in pairs], train)
     records = []
     stereo_by_row = {s["row"]:s for s in result["stereo_overlap"]}
-    for r,v in zip(rows, values):
+    for r,v in zip(rows, values, strict=True):
         # v is None for a masked row: the model was not asked to predict one,
         # so there is nothing to compare its submitted value with.
         delta = (abs(r["submitted"]-v) if replay and r["submitted"] is not None
@@ -169,7 +169,7 @@ def audit_deepchem(model, featurizer, data, *, output, task=0, transformers=(), 
         X = featurizer.featurize([r["smiles"] for r in batch])
         if len(X) != len(batch):
             raise ValueError("The number of records changed during featurization.")
-        for r, feature in zip(batch, X):
+        for r, feature in zip(batch, X, strict=True):
             if feature is None or np.asarray(feature).size == 0:
                 raise ValueError(f"Row {r['row']}: features could not be computed.")
         ds = dc.data.NumpyDataset(X=X, ids=[r["row"] for r in batch])
@@ -183,7 +183,7 @@ def audit_deepchem(model, featurizer, data, *, output, task=0, transformers=(), 
         v = np.asarray(p[:,task], dtype=float)
         if not np.isfinite(v).all():
             raise ValueError("The model returned non-finite predictions.")
-        for r, value in zip(batch, v.tolist()):
+        for r, value in zip(batch, v.tolist(), strict=True):
             by_row[r["row"]] = value
     preds = [by_row.get(r["row"]) for r in rows]
     def typename(obj):
