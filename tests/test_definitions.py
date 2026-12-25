@@ -7,6 +7,8 @@ correct. The layer's job is to make that visible rather than silent.
 
 import unittest
 
+from doqsh import definitions
+
 from doqsh.definitions import (
     KEY_FULL, KEY_SKELETON, POOL_ALL, POOL_MODELLING, SPLIT_TEST, SPLIT_TRAIN,
     Definition, DefinitionMismatch, Record, compare_with_documented,
@@ -248,3 +250,50 @@ class DefinitionValidityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CensoredRecordTests(unittest.TestCase):
+    """A bound is not a missing value.
+
+    Published collections report "<0.5" routinely. float("<0.5") fails, so such
+    a record used to arrive with value None and was counted as missing, which
+    conflates "the source gave no number" with "the source gave a bound". A
+    bound and a number are also not comparable by value_tolerance, so a censored
+    record is counted on its own and is read neither as agreement nor as a
+    conflict.
+    """
+
+    @staticmethod
+    def _rows():
+        return [dict(key="AAAAAAAAAAAAAA-AAAAAAAAAA-A", flag="1", value="0.3", rel=""),
+                dict(key="AAAAAAAAAAAAAA-AAAAAAAAAA-A", flag="1", value="<0.5", rel="<"),
+                dict(key="BBBBBBBBBBBBBB-BBBBBBBBBB-B", flag="1", value="1.0", rel=""),
+                dict(key="CCCCCCCCCCCCCC-CCCCCCCCCC-C", flag="1", value="", rel="")]
+
+    def test_a_declared_bound_is_recorded(self):
+        records = definitions.from_rows(self._rows(), "key", "flag", "value",
+                                        relation_field="rel")
+        self.assertEqual([r.relation for r in records], [None, "<", None, None])
+        self.assertEqual([r.censored for r in records], [False, True, False, False])
+        # The bound itself is not a number, so no value is invented for it.
+        self.assertIsNone(records[1].value)
+
+    def test_without_the_column_nothing_is_guessed(self):
+        records = definitions.from_rows(self._rows(), "key", "flag", "value")
+        self.assertEqual([r.relation for r in records], [None]*4)
+        self.assertEqual([r.censored for r in records], [False]*4)
+
+    def test_other_content_in_the_column_is_not_read_as_a_relation(self):
+        rows = [dict(key="AAAAAAAAAAAAAA-AAAAAAAAAA-A", flag="1", value="0.3", rel="approx")]
+        self.assertIsNone(definitions.from_rows(rows, "key", "flag", "value",
+                                                relation_field="rel")[0].relation)
+
+    def test_censored_records_are_counted_and_not_compared(self):
+        records = definitions.from_rows(self._rows(), "key", "flag", "value",
+                                        relation_field="rel")
+        counts = definitions.summarize(records)
+        self.assertEqual(counts.censored_records, 1)
+        # The bound carries no value, so structure A has one comparable number
+        # and raises no conflict.
+        self.assertEqual(counts.conflicting_structures, 0)
+        self.assertEqual(counts.conflicting_records, 0)

@@ -126,12 +126,23 @@ class Record:
     Args:
         key: the supplied QSAR-ready InChIKey, or empty when absent.
         split: SPLIT_TRAIN, SPLIT_TEST, or None when the record carries no flag.
-        value: the measured value, or None when absent.
+        value: the measured value, or None when absent or censored.
+        relation: "<" or ">" when the source reports a bound rather than a
+            value, otherwise None. A bound and a number are not comparable by
+            `value_tolerance`, so a censored record is counted on its own and
+            is never read as agreement or as a conflict. Without this field a
+            censored record was indistinguishable from one with no value at all.
     """
 
     key: str
     split: str | None = None
     value: float | None = None
+    relation: str | None = None
+
+    @property
+    def censored(self) -> bool:
+        """True when the source reports a bound rather than a value."""
+        return self.relation in ("<", ">")
 
     def structure(self, definition: Definition) -> str:
         if definition.key == KEY_SKELETON:
@@ -151,6 +162,7 @@ class Counts:
     conflicting_records: int
     structures_spanning_split: int
     error_floor: float | None
+    censored_records: int = 0
     conflicting_keys: tuple[str, ...] = field(default=(), repr=False)
 
     def as_dict(self) -> dict:
@@ -244,6 +256,10 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
         conflicting_records=conflicting_records,
         structures_spanning_split=spanning,
         error_floor=floor,
+        # Counted, never compared: a bound and a number cannot be read as
+        # agreement or as a conflict by value_tolerance, so these records are
+        # reported rather than folded into either number.
+        censored_records=sum(1 for r in pool if r.censored),
         conflicting_keys=tuple(sorted(conflicting)),
     )
 
@@ -302,13 +318,22 @@ def compare_with_documented(counts: Counts, documented: int,
     }
 
 
+RELATIONS = ("<", ">")
+
+
 def from_rows(rows: Sequence[dict], key_field: str, split_field: str,
               value_field: str, train_value: str = "1",
-              test_value: str = "0") -> list[Record]:
+              test_value: str = "0", relation_field: str | None = None) -> list[Record]:
     """Build Records from raw parsed rows, so callers do not each invent this.
 
     Anything that is neither train_value nor test_value becomes an unflagged
     record, which POOL_MODELLING then excludes.
+
+    relation_field names the column holding "<" or ">" where the source reports
+    a bound. Published collections carry such rows routinely, and parsing "<0.5"
+    as a number fails, so without this the record arrived with no value and was
+    counted as missing. Any other content in that column is left as None: this
+    reads a declared relation, it does not guess one.
     """
     out = []
     for row in rows:
@@ -320,6 +345,10 @@ def from_rows(rows: Sequence[dict], key_field: str, split_field: str,
             value = float(raw_value) if raw_value not in (None, "") else None
         except (TypeError, ValueError):
             value = None
+        relation = None
+        if relation_field is not None:
+            text = str(row.get(relation_field, "") or "").strip()
+            relation = text if text in RELATIONS else None
         out.append(Record(key=str(row.get(key_field, "") or "").strip(),
-                          split=split, value=value))
+                          split=split, value=value, relation=relation))
     return out
