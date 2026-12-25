@@ -80,6 +80,11 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     # every other run. Check it here with the rest, before any computation.
     if not np.isfinite(target_atol) or target_atol < 0:
         raise ValueError("target_atol must be a finite, non-negative number.")
+    # replicate_tol was checked inside audit_evidence.replicates, which runs
+    # after the replay, the domain and the scientific checks: a nonsense value
+    # cost the user the whole computation before it was refused.
+    if not np.isfinite(replicate_tol) or replicate_tol < 0:
+        raise ValueError("replicate_tol must be a finite, non-negative number.")
     if type(ad_k) is not int or ad_k < 1:
         raise ValueError("ad_k must be a positive integer.")
     if not np.isfinite(ad_percentile) or not 0 < ad_percentile <= 100:
@@ -393,7 +398,8 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     report["activity_cliffs"]=cliff_result
     extra+=cliffs.cliff_section(cliff_result)
     repro=audit_evidence.reproducibility(report,scientific_results,__version__,
-        dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific))
+        dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific),
+        loo_computed=report.get("classical_validation",{}).get("loo",{}).get("status")=="computed")
     report["reproducibility"]=repro
     extra+=audit_evidence.reproducibility_section(repro)
     extra+="<h2>Training leakage, structural similarity and uncertainty</h2>"
@@ -484,7 +490,11 @@ def cli():
     args=parser.parse_args()
     try:
         _run(args)
-    except (OSError,ValueError,AttributeError,UnicodeError,json.JSONDecodeError) as e:
+    # AttributeError is not in this list: it is raised by a bug in this program
+    # far more often than by malformed input, and catching it reported the bug
+    # as the user's error with exit code 1. A JSON input of the wrong shape is
+    # refused by the loaders with a ValueError that says so.
+    except (OSError,ValueError,UnicodeError,json.JSONDecodeError) as e:
         # Bad input is a user error: one clear line and exit code 1. --debug keeps the traceback.
         if args.debug:
             raise
@@ -503,8 +513,6 @@ def _describe(e):
         return f"invalid JSON ({e.msg} at line {e.lineno}, column {e.colno}); check the model, recipe or card file"
     if isinstance(e,UnicodeError):
         return f"a text file is not valid UTF-8 ({e}). Save CSV and JSON files as UTF-8"
-    if isinstance(e,AttributeError):
-        return f"a JSON input has an unexpected structure ({e}); expected a JSON object"
     return str(e)
 
 

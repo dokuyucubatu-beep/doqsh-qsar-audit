@@ -207,7 +207,7 @@ def numeric_stack():
     return out
 
 
-def reproducibility(report, scientific_results, doqsh_version, settings):
+def reproducibility(report, scientific_results, doqsh_version, settings, loo_computed=False):
     """Environment, seeds and input digests for this run. No paths and no host names are recorded.
 
     Input digests are the ones the base audit already computed (report["inputs"]); file names
@@ -222,6 +222,11 @@ def reproducibility(report, scientific_results, doqsh_version, settings):
     rob = scientific_results.get("robustness", {})
     if rob.get("status") == "computed":
         seeds.append(dict(use="Y-scrambling permutations", seed=rob.get("seed"), permutations=rob.get("permutations")))
+    # The recipe builder assigns this seed, and leave-one-out calls the same
+    # builder. Recording it only inside the robustness branch left the record of
+    # random sources short of a source that was used whenever robustness was
+    # skipped and leave-one-out was computed.
+    if rob.get("status") == "computed" or loo_computed:
         seeds.append(dict(use="estimators in the training recipe with random_state=None are fitted with random_state", seed=42))
     versions = dict(python=platform.python_version(), numpy=_installed("numpy"), scikit_learn=_installed("scikit-learn"),
                     rdkit=rdBase.rdkitVersion, xgboost=_installed("xgboost"), doqsh=doqsh_version)
