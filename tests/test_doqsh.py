@@ -207,3 +207,38 @@ class MaskedRowsAreNotComparedTests(unittest.TestCase):
         self.assertNotEqual(finding["status"], "Shared source observed",
                             "a masked training row was reported as a shared source")
         self.assertIn("0 records matched a known source", finding["detail"])
+
+
+class EarlyValidationTests(unittest.TestCase):
+    """Arguments are checked before the computation, not inside it.
+
+    target_atol was validated only inside targets.compare, which runs only when
+    a reference file is supplied, so a nonsense value was accepted in silence on
+    every other run.
+    """
+
+    setUp = WeightMaskTests.setUp
+
+    def _data(self):
+        f = self.p/"early.csv"
+        f.write_text("smiles,split,y,y_pred\nC,train,0.1,0.1\nCCO,train,0.2,0.2\n"
+                     "CCCC,train,0.3,0.3\nC1CC1,test,0.4,0.4\n", encoding="utf-8")
+        return f
+
+    def test_a_nonsense_target_tolerance_is_refused_without_a_reference(self):
+        for bad in (float("nan"), float("inf"), -1.0):
+            with self.subTest(value=bad):
+                with self.assertRaises(ValueError) as caught:
+                    doqsh.audit(self._data(), self.model, output=self.p/f"out{bad}",
+                                target_atol=bad)
+                self.assertIn("target_atol", str(caught.exception))
+
+    def test_a_short_row_is_refused(self):
+        # csv.DictReader fills a missing trailing field with None as a value, so
+        # `None in row`, which tests the keys, never saw it. The row left the
+        # scored total with no error and no warning.
+        f = self.p/"short.csv"
+        f.write_text("smiles,split,y,y_pred\nC,train,0.1,0.1\nCCO,train,0.2\n", encoding="utf-8")
+        with self.assertRaises(ValueError) as caught:
+            doqsh.audit(f, self.model, output=self.p/"out-short")
+        self.assertIn("row 3", str(caught.exception))

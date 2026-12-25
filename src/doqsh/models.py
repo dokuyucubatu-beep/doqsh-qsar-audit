@@ -37,7 +37,17 @@ def _fail(message):
 
 
 def _scalar(value, what):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        _fail(f"{what} must be a finite number.")
+    try:
+        finite = math.isfinite(value)
+    except OverflowError:
+        # json.loads reads an unbounded integer literal as a Python int, which
+        # passes the isinstance test and then cannot be converted to a float.
+        # Neither _legacy, which catches ValueError, nor the CLI catches
+        # OverflowError, so this surfaced as a raw traceback.
+        _fail(f"{what} must be a finite number.")
+    if not finite:
         _fail(f"{what} must be a finite number.")
     return float(value)
 
@@ -234,6 +244,12 @@ class Model:
         if not isinstance(est, dict):
             _fail("An estimator object is required.")
         kind = est.get("type")
+        if not isinstance(kind, str):
+            # kind comes straight from JSON. A list or dict makes the lookup
+            # below raise `TypeError: unhashable type`, which the CLI does not
+            # catch, so a malformed model file produced a raw traceback instead
+            # of the one-line error every other malformed field produces.
+            _fail("estimator.type must be linear, rbf_svr or tree_ensemble, with only its own fields.")
         keys = {"linear": {"type", "coefficients", "intercept"},
                 "rbf_svr": {"type", "support_vectors", "dual_coef", "gamma", "intercept"},
                 "tree_ensemble": {"type", "combine", "base", "learning_rate", "trees"}}

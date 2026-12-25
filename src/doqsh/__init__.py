@@ -75,6 +75,11 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     """Replay an explicitly supported JSON model. Return the HTML report path."""
     if not np.isfinite(atol) or atol < 0:
         raise ValueError("atol must be a finite, non-negative number.")
+    # target_atol was checked only inside targets.compare, which runs only when
+    # a reference file is supplied: a nonsense value was accepted in silence on
+    # every other run. Check it here with the rest, before any computation.
+    if not np.isfinite(target_atol) or target_atol < 0:
+        raise ValueError("target_atol must be a finite, non-negative number.")
     if type(ad_k) is not int or ad_k < 1:
         raise ValueError("ad_k must be a positive integer.")
     if not np.isfinite(ad_percentile) or not 0 < ad_percentile <= 100:

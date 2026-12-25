@@ -130,7 +130,13 @@ def audit(data, model, metadata=None, *, require_train=True):
             raise ValueError("Check the CSV headers: a column name appears more than once.")
         for i, row in enumerate(reader, 2):
             split = (row["split"] or "").strip().lower()
-            if split not in parts or None in row:
+            # `None in row` tests the row's keys, so it catches an extra column
+            # and never a short one: csv.DictReader fills a missing trailing
+            # field with None as a *value*. A short row whose split was still
+            # valid therefore passed, number(None) returned None, and the row
+            # left the scored total with no error and no warning. The DeepChem
+            # reader already tests the values for this.
+            if split not in parts or None in row or None in row.values():
                 raise ValueError(f"CSV row {i}: invalid split label or column count.")
             # w = 0 excludes the row from fitting and audit computations
             # (doqsh.rows.is_masked). The row stays in its split, because it is

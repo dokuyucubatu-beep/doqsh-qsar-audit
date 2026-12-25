@@ -153,3 +153,41 @@ class SpecValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MalformedFieldsRaiseValueErrorTests(unittest.TestCase):
+    """A malformed model file gets the one-line error, never a raw traceback.
+
+    Every other malformed field produces a ValueError the CLI turns into one
+    line. Two did not: a non-string `estimator.type` reached a dict lookup and
+    raised `TypeError: unhashable type`, and an unbounded integer literal
+    reached math.isfinite and raised OverflowError. The CLI catches neither.
+    """
+
+    def _base(self):
+        import doqsh
+        from sklearn.linear_model import LinearRegression
+        with tempfile.TemporaryDirectory() as t:
+            feats = {"descriptors": ["MolWt", "TPSA"]}
+            X, _ = doqsh.featurize(["C", "CCO", "CCCC", "C1CC1"], feats)
+            est = LinearRegression().fit(X, X[:, 0]/10)
+            path = doqsh.export_model(est, feats, Path(t)/"m.json")
+            return json.loads(Path(path).read_text(encoding="utf-8"))
+
+    def _refuse(self, mutate):
+        spec = self._base()
+        mutate(spec)
+        with self.assertRaises(ValueError):
+            Model(spec)
+
+    def test_a_non_string_estimator_type_is_refused(self):
+        for value in (["linear"], {"a": 1}, 7, None, True):
+            with self.subTest(value=value):
+                self._refuse(lambda s, v=value: s["estimator"].__setitem__("type", v))
+
+    def test_an_unbounded_integer_is_refused(self):
+        self._refuse(lambda s: s["estimator"].__setitem__("intercept", 10**400))
+        self._refuse(lambda s: s["estimator"].__setitem__("coefficients", [10**400, 1.0]))
+
+    def test_a_valid_file_still_loads(self):
+        self.assertIsNotNone(Model(self._base()))
