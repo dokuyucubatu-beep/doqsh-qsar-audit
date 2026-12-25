@@ -5,6 +5,7 @@ The headline case is the one that produced the defect: the same records give
 correct. The layer's job is to make that visible rather than silent.
 """
 
+import json
 import unittest
 
 from doqsh import definitions
@@ -108,7 +109,7 @@ class CountingTests(unittest.TestCase):
         ]
         counts = summarize(records)
         self.assertEqual(counts.conflicting_structures, 2)
-        self.assertEqual(counts.structures_spanning_split, 1)
+        self.assertEqual(counts.conflicting_structures_spanning_split, 1)
 
     def test_skeleton_key_collapses_stereoisomers(self):
         records = [
@@ -297,3 +298,71 @@ class CensoredRecordTests(unittest.TestCase):
         # and raises no conflict.
         self.assertEqual(counts.conflicting_structures, 0)
         self.assertEqual(counts.conflicting_records, 0)
+
+
+class GuardTests(unittest.TestCase):
+    """The guards this module exists for.
+
+    Its stated purpose is that no number travels without the definition behind
+    it. Five ways round that were open: a non-finite tolerance, a non-finite
+    measured value, a count whose name said more than it counted, a silent
+    all-zero result from a mismatched split encoding, and two public functions
+    missing from __all__.
+    """
+
+    KEY_A = "AAAAAAAAAAAAAA-AAAAAAAAAA-A"
+    KEY_B = "BBBBBBBBBBBBBB-BBBBBBBBBB-B"
+
+    def test_a_non_finite_tolerance_is_refused(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=bad):
+                with self.assertRaises(ValueError):
+                    Definition(value_tolerance=bad)
+
+    def test_a_non_finite_measurement_is_treated_as_absent(self):
+        for text in ("nan", "inf", "-inf", "NaN"):
+            with self.subTest(text=text):
+                rows = [dict(k=self.KEY_A, f="1", v="1.0"), dict(k=self.KEY_A, f="1", v=text)]
+                records = definitions.from_rows(rows, "k", "f", "v")
+                self.assertIsNone(records[1].value)
+                counts = definitions.summarize(records)
+                # One comparable number is left, so no conflict and a finite floor.
+                self.assertEqual(counts.conflicting_structures, 0)
+                self.assertEqual(counts.error_floor, 0.0)
+                self.assertNotIn("NaN", json.dumps(counts.as_dict(), allow_nan=False))
+
+    def test_the_split_overlap_count_covers_agreeing_structures_too(self):
+        # One structure on both sides with the same value: no conflict, but it
+        # is present in both splits, which is what an overlap figure reports.
+        rows = [dict(k=self.KEY_A, f="1", v="1.0"), dict(k=self.KEY_A, f="0", v="1.0"),
+                dict(k=self.KEY_B, f="1", v="1.0"), dict(k=self.KEY_B, f="0", v="9.0")]
+        counts = definitions.summarize(definitions.from_rows(rows, "k", "f", "v"))
+        self.assertEqual(counts.structures_in_both_splits, 2)
+        self.assertEqual(counts.conflicting_structures_spanning_split, 1)
+        self.assertIn("structures_in_both_splits", counts.as_dict())
+
+    def test_a_split_encoding_that_matches_nothing_is_refused(self):
+        # This project's own files spell the split with words; the helper's
+        # defaults are the 1/0 flags a distributed dataset commonly uses. A
+        # complete mismatch used to return all-zero counts in silence.
+        rows = [dict(k=self.KEY_A, f="train", v="1.0"), dict(k=self.KEY_B, f="test", v="2.0")]
+        with self.assertRaises(ValueError) as caught:
+            definitions.from_rows(rows, "k", "f", "v")
+        self.assertIn("train", str(caught.exception))
+        # With the right values it reads the same file without complaint.
+        counts = definitions.summarize(definitions.from_rows(
+            rows, "k", "f", "v", train_value="train", test_value="test"))
+        self.assertEqual(counts.records_in_pool, 2)
+
+    def test_an_empty_file_is_not_refused(self):
+        self.assertEqual(definitions.from_rows([], "k", "f", "v"), [])
+
+    def test_every_public_name_is_exported(self):
+        public = {n for n in dir(definitions)
+                  if not n.startswith("_") and n not in ("annotations", "math", "field",
+                                                         "dataclass", "defaultdict",
+                                                         "Iterable", "Sequence")}
+        missing = sorted(n for n in ("compare_with_documented", "from_rows", "summarize",
+                                     "require_same_definition") if n not in definitions.__all__)
+        self.assertEqual(missing, [], "a documented, tested function is not exported")
+        self.assertTrue(set(definitions.__all__) <= public)

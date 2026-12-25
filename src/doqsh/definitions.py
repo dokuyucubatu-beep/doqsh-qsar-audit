@@ -44,6 +44,7 @@ __all__ = [
     "SPLIT_TRAIN", "SPLIT_TEST",
     "Definition", "Record", "Counts",
     "summarize", "require_same_definition", "DefinitionMismatch",
+    "compare_with_documented", "from_rows", "RELATIONS",
 ]
 
 # --- pools -----------------------------------------------------------------
@@ -101,6 +102,14 @@ class Definition:
             raise ValueError(f"unknown pool: {self.pool!r}")
         if self.key not in (KEY_FULL, KEY_SKELETON):
             raise ValueError(f"unknown key: {self.key!r}")
+        if not math.isfinite(self.value_tolerance):
+            # A nan tolerance makes `spread > tolerance` false for every group,
+            # so conflicting_structures reads 0 whatever the data says, and an
+            # inf tolerance accepts any spread. Either way the module would
+            # report a number the data does not support, which is what it exists
+            # to prevent; and as_dict() could not be serialised with
+            # allow_nan=False, which the rest of the package uses.
+            raise ValueError("value_tolerance must be a finite number")
         if self.value_tolerance < 0:
             raise ValueError("value_tolerance must not be negative")
 
@@ -160,8 +169,9 @@ class Counts:
     distinct_structures: int
     conflicting_structures: int
     conflicting_records: int
-    structures_spanning_split: int
+    conflicting_structures_spanning_split: int
     error_floor: float | None
+    structures_in_both_splits: int = 0
     censored_records: int = 0
     conflicting_keys: tuple[str, ...] = field(default=(), repr=False)
 
@@ -173,7 +183,8 @@ class Counts:
             "distinct_structures": self.distinct_structures,
             "conflicting_structures": self.conflicting_structures,
             "conflicting_records": self.conflicting_records,
-            "structures_spanning_split": self.structures_spanning_split,
+            "conflicting_structures_spanning_split": self.conflicting_structures_spanning_split,
+            "structures_in_both_splits": self.structures_in_both_splits,
             "error_floor": self.error_floor,
         }
 
@@ -224,10 +235,17 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
     conflicting: list[str] = []
     conflicting_records = 0
     spanning = 0
+    in_both = 0
     residual_sum = 0.0
     valued_total = 0
 
     for structure, members in groups.items():
+        # Counted for every structure, not only the conflicting ones: a
+        # structure measured identically on both sides of the split is still
+        # present on both sides, and that is what a reader of a train/test
+        # overlap figure is asking about.
+        if len({m.split for m in members if m.split in (SPLIT_TRAIN, SPLIT_TEST)}) > 1:
+            in_both += 1
         valued = [m for m in members if m.value is not None]
         values = [m.value for m in valued if m.value is not None]
         if values:
@@ -254,7 +272,8 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
         distinct_structures=len(groups),
         conflicting_structures=len(conflicting),
         conflicting_records=conflicting_records,
-        structures_spanning_split=spanning,
+        conflicting_structures_spanning_split=spanning,
+        structures_in_both_splits=in_both,
         error_floor=floor,
         # Counted, never compared: a bound and a number cannot be read as
         # agreement or as a conflict by value_tolerance, so these records are
@@ -334,6 +353,14 @@ def from_rows(rows: Sequence[dict], key_field: str, split_field: str,
     as a number fails, so without this the record arrived with no value and was
     counted as missing. Any other content in that column is left as None: this
     reads a declared relation, it does not guess one.
+
+    train_value and test_value default to "1" and "0" because this layer
+    describes a dataset someone else distributed, which commonly flags the split
+    that way. This project's own audit input spells the split `train`, `test`
+    and `external` instead, so a caller reading one of those files must pass
+    those words. Raises ValueError when rows were supplied and not one of them
+    matched either value: an all-zero result would otherwise be indistinguishable
+    from a file with no flagged records at all.
     """
     out = []
     for row in rows:
@@ -345,10 +372,23 @@ def from_rows(rows: Sequence[dict], key_field: str, split_field: str,
             value = float(raw_value) if raw_value not in (None, "") else None
         except (TypeError, ValueError):
             value = None
+        # float() accepts "nan", "inf" and "-inf". Such a value is not None, so
+        # it would enter the group statistics: max - min is nan, `spread >
+        # tolerance` is false, and the structure is silently never reported as
+        # conflicting, while error_floor becomes nan for the whole set. Treat it
+        # as absent, the same as any other content float() cannot use.
+        if value is not None and not math.isfinite(value):
+            value = None
         relation = None
         if relation_field is not None:
             text = str(row.get(relation_field, "") or "").strip()
             relation = text if text in RELATIONS else None
         out.append(Record(key=str(row.get(key_field, "") or "").strip(),
                           split=split, value=value, relation=relation))
+    if rows and not any(r.split is not None for r in out):
+        seen = sorted({str(row.get(split_field, "") or "").strip() for row in rows})
+        raise ValueError(
+            f"No row's {split_field!r} column matched {train_value!r} or {test_value!r}. "
+            f"The column holds {seen[:5]!r}. Pass the values this file uses; "
+            "this project's own audit input spells them 'train' and 'test'.")
     return out
