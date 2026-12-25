@@ -18,8 +18,11 @@ MIN_GROUP = 5
 NOTE = ("Data-derived default, not a regulatory threshold. Distance is 1 - Tanimoto similarity on a Morgan "
         "fingerprint (radius 2, 2048 bits, chirality on), so the result depends on that fingerprint and on the "
         "chosen k and percentile; it does not use the model's own features. The threshold is the percentile of the "
-        "training molecules' own leave-one-out kNN distances (each training molecule is compared with the other "
-        "training records), so by construction about (100 - percentile)% of training molecules fall outside. "
+        "training molecules' own leave-one-out kNN distances, taken over distinct training structures (each distinct "
+        "structure is compared with the other distinct structures), so by construction about (100 - percentile)% of "
+        "them fall outside. Replicate measurements of one compound are counted once here: leaving them in would make "
+        "every structure's leave-one-out distance 0 and collapse the threshold to 0. Evaluation molecules are still "
+        "compared with every readable training record, replicates included. "
         "An evaluation molecule that is also in the training set has distance 0 to that copy. "
         "Inside is not a proof that a prediction is reliable and outside is not a proof that it is wrong. "
         "Cost: one fingerprint per record and one training-by-training similarity pass, O(n_train^2).")
@@ -63,28 +66,38 @@ def knn_domain(records, train_rows, results, k=AD_K_DEFAULT, percentile=AD_PERCE
     if not np.isfinite(percentile) or not 0 < percentile <= 100:
         raise ValueError("ad_percentile must be a number in (0, 100].")
     gen = _gen()
-    train_fps, used = [], []
+    train_fps, distinct = [], {}
     for i in train_rows:
         smi = (records[i-2]["smiles"] or "").strip()
         m = Chem.MolFromSmiles(smi) if smi else None
         if m is not None and m.GetNumAtoms():
-            train_fps.append(gen.GetFingerprint(m))
-            used.append(i)
-    out = dict(method="kNN mean Tanimoto distance, Morgan r=2, 2048 bits, chirality on", k_requested=k,
-               percentile=float(percentile), n_training_used=len(train_fps), note=NOTE)
-    if len(train_fps) < 2:
-        out.update(status="skipped", reason="At least two readable training structures are needed to derive a threshold.")
+            fp = gen.GetFingerprint(m)
+            train_fps.append(fp)
+            # Keyed by canonical SMILES so replicate measurements of one
+            # compound contribute a single structure below.
+            distinct.setdefault(Chem.MolToSmiles(m), fp)
+    # The threshold is derived over distinct structures. Replicate measurements
+    # are the normal case for the measured properties this tool audits, and
+    # leaving them in makes every structure's leave-one-out distance 0, which
+    # collapses the threshold to 0 and reports every test structure that is not
+    # an exact training duplicate as outside the domain.
+    loo_fps = list(distinct.values())
+    out = dict(method="kNN mean Tanimoto distance over distinct training structures, Morgan r=2, 2048 bits, chirality on",
+               k_requested=k, percentile=float(percentile), n_training_used=len(train_fps),
+               n_distinct_training_structures=len(loo_fps), note=NOTE)
+    if len(loo_fps) < 2:
+        out.update(status="skipped", reason="At least two distinct readable training structures are needed to derive a threshold.")
         return out
-    ke = min(k, len(train_fps)-1)
+    ke = min(k, len(loo_fps)-1)
     loo = []
-    for j, f in enumerate(train_fps):
-        sims = np.delete(np.asarray(DataStructs.BulkTanimotoSimilarity(f, train_fps)), j)
+    for j, f in enumerate(loo_fps):
+        sims = np.delete(np.asarray(DataStructs.BulkTanimotoSimilarity(f, loo_fps)), j)
         loo.append(_knn_distance(sims, ke))
     threshold = float(np.percentile(loo, percentile))
     out.update(status="computed", k_used=ke, threshold=threshold,
-               threshold_note=f"{percentile:g}th percentile of training leave-one-out distances: a data-derived default, not a regulatory threshold.",
+               threshold_note=f"{percentile:g}th percentile of the leave-one-out distances of {len(loo_fps)} distinct training structures: a data-derived default, not a regulatory threshold.",
                training_loo_distance=dict(min=float(np.min(loo)), median=float(np.median(loo)), max=float(np.max(loo))),
-               small_training_set=len(train_fps) < 10, splits={}, records=[])
+               small_training_set=len(loo_fps) < 10, splits={}, records=[])
     ids = any((r.get("record_id") or "").strip() for r in records)
     for split in ("test", "external"):
         sub = [r for r in results if r["split"] == split]
@@ -116,8 +129,9 @@ def knn_section(r):
     if r["status"] != "computed":
         return out[0]+f"<p>Not computed: {escape(r['reason'])}</p>"
     out.append(f"<p>k = {r['k_used']} nearest training molecules (requested {r['k_requested']}); threshold {r['threshold']:.3f} "
-               f"= {r['percentile']:g}th percentile of the training molecules' leave-one-out kNN distances "
-               f"({r['n_training_used']} training structures).</p>")
+               f"= {r['percentile']:g}th percentile of the leave-one-out kNN distances of "
+               f"{r['n_distinct_training_structures']} distinct training structures "
+               f"(from {r['n_training_used']} readable training records).</p>")
     if r["small_training_set"]:
         out.append("<p>The training set has fewer than 10 usable structures; the threshold is very uncertain.</p>")
     for s, v in r["splits"].items():
