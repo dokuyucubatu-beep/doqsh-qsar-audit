@@ -89,6 +89,52 @@ def shap_values(model,X,T,ids):
                 background_indices=bg_ids.tolist(),seed=42,top={names[i]:float(importance[i]) for i in top},
                 additivity_error=float(np.max(np.abs(vals.sum(axis=1)+base-model.predict(queries)))))
 
+REFIT_TOL = 1e-6
+ORDER_NOISE_MARGIN = 2.0
+
+
+def order_sensitivity(estimator, X, y, n=5, seed=20261225):
+    """Largest prediction change this estimator shows when the rows are permuted.
+
+    Iterative solvers depend on the order the rows arrive in: libsvm's SMO, used
+    by SVR, moves by about 1e-3 on unscaled descriptors, while a closed-form
+    solver such as Ridge stays near 1e-15. A refit that misses the saved model by
+    less than this number therefore says nothing about the recipe, so it must be
+    measured before a mismatch is reported.
+    """
+    base = np.asarray(clone(estimator).fit(X, y).predict(X)).reshape(-1)
+    rng = np.random.default_rng(seed)
+    worst = 0.0
+    for _ in range(n):
+        p = rng.permutation(len(y))
+        shuffled = np.asarray(clone(estimator).fit(X[p], y[p]).predict(X)).reshape(-1)
+        worst = max(worst, float(np.max(np.abs(shuffled - base))))
+    return worst
+
+
+def refit_verdict(estimator, X, y, model):
+    """Compare a recipe refit with the saved model, allowing for solver noise.
+
+    Returns (reproduced, max_error, order_noise). `reproduced` is True when the
+    refit matches the saved model to REFIT_TOL, or when it misses by no more
+    than ORDER_NOISE_MARGIN times the estimator's own row-order noise.
+
+    The margin is there because the noise is sampled from a few permutations and
+    so underestimates the worst case: without it a mismatch sitting exactly on
+    the sampled maximum is still reported. A wrong recipe misses by the scale of
+    the signal, which is orders of magnitude above this noise, so the margin does
+    not hide one.
+    """
+    refit = np.asarray(clone(estimator).fit(X, y).predict(X)).reshape(-1)
+    maxerr = float(np.max(np.abs(refit - np.asarray(model.predict(X)).reshape(-1))))
+    if not np.isfinite(maxerr):
+        return False, maxerr, None
+    if maxerr <= REFIT_TOL:
+        return True, maxerr, None
+    noise = order_sensitivity(estimator, X, y)
+    return maxerr <= ORDER_NOISE_MARGIN * noise, maxerr, noise
+
+
 def robustness(model,rows,recipe,n):
     problem=recipe_problem(recipe,model)
     if problem:return dict(status="skipped",reason_code=problem[0],detail=problem[1])
@@ -98,12 +144,11 @@ def robustness(model,rows,recipe,n):
     k=min(5,len(set(g)))
     if k<2 or np.ptp(y)==0:return dict(status="skipped",detail="At least two scaffold groups and a non-constant target are required.")
     estimator=build(recipe)
-    maxerr=None
+    maxerr=noise=None
     if model is not None:
-        same=clone(estimator).fit(X,y).predict(X)
-        maxerr=float(np.max(np.abs(same-model.predict(X))))
-        if not np.isfinite(maxerr) or maxerr>1e-6:
-            return dict(status="skipped",reason_code="refit_mismatch",detail="The model refit from the recipe did not reproduce the training predictions.",refit_max_error=maxerr)
+        ok,maxerr,noise=refit_verdict(estimator,X,y,model)
+        if not ok:
+            return dict(status="skipped",reason_code="refit_mismatch",detail="The model refit from the recipe did not reproduce the training predictions.",refit_max_error=maxerr,refit_order_noise=noise)
     folds=list(GroupKFold(k).split(X,y,g))
     def rmse(response):
         pred=np.empty(len(y))
@@ -115,6 +160,7 @@ def robustness(model,rows,recipe,n):
     null=[rmse(rng.permutation(y)) for _ in range(n)]
     return dict(status="computed",detail="Fixed training recipe, training data only. Row permutation assumes exchangeable observations. Earlier model/hyperparameter searches are not repeated.",
                 scaffold_folds=k,fold_sizes=[len(te) for _,te in folds],n_train=len(y),refit_max_error=maxerr,
+                refit_order_noise=noise,
                 observed_rmse=obs,shuffled_rmse=null,p_value=(1+sum(v<=obs for v in null))/(n+1),permutations=n,seed=42)
 
 def run(model,train,pending,recipe,n,incomplete):

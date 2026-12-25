@@ -84,3 +84,63 @@ class ScienceTests(unittest.TestCase):
         for text in (science.robustness(m,rows,None,3)["detail"],validation.loo(m,rows,None,False,list("abcdef"))["reason"]):
             self.assertIn("XGBoost",text)
             self.assertIn("not supported",text)
+
+
+class RefitVerdictTests(unittest.TestCase):
+    """A refit must not be called a mismatch because of solver noise.
+
+    The error-injection benchmark shuffled the row order, a change that alters
+    no chemistry, and all six SVR runs reported `refit_mismatch`. Leave-one-out,
+    Y-randomization and scaffold cross-validation were then skipped, so a
+    harmless edit silently disabled three checks.
+    """
+
+    @staticmethod
+    def _data(n=60):
+        rng = np.random.default_rng(0)
+        # Descriptor scales as they arrive unscaled: MolWt in the hundreds,
+        # TPSA in the tens, LogP around one. libsvm's SMO is order-dependent here.
+        X = np.column_stack([rng.uniform(100, 500, n), rng.uniform(0, 140, n),
+                             rng.uniform(-2, 6, n), rng.integers(0, 8, n)]).astype(float)
+        y = -0.01*X[:, 0] + 0.02*X[:, 2] + rng.normal(scale=.3, size=n)
+        return X, y
+
+    def test_svr_is_order_sensitive_and_ridge_is_not(self):
+        from doqsh import science
+        from sklearn.svm import SVR
+        X, y = self._data()
+        svr = science.order_sensitivity(SVR(), X, y)
+        ridge = science.order_sensitivity(Ridge(), X, y)
+        self.assertGreater(svr, science.REFIT_TOL,
+                           "SVR used to look reproducible; the benchmark says otherwise")
+        self.assertLess(ridge, science.REFIT_TOL)
+
+    def test_row_order_alone_is_not_reported_as_a_mismatch(self):
+        from doqsh import science
+        from sklearn.svm import SVR
+        from sklearn.base import clone
+        X, y = self._data()
+        model = clone(SVR()).fit(X, y)
+        for seed in range(12):
+            p = np.random.default_rng(seed).permutation(len(y))
+            with self.subTest(seed=seed):
+                ok, maxerr, _ = science.refit_verdict(clone(SVR()), X[p], y[p], model)
+                self.assertTrue(ok, f"row order alone was called a mismatch (error {maxerr:.3e})")
+
+    def test_a_wrong_estimator_is_still_a_mismatch(self):
+        from doqsh import science
+        from sklearn.svm import SVR
+        from sklearn.base import clone
+        X, y = self._data()
+        ok, maxerr, noise = science.refit_verdict(clone(Ridge()), X, y, clone(SVR()).fit(X, y))
+        self.assertFalse(ok)
+        self.assertGreater(maxerr, 1e-3)
+        self.assertLess(noise, maxerr)
+
+    def test_a_wrong_hyperparameter_is_still_a_mismatch(self):
+        from doqsh import science
+        from sklearn.base import clone
+        X, y = self._data()
+        ok, maxerr, _ = science.refit_verdict(clone(Ridge(alpha=100)), X, y, clone(Ridge()).fit(X, y))
+        self.assertFalse(ok)
+        self.assertGreater(maxerr, 1e-3)
