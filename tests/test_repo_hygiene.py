@@ -72,3 +72,41 @@ class RepoLayoutTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_the_documented_interfaces_are_all_inside_the_package(self):
+        """A documented command must survive installation.
+
+        audit_gui.py sat at the repository root, in no `packages` entry, so it
+        was absent after `pip install` while docs/BILIMSEL-KILAVUZ.md told users
+        to run it. It is src/doqsh/table_gui.py now, with its own console
+        script. This asserts the layout, not the file: a module at the root is
+        how the problem comes back.
+        """
+        root = Path(__file__).resolve().parent.parent
+        stray = [p.name for p in root.glob("*.py")
+                 if p.name not in ("setup.py", "conftest.py")]
+        self.assertEqual(stray, [], "a Python module at the repository root is not installed")
+        self.assertTrue((root/"src"/"doqsh"/"table_gui.py").is_file())
+
+        text = (root/"pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('doqsh-table-gui = "doqsh.table_gui:main"', text)
+
+    def test_the_report_schema_is_not_confused_with_the_package_version(self):
+        """audit_model wrote its schema number into a field named `version`.
+
+        CONTRIBUTING states the version lives in one place. That field read as
+        the package version and held 0.1, a third number beside doqsh's and
+        qsar_inspector's. The schema has its own name now, and callers that know
+        their package version still set `version` on top.
+        """
+        from doqsh.audit_model import REPORT_SCHEMA, render
+        report = dict(findings=[], metrics={}, counts={}, inputs={}, rdkit="x",
+                      report_schema=REPORT_SCHEMA, version=None, scope="",
+                      stereo_overlap=[], masked_excluded={})
+        self.assertIn(f"Report schema {REPORT_SCHEMA}", render(report))
+        self.assertNotIn(f"Version {REPORT_SCHEMA}", render(report))
+
+        report["version"] = "9.9.9"
+        page = render(report)
+        self.assertIn("Version 9.9.9", page)
+        self.assertIn(f"Report schema {REPORT_SCHEMA}", page)

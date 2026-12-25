@@ -159,6 +159,21 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(installed, doqsh.__version__)
         self.assertNotIn(".dev", doqsh.__version__)
 
+    def test_the_packaging_metadata_reads_the_source_constant(self):
+        """Checked without the package installed, which is when the other test skips.
+
+        The test above can only compare an installed version, so on a checkout
+        it skipped and nothing about the version was verified at all. This one
+        reads pyproject.toml, so the claim in CONTRIBUTING — that the version
+        lives in one place — is checked wherever the suite runs.
+        """
+        import re
+        text = (Path(__file__).resolve().parent.parent/"pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('dynamic = ["version"]', text,
+                      "a literal version in pyproject.toml would be a second source")
+        self.assertRegex(text, r'version\s*=\s*\{\s*attr\s*=\s*"doqsh\.__version__"\s*\}')
+        self.assertRegex(doqsh.__version__, r"^\d+\.\d+\.\d+")
+
 
 class MaskedRowsAreNotComparedTests(unittest.TestCase):
     """w = 0 rows feed no metric and no overlap comparison.

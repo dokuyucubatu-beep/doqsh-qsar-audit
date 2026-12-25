@@ -20,6 +20,10 @@ Repository = "https://github.com/dokuyucubatu-beep/doqsh-qsar-audit"
 
 [project.scripts]
 doqsh-gui = "doqsh.gui:main"
+# The table-only interface. It lived at the repository root, in no packages
+# entry, so it was absent after installation while a document told users to run
+# it; moving it into the package makes that documented command work.
+doqsh-table-gui = "doqsh.table_gui:main"
 doqsh = "doqsh:cli"
 qsar-inspector = "qsar_inspector:cli"
 

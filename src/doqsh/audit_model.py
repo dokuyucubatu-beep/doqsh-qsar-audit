@@ -106,6 +106,10 @@ def stereo_overlap(parts):
     return matches
 
 
+#: The shape of audit.json. Bumped when a field changes meaning.
+REPORT_SCHEMA = "0.1"
+
+
 def audit(data, model, metadata=None, *, require_train=True):
     meta = json.loads(Path(metadata).read_text(encoding="utf-8-sig")) if metadata else {}
     if not isinstance(meta, dict) or any(not isinstance(v, str) for v in meta.values()):
@@ -223,7 +227,12 @@ def audit(data, model, metadata=None, *, require_train=True):
     declaration("Prediction uncertainty and calibration", "uncertainty")
     add("Independent external validation", "Origin review needed" if parts["external"] else "No external set provided",
         f'{len(parts["external"])} external records. ' + (meta.get("external_origin") or "Independent origin not verified."))
-    return dict(version="0.1", rdkit=rdBase.rdkitVersion, counts={k:len(v) for k,v in parts.items()},
+    # report_schema is the shape of audit.json, which a reader needs in order to
+    # know what the fields mean. It used to be written as `version`, where it
+    # read as the package version and contradicted CONTRIBUTING's statement that
+    # the version lives in one place. Callers that know their own package
+    # version set `version` on top; the two are different numbers.
+    return dict(report_schema=REPORT_SCHEMA, version=None, rdkit=rdBase.rdkitVersion, counts={k:len(v) for k,v in parts.items()},
                 masked_excluded=dict(masked),
                 inputs={k:dict(name=Path(p).name, sha256=digest(p)) for k,p in
                         [("data",data),("model",model),("metadata",metadata)] if p},
@@ -234,6 +243,11 @@ def audit(data, model, metadata=None, *, require_train=True):
 
 def render(report):
     esc = lambda x: html.escape(str(x))
+    # The package version is set by whichever entry point produced the report;
+    # the schema version always is. Show what is there and never invent either.
+    parts_version = [f"Version {esc(report['version'])}"] if report.get("version") else []
+    parts_version.append(f"Report schema {esc(report.get('report_schema', REPORT_SCHEMA))}")
+    version_line = " · ".join(parts_version)
     rows = "".join(f"<tr><th>{esc(f['title'])}</th><td>{esc(f['status'])}</td><td>{esc(f['detail'])}</td></tr>" for f in report["findings"])
     fmt = lambda x: "—" if x is None else f"{x:.4g}"
     scores = "".join(f"<tr><th>{esc(k)}</th><td>{v['n_scored']} / {v['n_total']}</td>" +
@@ -246,7 +260,7 @@ table{{border-collapse:collapse;width:100%}}th,td{{padding:.6em;text-align:left;
 <table><tr><th>Set</th><th>Scored / total</th><th>RMSE</th><th>MAE</th><th>R²</th></tr>{scores}</table>
 <p>A record is excluded from the metrics if its measurement or prediction is missing. A dash marks an undefined value.</p>
 <h2>Audit findings</h2><table><tr><th>Check</th><th>Result</th><th>Basis and limits</th></tr>{rows}</table>
-<h2>File identities</h2><ul>{files}</ul><p>Version {esc(report['version'])} · RDKit {esc(report['rdkit'])}</p></html>"""
+<h2>File identities</h2><ul>{files}</ul><p>{version_line} · RDKit {esc(report['rdkit'])}</p></html>"""
 
 
 def save(data, model, metadata, output):

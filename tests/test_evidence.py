@@ -76,10 +76,6 @@ class ReplicateTests(EvidenceBase):
         self.assertIn("Replicate and conflicting measurements", html)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TrainingFitTests(EvidenceBase):
     def test_fit_statistics_and_gap(self):
         # Constant prediction 2: train residuals -1, 0, 1 -> RMSE sqrt(2/3); test residual 8.
@@ -126,10 +122,26 @@ class ReproducibilityTests(EvidenceBase):
         uses = [s["use"] for s in rep["seeds"]]
         self.assertTrue(any("bootstrap" in u for u in uses))
         self.assertTrue(all(s["seed"] == 42 for s in rep["seeds"]))
-        text = json.dumps(rep)
-        self.assertNotIn(str(Path.home()), text)
-        self.assertNotIn(str(self.p), text)
-        self.assertNotIn(socket.gethostname(), text)
+        # Compare against the values the record actually holds, not against the
+        # whole report: a short hostname such as "mac" matches somewhere in any
+        # long JSON document by chance, so the assertion passed for a reason
+        # that had nothing to do with privacy. Leaves are checked instead.
+        leaves = []
+        def walk(node):
+            if isinstance(node, dict):
+                for v in node.values():
+                    walk(v)
+            elif isinstance(node, (list, tuple)):
+                for v in node:
+                    walk(v)
+            elif isinstance(node, str):
+                leaves.append(node)
+        walk(rep)
+        for secret, what in ((str(Path.home()), "the home directory"),
+                             (str(self.p), "the working directory"),
+                             (socket.gethostname(), "the host name")):
+            for leaf in leaves:
+                self.assertNotIn(secret, leaf, f"{what} appears in the record: {leaf!r}")
         self.assertEqual(rep["settings"]["replicate_tol"], 0.5)
 
     def test_unused_seeds_are_not_listed_in_replay_only_mode(self):
@@ -232,3 +244,10 @@ class NumericStackTests(unittest.TestCase):
 
         self.assertEqual(audit_evidence._numeric_sentence(None), "")
         self.assertIn("not reported", audit_evidence._numeric_sentence(dict(blas=None)))
+
+
+# At the end, not the middle: a mid-file block runs unittest.main() before the
+# classes below it exist, so a direct run of this file collected a third of its
+# tests and printed OK.
+if __name__ == "__main__":
+    unittest.main()
