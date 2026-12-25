@@ -62,8 +62,14 @@ def _save(data, rows, values, output, provenance, atol=None):
         path = Path(tmp) / "pairs.csv"
         with path.open("w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["smiles", "split", "y", "y_pred"])
-            w.writerows((r["smiles"], r["split"], r["y"], v) for r,v in zip(rows, values))
+            # Carry the mask through. _read knows which rows are masked, but
+            # the pairs file did not say so, and audit_model.audit cannot infer
+            # it: a w = 0 training row matching a test molecule was reported as
+            # overlap here while `doqsh audit` left it out, so one CSV gave two
+            # different leakage answers depending on the entry point.
+            w.writerow(["smiles", "split", "y", "y_pred", "w"])
+            w.writerows((r["smiles"], r["split"], r["y"], v, 0 if r["masked"] else 1)
+                        for r, v in zip(rows, values))
         result = audit(path, None, require_train=False)
     replay = atol is not None
     stereo.analyze(result, [r["smiles"] for r in rows], predictions=values if replay else None, atol=atol)
@@ -79,7 +85,10 @@ def _save(data, rows, values, output, provenance, atol=None):
     records = []
     stereo_by_row = {s["row"]:s for s in result["stereo_overlap"]}
     for r,v in zip(rows, values):
-        delta = abs(r["submitted"]-v) if replay and r["submitted"] is not None else None
+        # v is None for a masked row: the model was not asked to predict one,
+        # so there is nothing to compare its submitted value with.
+        delta = (abs(r["submitted"]-v) if replay and r["submitted"] is not None
+                 and v is not None else None)
         records.append(dict(row=r["row"], split=r["split"], observed=r["y"], masked=r["masked"],
                             submitted=r["submitted"], replayed=v if replay else None,
                             abs_delta=delta, mismatch=None if delta is None else delta>atol,
@@ -146,9 +155,14 @@ def audit_deepchem(model, featurizer, data, *, output, task=0, transformers=(), 
     if any(not getattr(t, "transform_y", False) or getattr(t, "transform_X", False) for t in transformers):
         raise ValueError("Pass only the target transformers used in training.")
     rows = _read(data, True)
-    preds = []
-    for start in range(0, len(rows), 128):
-        batch = rows[start:start+128]
+    # w = 0 keeps the row out of fitting and audit computations, so the model is
+    # not asked to predict it and its structure is never featurized. A masked
+    # row with an unreadable SMILES used to stop a replay that would never have
+    # read that structure, and its prediction was computed only to be discarded.
+    scored = [r for r in rows if not r["masked"]]
+    by_row = {}
+    for start in range(0, len(scored), 128):
+        batch = scored[start:start+128]
         for r in batch:
             if not r["smiles"] or Chem.MolFromSmiles(r["smiles"]) is None:
                 raise ValueError(f"Row {r['row']}: invalid SMILES.")
@@ -169,7 +183,9 @@ def audit_deepchem(model, featurizer, data, *, output, task=0, transformers=(), 
         v = np.asarray(p[:,task], dtype=float)
         if not np.isfinite(v).all():
             raise ValueError("The model returned non-finite predictions.")
-        preds.extend(v.tolist())
+        for r, value in zip(batch, v.tolist()):
+            by_row[r["row"]] = value
+    preds = [by_row.get(r["row"]) for r in rows]
     def typename(obj):
         return type(obj).__module__ + "." + type(obj).__qualname__
     provenance = dict(mode="deepchem_replay", deepchem=dc.__version__, model=typename(model),
