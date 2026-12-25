@@ -100,6 +100,63 @@ before finding the tool. Do not add to it.
 
 ---
 
+## Development setup
+
+Use Python 3.10 or newer and a separate virtual environment. From the repository root:
+
+```bash
+python -m pip install -e ".[pilot]"
+python -m pytest                                 # 199 tests; verified 2026-12-25
+python -m unittest discover -s tests -v          # main and legacy-interface tests
+python -m unittest discover -s tests/pilot -v    # pilot tests (need pandas, scipy)
+ruff check .
+```
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) builds a wheel, installs it, and
+runs the tests from outside the source directory. That catches files that exist in the
+source tree but are missing from the installed package.
+
+## Start from the source
+
+Develop from the **source code in the repository** (`src/doqsh/`). The alpha wheels under
+`outputs/` exist only to reproduce past experiments; they are not a base for new work.
+
+## Keep the archive intact
+
+- Do not modify, move, regenerate or overwrite the reports, scripts, inputs and wheels
+  under `outputs/`. They are kept as baseline comparisons, and some files are checked
+  byte-for-byte with SHA-256.
+- The comparison scripts load a pinned wheel. A fix in the source does not automatically
+  change a report produced with an old wheel. After development tests pass, use a new
+  version and a **new results folder**.
+- Record the rules (protocol, expected answers) before tuning an audit against an
+  expected answer.
+- Thresholds in the comparison scripts belong to that controlled experiment; do not carry
+  them over as universal tolerances.
+
+## Making changes
+
+- Send anything that changes scientific logic, computed results or test expectations in
+  its own pull request, with the reason and the verification. Do not loosen a failing
+  test; explain the failure first.
+- Prefer small commits with clear messages, one purpose per pull request.
+- The version number lives in one place: `__version__` in `src/doqsh/__init__.py`.
+
+## AI use
+
+Say so when a contribution was produced or substantially changed with an AI tool. This is
+not a formality: most of this repository was written this way, the history records it in
+110 commit trailers, and a reader who finds that out from the log rather than from us has
+been told something we chose not to say.
+
+- End the commit message with an `Assisted-by: TOOL:MODEL` line (for example
+  `Assisted-by: Claude:claude-opus-5`).
+- Fill in the AI section of the pull request template.
+- Add an entry to [AI_USAGE.md](AI_USAGE.md), including **how** the result was verified.
+  "Tests pass" is not verification of a number; recomputing it from the primary source is.
+- A person is responsible: do not merge AI output that a person has not reviewed and
+  verified. The person named in the log answers for the claim, whatever produced it.
+
 ## Before you open a pull request
 
 - [ ] `python -m pytest` passes in a **freshly created** environment, and you say in
@@ -115,3 +172,7 @@ before finding the tool. Do not add to it.
 `pilot/`, `qsar_inspector/` and `outputs/` are tracked, and `qsar-inspector` is a
 published console entry point. Removing any of them is a breaking change and a decision
 for the project owners, not a tidy-up. Propose it; do not do it in passing.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Contributions are distributed under those terms.
