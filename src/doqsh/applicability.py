@@ -55,11 +55,14 @@ def _error_summary(abs_res_in, abs_res_out):
     return dict(inside=inside, outside=outside, comparable=ok, statement=statement)
 
 
-def knn_domain(records, train_rows, results, k=AD_K_DEFAULT, percentile=AD_PERCENTILE_DEFAULT):
+def knn_domain(records, train_rows, results, k=AD_K_DEFAULT, percentile=AD_PERCENTILE_DEFAULT,
+               masked_rows=()):
     """kNN applicability domain.
 
     train_rows: input row numbers (2-based) of training records; records: raw CSV rows;
-    results: per-record evaluation results (row, split, key, observed, replayed).
+    results: per-record evaluation results (row, split, key, observed, replayed);
+    masked_rows: input row numbers with w = 0, which are excluded from fitting and
+    audit computations and so get no domain verdict here either.
     """
     if type(k) is not int or k < 1:
         raise ValueError("ad_k must be a positive integer.")
@@ -100,8 +103,12 @@ def knn_domain(records, train_rows, results, k=AD_K_DEFAULT, percentile=AD_PERCE
                small_training_set=len(loo_fps) < 10, splits={}, records=[])
     ids = any((r.get("record_id") or "").strip() for r in records)
     for split in ("test", "external"):
-        sub = [r for r in results if r["split"] == split]
-        if not sub:
+        in_split = [r for r in results if r["split"] == split]
+        # w = 0 rows are excluded from audit computations, so they get no inside
+        # or outside verdict: reporting one would contradict the descriptor
+        # domain, which already drops them.
+        sub = [r for r in in_split if r["row"] not in masked_rows]
+        if not in_split:
             continue
         recs = []
         for r in sub:
@@ -115,7 +122,8 @@ def knn_domain(records, train_rows, results, k=AD_K_DEFAULT, percentile=AD_PERCE
                              knn_distance=d, inside=bool(d <= threshold), abs_residual=ar))
         n_in = sum(x["inside"] for x in recs)
         out["splits"][split] = dict(
-            n_records=len(sub), n_evaluated=len(recs), n_unreadable=len(sub)-len(recs), n_inside=n_in,
+            n_records=len(in_split), n_masked_excluded=len(in_split)-len(sub),
+            n_evaluated=len(recs), n_unreadable=len(sub)-len(recs), n_inside=n_in,
             n_outside=len(recs)-n_in, share_inside=n_in/len(recs) if recs else None,
             share_outside=(len(recs)-n_in)/len(recs) if recs else None,
             error=_error_summary([x["abs_residual"] for x in recs if x["inside"] and x["abs_residual"] is not None],
@@ -137,6 +145,8 @@ def knn_section(r):
     for s, v in r["splits"].items():
         share = "n/a" if v["share_inside"] is None else f"{v['share_inside']:.1%}"
         out.append(f"<p>{escape(s)} · {v['n_evaluated']} evaluated: {v['n_inside']} inside, {v['n_outside']} outside "
-                   f"(inside share {share}); unreadable {v['n_unreadable']}. {escape(v['error']['statement'])}</p>")
+                   f"(inside share {share}); unreadable {v['n_unreadable']}"
+                   + (f"; excluded by w = 0: {v['n_masked_excluded']}" if v["n_masked_excluded"] else "")
+                   + f". {escape(v['error']['statement'])}</p>")
     out.append("<p>"+escape(NOTE)+"</p>")
     return "".join(out)

@@ -88,3 +88,51 @@ class UnitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThresholdOverDistinctStructuresTests(EvidenceBase):
+    """Replicate measurements must not collapse the threshold (ad-2).
+
+    The leave-one-out distance used to remove only the row's own index, so with
+    any structure present twice every distance was 0, the percentile threshold
+    was 0, and every test structure that was not an exact training duplicate was
+    reported outside the domain.
+    """
+
+    TEST = [("CCCCCCCCCO", 1.0)]
+
+    def test_duplicating_every_training_row_leaves_the_threshold_alone(self):
+        once = self.run_csv(csv(TRAIN, self.TEST))["applicability_domain_knn"]
+        twice = self.run_csv(csv(TRAIN+TRAIN, self.TEST))["applicability_domain_knn"]
+
+        self.assertGreater(once["threshold"], 0.0)
+        self.assertAlmostEqual(twice["threshold"], once["threshold"])
+        self.assertGreater(twice["training_loo_distance"]["min"], 0.0)
+
+        self.assertEqual(once["n_distinct_training_structures"], len(TRAIN))
+        self.assertEqual(twice["n_distinct_training_structures"], len(TRAIN))
+        self.assertEqual(twice["n_training_used"], 2*len(TRAIN))
+
+        # The same record keeps the same verdict either way.
+        self.assertTrue(once["records"][0]["inside"])
+        self.assertTrue(twice["records"][0]["inside"])
+
+
+class MaskedRecordsGetNoVerdictTests(EvidenceBase):
+    """w = 0 evaluation records get no inside or outside verdict (ad-1).
+
+    The descriptor domain already dropped them, so a kNN verdict for the same
+    record made the two sections of one report contradict each other.
+    """
+
+    def test_masked_evaluation_record_is_reported_as_excluded(self):
+        rows = [f"{s},train,1.0,,1" for s in TRAIN]
+        rows.append("CCCCCCCCCO,test,1.0,2,1")
+        rows.append("c1ccc2ccccc2c1C(=O)Nc1ccccc1,test,5.0,2,0")
+        r = self.run_csv("\n".join(rows)+"\n", header="smiles,split,y,y_pred,w\n")
+        knn = r["applicability_domain_knn"]
+
+        self.assertEqual(knn["splits"]["test"]["n_records"], 2)
+        self.assertEqual(knn["splits"]["test"]["n_masked_excluded"], 1)
+        self.assertEqual(knn["splits"]["test"]["n_evaluated"], 1)
+        self.assertEqual([x["row"] for x in knn["records"]], [12])

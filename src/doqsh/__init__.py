@@ -122,7 +122,10 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         key = Chem.MolToSmiles(m) if m is not None and m.GetNumAtoms() else None
         split = r["split"].strip().lower()
         source = (r.get("source_id") or "").strip()
-        if source and split in ("train", "test"):
+        # A masked row (w = 0) is excluded from fitting, so its source id is not
+        # compared either: a row that was never fitted cannot share a source
+        # with an evaluation record. The row keeps its own source_id below.
+        if source and split in ("train", "test") and i not in masked_rows:
             (train_sources if split=="train" else test_sources).add(source)
         if split == "train":
             if i in masked_rows:
@@ -353,7 +356,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     diagnostics=audit_evidence.baselines_and_residuals(records,results,[i for idx in train.values() for i in idx],point,near)
     report["baseline_residual_diagnostics"]=diagnostics
     extra+=audit_evidence.baselines_section(diagnostics)
-    knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile)
+    knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile,masked_rows)
     report["applicability_domain_knn"]=knn_ad
     extra+=applicability.knn_section(knn_ad)
     train_preds={}

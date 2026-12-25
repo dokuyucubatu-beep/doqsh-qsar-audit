@@ -158,3 +158,52 @@ class VersionTests(unittest.TestCase):
             self.skipTest("doqsh is not installed; run from an installed package (CI does)")
         self.assertEqual(installed, doqsh.__version__)
         self.assertNotIn(".dev", doqsh.__version__)
+
+
+class MaskedRowsAreNotComparedTests(unittest.TestCase):
+    """w = 0 rows feed no metric and no overlap comparison.
+
+    The contract is in doqsh.rows.is_masked: the row is excluded from fitting
+    and audit computations. Three entry points did not honour it — the headline
+    metrics counted masked rows (masked-1), a masked training row's source id
+    reached the overlap comparison (cli-4), and the kNN domain gave masked
+    evaluation records a verdict (ad-1).
+    """
+
+    setUp = WeightMaskTests.setUp
+
+    def _audit(self, lines):
+        f = self.p/"masked.csv"
+        f.write_text("\n".join(lines)+"\n")
+        page = doqsh.audit(f, self.model, output=self.p/"out")
+        return json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+
+    def test_masked_rows_are_left_out_of_the_headline_metrics(self):
+        lines = ["smiles,split,y,y_pred,w"]
+        for s, y in zip(self.smiles[:4], self.y):
+            lines.append(f"{s},train,{y},{y},1")
+        lines.append("C1CCC1,test,1.0,1.0,1")
+        # A wildly wrong row, masked: it must not move the metrics.
+        lines.append("c1ccccc1,test,999,0,0")
+        r = self._audit(lines)["metrics"]["test"]
+
+        self.assertEqual(r["n_total"], 2)
+        self.assertEqual(r["n_masked_excluded"], 1)
+        self.assertEqual(r["n_scored"], 1)
+        # Without the mask the 999 row would dominate: rmse would be ~706.
+        self.assertAlmostEqual(r["rmse"], 0.0)
+        self.assertAlmostEqual(r["mae"], 0.0)
+
+    def test_masked_training_row_does_not_raise_a_shared_source(self):
+        lines = ["smiles,split,y,y_pred,source_id,w"]
+        for s, y in zip(self.smiles[:4], self.y):
+            lines.append(f"{s},train,{y},{y},train-{s},1")
+        # Masked training row that shares its source with the test record.
+        lines.append("C1CCC1,train,9.0,,shared-source,0")
+        lines.append("c1ccccc1,test,1.0,1.0,shared-source,1")
+        r = self._audit(lines)
+
+        finding = [f for f in r["findings"] if f["title"].startswith("Source ID overlap")][0]
+        self.assertNotEqual(finding["status"], "Shared source observed",
+                            "a masked training row was reported as a shared source")
+        self.assertIn("0 records matched a known source", finding["detail"])
