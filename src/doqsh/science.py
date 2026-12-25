@@ -1,5 +1,7 @@
 """Training-only robustness checks and empirical interventional Shapley attributions."""
 from math import comb
+import math
+
 import numpy as np
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestRegressor, ExtraTreesRegressor, GradientBoostingRegressor
@@ -14,8 +16,39 @@ from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
 CLASSES={c.__name__:c for c in (LinearRegression,Ridge,Lasso,ElasticNet,SVR,NuSVR,
                                 RandomForestRegressor,ExtraTreesRegressor,GradientBoostingRegressor,DecisionTreeRegressor)}
 
+#: Upper bounds for the recipe parameters that decide how much work or memory one
+#: fit costs. The recipe may be read from inside the model file, which the audit
+#: does not trust, and leave-one-out fits the estimator once per training row: a
+#: recipe asking for n_estimators of 10**9, or an SVR kernel cache of 10**9 MB,
+#: turns an audit into an out-of-memory kill or a run with no end. The numbers
+#: are generous for a model anyone would publish, and a recipe above them is
+#: refused with the limit named rather than attempted.
+PARAM_LIMITS = {"n_estimators": 5000, "max_depth": 200, "max_leaf_nodes": 100000,
+                "max_iter": 10**7, "cache_size": 2048, "n_jobs": 64, "degree": 10,
+                "n_iter_no_change": 10**6}
+
+
 def _supported():
     return ", ".join(CLASSES)
+
+
+def param_problem(params):
+    """The first recipe parameter that is out of range, as a message, else None."""
+    for name, value in params.items():
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        try:
+            finite = math.isfinite(value)
+        except OverflowError:
+            return f"{name} is too large to be a number."
+        if not finite:
+            return f"{name} must be a finite number."
+        limit = PARAM_LIMITS.get(name)
+        if limit is not None and value > limit:
+            return f"{name} must not exceed {limit}; the recipe asks for {value}."
+        if limit is not None and value < 0:
+            return f"{name} must not be negative; the recipe asks for {value}."
+    return None
 
 def recipe_problem(recipe,model=None):
     """Return (reason_code, message) when the retraining checks cannot run for lack of a usable recipe, else None."""
@@ -49,6 +82,9 @@ def build(recipe):
     cls=CLASSES[recipe["estimator"]]
     if set(params)-set(cls().get_params()):
         raise ValueError("Unknown training parameter.")
+    problem=param_problem(params)
+    if problem:
+        raise ValueError(f"Training parameter out of range: {problem}")
     est=cls(**params)
     if "random_state" in est.get_params() and est.get_params()["random_state"] is None:
         est.set_params(random_state=42)

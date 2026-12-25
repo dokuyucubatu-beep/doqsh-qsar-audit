@@ -5,7 +5,9 @@
 # environment exists in the GitHub repository settings.
 # (PyPI tarafında Trusted Publisher ve `pypi` environment tanımlanana kadar
 # çalıştırılmamalı.) It only runs when a GitHub release is published or when
-# started by hand; nothing here runs on push or pull request.
+# started by hand, and in both cases only from a tag whose name matches
+# doqsh.__version__, after the test suite has passed; nothing here runs on push
+# or pull request.
 name: Release to PyPI
 
 on:
@@ -21,10 +23,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # Three gates, because publishing to PyPI cannot be undone: a released
+      # version number is burned even if the file is yanked. Without them a
+      # workflow_dispatch run published whatever was on any branch, with no test
+      # run and no check that the version matched the tag.
+      - name: Refuse to publish from anything but a tag
+        run: |
+          echo "ref_type=$GITHUB_REF_TYPE ref=$GITHUB_REF"
+          test "$GITHUB_REF_TYPE" = "tag" || {
+            echo "::error::Release runs only from a tag. Create a release, or dispatch this workflow on a tag." >&2
+            exit 1
+          }
+
+      - name: Install the package and run the test suite
+        run: |
+          python -m pip install .
+          python -m unittest discover -s tests
+
       - name: Build sdist and wheel
         run: |
           python -m pip install build twine
           python -m build
+
+      - name: Check the built version against the tag
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          built=$(python -c "import doqsh, sys; sys.stdout.write(doqsh.__version__)")
+          echo "tag=$tag built=$built"
+          test "$tag" = "$built" || {
+            echo "::error::Tag $GITHUB_REF_NAME does not match doqsh.__version__ ($built)." >&2
+            exit 1
+          }
+          ls dist/ | grep -q "doqsh-$built" || {
+            echo "::error::No dist file carries version $built." >&2
+            exit 1
+          }
+
       - name: Check the metadata with twine
         run: python -m twine check --strict dist/*
       - uses: actions/upload-artifact@v4

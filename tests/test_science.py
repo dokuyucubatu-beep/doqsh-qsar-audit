@@ -144,3 +144,59 @@ class RefitVerdictTests(unittest.TestCase):
         ok, maxerr, _ = science.refit_verdict(clone(Ridge(alpha=100)), X, y, clone(Ridge()).fit(X, y))
         self.assertFalse(ok)
         self.assertGreater(maxerr, 1e-3)
+
+
+class RecipeParameterLimitTests(unittest.TestCase):
+    """A recipe may come from inside the model file, which the audit does not trust.
+
+    build validated parameter names and types but never ranges, and leave-one-out
+    fits the estimator once per training row. A recipe asking for n_estimators of
+    10**9, or an SVR kernel cache of 10**9 MB, turned an audit into an
+    out-of-memory kill or a run with no end, and neither MemoryError nor
+    OverflowError is in the CLI's exception filter.
+    """
+
+    @staticmethod
+    def _recipe(estimator, **params):
+        return dict(estimator=estimator, params=params, scaler=None)
+
+    def test_a_recipe_within_the_limits_still_builds(self):
+        from doqsh import science
+        for recipe in (self._recipe("RandomForestRegressor", n_estimators=100),
+                       self._recipe("SVR", C=5.0, gamma=0.1, cache_size=200),
+                       self._recipe("Ridge", alpha=1.0)):
+            with self.subTest(recipe=recipe["estimator"]):
+                self.assertIsNotNone(science.build(recipe))
+
+    def test_work_and_memory_parameters_are_bounded(self):
+        from doqsh import science
+        cases = [("RandomForestRegressor", "n_estimators"), ("SVR", "cache_size"),
+                 ("SVR", "max_iter"), ("DecisionTreeRegressor", "max_depth"),
+                 ("GradientBoostingRegressor", "n_estimators")]
+        for estimator, name in cases:
+            with self.subTest(estimator=estimator, param=name):
+                with self.assertRaises(ValueError) as caught:
+                    science.build(self._recipe(estimator, **{name: 10**9}))
+                self.assertIn(name, str(caught.exception))
+                self.assertIn(str(science.PARAM_LIMITS[name]), str(caught.exception))
+
+    def test_a_non_finite_or_unbounded_parameter_is_refused(self):
+        from doqsh import science
+        for value in (float("inf"), float("nan"), 10**400):
+            with self.subTest(value=repr(value)[:20]):
+                with self.assertRaises(ValueError):
+                    science.build(self._recipe("SVR", C=value))
+
+    def test_a_negative_count_is_refused(self):
+        from doqsh import science
+        with self.assertRaises(ValueError):
+            science.build(self._recipe("RandomForestRegressor", n_estimators=-5))
+
+    def test_every_limit_names_a_real_parameter(self):
+        """A typo in the table would be a bound that never applies."""
+        from doqsh import science
+        known = set()
+        for cls in science.CLASSES.values():
+            known |= set(cls().get_params())
+        unknown = sorted(set(science.PARAM_LIMITS) - known)
+        self.assertEqual(unknown, [], "a limit names a parameter no supported estimator has")
