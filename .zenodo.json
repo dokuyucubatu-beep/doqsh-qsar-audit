@@ -1,0 +1,30 @@
+{
+  "upload_type": "software",
+  "title": "DoQSh: local evidence-based audit of QSAR regression predictions",
+  "description": "<p>DoQSh produces a local audit report for QSAR regression models from the molecules, measurements and predictions a researcher provides. It recomputes predictions for supported model files, shows structural overlaps between training and evaluation sets, and exposes record-level evidence behind the reported performance.</p><p>Checks that were not run are reported as such. A DoQSh report does not verify training history or data provenance, and is not an OECD compliance assessment.</p>",
+  "license": "MIT",
+  "access_right": "open",
+  "creators": [
+    {
+      "name": "Dokuyucu, Batu"
+    },
+    {
+      "name": "\u015eahin, Galip Koray"
+    }
+  ],
+  "keywords": [
+    "QSAR",
+    "cheminformatics",
+    "model validation",
+    "reproducibility",
+    "data leakage",
+    "applicability domain"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/dokuyucubatu-beep/doqsh-qsar-audit",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}
