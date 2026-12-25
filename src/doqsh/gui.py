@@ -56,7 +56,14 @@ def _run(root, tk, ttk, filedialog, messagebox):
             btn.state(["!disabled"])
             try:
                 path=future.result()
-                state.set(str(path));webbrowser.open(path.resolve().as_uri())
+                state.set(str(path))
+                try:
+                    webbrowser.open(path.resolve().as_uri())
+                except Exception:
+                    # The audit finished and the report is on disk. A browser
+                    # that will not open is not a failed audit, and reporting it
+                    # as one sent the user looking for a problem in their data.
+                    state.set(f"{path} (open it yourself: no browser could be started)")
             except Exception as e:
                 state.set("The audit could not be completed.");messagebox.showerror("DoQSh",str(e))
         root.after(150,poll)

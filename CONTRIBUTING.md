@@ -13,8 +13,16 @@ the pull request — but say so about the incident, not about the rule in the ab
 ## 1. One definition, one number
 
 Every count, rate or bound that leaves this repository — in a report, a paper, a
-README, a commit message — must come from one reproducible run through
-`doqsh.definitions`, and must be quoted together with the definition that produced it.
+README, a commit message — must be quoted together with the definition that produced it,
+and must come from one reproducible run.
+
+`doqsh.definitions` is the layer this rule is being built on. Be clear about where it
+stands: no module inside the package imports it yet, so no number the tool reports today
+passes through it, this rule included. It describes a dataset someone else distributed —
+`from_rows` defaults to the `1`/`0` split flags such a dataset commonly uses, not the
+`train`/`test` words this project's own audit input uses. Until a reporting path routes
+its counts through it, the rule below binds the counts the package computes in its own
+modules, which carry their definition in the report's own notes instead.
 
 - Never derive a count by arithmetic from other counts. Count it.
 - Never put two numbers in the same sentence, table or ratio without
@@ -105,16 +113,24 @@ before finding the tool. Do not add to it.
 Use Python 3.10 or newer and a separate virtual environment. From the repository root:
 
 ```bash
-python -m pip install -e ".[pilot]"
-python -m pytest                                 # 199 tests; verified 2026-12-25
-python -m unittest discover -s tests -v          # main and legacy-interface tests
-python -m unittest discover -s tests/pilot -v    # pilot tests (need pandas, scipy)
+python -m pip install -e ".[pilot,dev,property-tests]"
+python -m unittest discover -s tests          # the gate: 259 tests, 21 skipped (2026-12-25)
+python -m unittest discover -s tests/pilot    # the research pilot (needs the pilot extra)
 ruff check .
 ```
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) builds a wheel, installs it, and
-runs the tests from outside the source directory. That catches files that exist in the
-source tree but are missing from the installed package.
+`unittest discover` is the gate, because that is the command CI runs and every test
+module is written for it. `pytest` collects the same modules and may be used while
+working, but a result it reports is only meaningful if `unittest discover` agrees: an
+import that only pytest provides is how this suite broke once already.
+
+The counts above are from a clean environment built from the declared dependencies plus
+those three extras. With the declared dependencies alone the same command reports 259
+tests and 21 skipped, because the xgboost and property-test modules skip themselves.
+
+CI ([.github/workflows/pip-install.yml](.github/workflows/pip-install.yml)) builds a
+wheel, installs it, and runs the tests from outside the source directory. That catches
+files that exist in the source tree but are missing from the installed package.
 
 ## Start from the source
 
@@ -159,9 +175,11 @@ been told something we chose not to say.
 
 ## Before you open a pull request
 
-- [ ] `python -m pytest` passes in a **freshly created** environment, and you say in
-      the PR how many tests ran. A drop in the collected count is a failure, not a
-      detail: compare against the previous run.
+- [ ] `python -m unittest discover -s tests` passes in a **freshly created** environment
+      built from the declared dependencies, and you say in the PR how many tests ran and
+      how many skipped. A drop in either count is a failure, not a detail: compare
+      against the previous run. This is the command the pull-request template and CI
+      both use; do not substitute another runner for it.
 - [ ] Every number in the PR description comes from a run you can point to.
 - [ ] No new top-level module, and no import that depends on the working directory.
 - [ ] Any claim taken from a model, agent or search is cited to a primary source.

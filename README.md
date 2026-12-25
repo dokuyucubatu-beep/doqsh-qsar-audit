@@ -27,7 +27,12 @@ Example with your own inputs:
 doqsh audit src/doqsh/example/data.csv --model src/doqsh/example/model.json --metadata src/doqsh/example/card.json --output report-model
 ```
 
-For the graphical interface, run `doqsh-gui`. The minimum CSV columns are `smiles`, `split`, `y` and `y_pred`. Input types and optional columns are described in the [scientific guide](https://github.com/dokuyucubatu-beep/doqsh-qsar-audit/blob/main/docs/BILIMSEL-KILAVUZ.md).
+Two flags decide how the replay is judged and how a failure is reported:
+
+- `--atol` sets the absolute tolerance for comparing a submitted prediction with the recomputed one (default `1e-6`). A record whose absolute difference exceeds it is listed as out of tolerance. `--target-atol` does the same for the source-measurement audit.
+- `--debug` keeps the full traceback instead of the one-line error. Use it when reporting a problem; without it the command prints one line and exits with status 1.
+
+For the graphical interface, run `doqsh-gui`; `doqsh-table-gui` is the table-only interface. The minimum CSV columns are `smiles`, `split`, `y` and `y_pred`. Input types and optional columns are described in the [scientific guide](https://github.com/dokuyucubatu-beep/doqsh-qsar-audit/blob/main/docs/BILIMSEL-KILAVUZ.md).
 
 ## What can be audited?
 

@@ -138,7 +138,7 @@ The model card is optional. The terminal equivalents are `qsar-inspector demo` a
 It produces a local, traceable audit report for an existing regression model. No training is done. To choose the CSV, model and optional model card, run the command below in the project folder. Python, RDKit and Tk (for the graphical interface) are required.
 
 ```powershell
-python audit_gui.py
+doqsh-table-gui
 ```
 
 Example command-line use (the output folder must be new)

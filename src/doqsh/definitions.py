@@ -44,6 +44,7 @@ __all__ = [
     "SPLIT_TRAIN", "SPLIT_TEST",
     "Definition", "Record", "Counts",
     "summarize", "require_same_definition", "DefinitionMismatch",
+    "compare_with_documented", "from_rows", "RELATIONS",
 ]
 
 # --- pools -----------------------------------------------------------------
@@ -101,6 +102,14 @@ class Definition:
             raise ValueError(f"unknown pool: {self.pool!r}")
         if self.key not in (KEY_FULL, KEY_SKELETON):
             raise ValueError(f"unknown key: {self.key!r}")
+        if not math.isfinite(self.value_tolerance):
+            # A nan tolerance makes `spread > tolerance` false for every group,
+            # so conflicting_structures reads 0 whatever the data says, and an
+            # inf tolerance accepts any spread. Either way the module would
+            # report a number the data does not support, which is what it exists
+            # to prevent; and as_dict() could not be serialised with
+            # allow_nan=False, which the rest of the package uses.
+            raise ValueError("value_tolerance must be a finite number")
         if self.value_tolerance < 0:
             raise ValueError("value_tolerance must not be negative")
 
@@ -126,12 +135,23 @@ class Record:
     Args:
         key: the supplied QSAR-ready InChIKey, or empty when absent.
         split: SPLIT_TRAIN, SPLIT_TEST, or None when the record carries no flag.
-        value: the measured value, or None when absent.
+        value: the measured value, or None when absent or censored.
+        relation: "<" or ">" when the source reports a bound rather than a
+            value, otherwise None. A bound and a number are not comparable by
+            `value_tolerance`, so a censored record is counted on its own and
+            is never read as agreement or as a conflict. Without this field a
+            censored record was indistinguishable from one with no value at all.
     """
 
     key: str
     split: str | None = None
     value: float | None = None
+    relation: str | None = None
+
+    @property
+    def censored(self) -> bool:
+        """True when the source reports a bound rather than a value."""
+        return self.relation in ("<", ">")
 
     def structure(self, definition: Definition) -> str:
         if definition.key == KEY_SKELETON:
@@ -149,8 +169,18 @@ class Counts:
     distinct_structures: int
     conflicting_structures: int
     conflicting_records: int
-    structures_spanning_split: int
+    conflicting_structures_spanning_split: int
     error_floor: float | None
+    structures_in_both_splits: int = 0
+    censored_records: int = 0
+    #: How much the floor rests on. A floor from three replicate pairs is not
+    #: the same claim as one from four hundred, and the number alone hides which.
+    error_floor_structures: int = 0
+    error_floor_records: int = 0
+    #: (replicates, structures measured that many times), ascending. Without it
+    #: a conflicting-structure count cannot be compared between two datasets,
+    #: since max - min grows with the number of measurements.
+    replicate_depth: tuple[tuple[int, int], ...] = ()
     conflicting_keys: tuple[str, ...] = field(default=(), repr=False)
 
     def as_dict(self) -> dict:
@@ -161,8 +191,12 @@ class Counts:
             "distinct_structures": self.distinct_structures,
             "conflicting_structures": self.conflicting_structures,
             "conflicting_records": self.conflicting_records,
-            "structures_spanning_split": self.structures_spanning_split,
+            "conflicting_structures_spanning_split": self.conflicting_structures_spanning_split,
+            "structures_in_both_splits": self.structures_in_both_splits,
             "error_floor": self.error_floor,
+            "error_floor_structures": self.error_floor_structures,
+            "error_floor_records": self.error_floor_records,
+            "replicate_depth": {str(n): count for n, count in self.replicate_depth},
         }
 
     def line(self, name: str) -> str:
@@ -212,18 +246,47 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
     conflicting: list[str] = []
     conflicting_records = 0
     spanning = 0
+    in_both = 0
     residual_sum = 0.0
-    valued_total = 0
+    residual_df = 0
+    depth: dict[int, int] = {}
+    replicated_structures = 0
+    replicated_records = 0
 
     for structure, members in groups.items():
+        # Counted for every structure, not only the conflicting ones: a
+        # structure measured identically on both sides of the split is still
+        # present on both sides, and that is what a reader of a train/test
+        # overlap figure is asking about.
+        if len({m.split for m in members if m.split in (SPLIT_TRAIN, SPLIT_TEST)}) > 1:
+            in_both += 1
         valued = [m for m in members if m.value is not None]
         values = [m.value for m in valued if m.value is not None]
-        if values:
+        # Only a structure measured more than once says anything about
+        # measurement noise, and each group spends one degree of freedom on its
+        # own mean. Summing over every group and dividing by the record count
+        # understated the floor badly: with two replicates throughout by 25%,
+        # and by 78% on a set where singletons outnumber replicates 20 to 1,
+        # because a structure measured once contributes 0 to the numerator and
+        # 1 to the denominator while carrying no information at all.
+        if len(values) > 1:
             mean = sum(values) / len(values)
             residual_sum += sum((v - mean) ** 2 for v in values)
-            valued_total += len(values)
+            residual_df += len(values) - 1
+            replicated_structures += 1
+            replicated_records += len(values)
 
         if len(values) > 1:
+            depth[len(values)] = depth.get(len(values), 0) + 1
+            # max - min, deliberately. The claim is that two records of this
+            # structure disagree by more than the tolerance, which is true
+            # whatever the replicate count — but the count of such structures is
+            # not comparable between datasets of different replicate depth,
+            # because the range grows with the number of draws. Measured on
+            # identical noise (sd 1.0, tolerance 2.0): a structure measured
+            # twice is flagged 16% of the time, five times 61%, fifty times
+            # always. replicate_depth is reported so that dependence is visible
+            # instead of hidden inside one number.
             spread = max(values) - min(values)
             if spread > definition.value_tolerance:
                 conflicting.append(structure)
@@ -233,7 +296,10 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
                 if len(splits) > 1:
                     spanning += 1
 
-    floor = math.sqrt(residual_sum / valued_total) if valued_total else None
+    # None, not 0.0, when nothing was measured twice: a set with no replicates
+    # supports no statement about its measurement noise, and a floor of zero
+    # would read as one.
+    floor = math.sqrt(residual_sum / residual_df) if residual_df else None
 
     return Counts(
         definition=definition,
@@ -242,8 +308,16 @@ def summarize(records: Iterable[Record], definition: Definition | None = None) -
         distinct_structures=len(groups),
         conflicting_structures=len(conflicting),
         conflicting_records=conflicting_records,
-        structures_spanning_split=spanning,
+        conflicting_structures_spanning_split=spanning,
+        structures_in_both_splits=in_both,
         error_floor=floor,
+        error_floor_structures=replicated_structures,
+        error_floor_records=replicated_records,
+        replicate_depth=tuple(sorted(depth.items())),
+        # Counted, never compared: a bound and a number cannot be read as
+        # agreement or as a conflict by value_tolerance, so these records are
+        # reported rather than folded into either number.
+        censored_records=sum(1 for r in pool if r.censored),
         conflicting_keys=tuple(sorted(conflicting)),
     )
 
@@ -302,13 +376,30 @@ def compare_with_documented(counts: Counts, documented: int,
     }
 
 
+RELATIONS = ("<", ">")
+
+
 def from_rows(rows: Sequence[dict], key_field: str, split_field: str,
               value_field: str, train_value: str = "1",
-              test_value: str = "0") -> list[Record]:
+              test_value: str = "0", relation_field: str | None = None) -> list[Record]:
     """Build Records from raw parsed rows, so callers do not each invent this.
 
     Anything that is neither train_value nor test_value becomes an unflagged
     record, which POOL_MODELLING then excludes.
+
+    relation_field names the column holding "<" or ">" where the source reports
+    a bound. Published collections carry such rows routinely, and parsing "<0.5"
+    as a number fails, so without this the record arrived with no value and was
+    counted as missing. Any other content in that column is left as None: this
+    reads a declared relation, it does not guess one.
+
+    train_value and test_value default to "1" and "0" because this layer
+    describes a dataset someone else distributed, which commonly flags the split
+    that way. This project's own audit input spells the split `train`, `test`
+    and `external` instead, so a caller reading one of those files must pass
+    those words. Raises ValueError when rows were supplied and not one of them
+    matched either value: an all-zero result would otherwise be indistinguishable
+    from a file with no flagged records at all.
     """
     out = []
     for row in rows:
@@ -320,6 +411,23 @@ def from_rows(rows: Sequence[dict], key_field: str, split_field: str,
             value = float(raw_value) if raw_value not in (None, "") else None
         except (TypeError, ValueError):
             value = None
+        # float() accepts "nan", "inf" and "-inf". Such a value is not None, so
+        # it would enter the group statistics: max - min is nan, `spread >
+        # tolerance` is false, and the structure is silently never reported as
+        # conflicting, while error_floor becomes nan for the whole set. Treat it
+        # as absent, the same as any other content float() cannot use.
+        if value is not None and not math.isfinite(value):
+            value = None
+        relation = None
+        if relation_field is not None:
+            text = str(row.get(relation_field, "") or "").strip()
+            relation = text if text in RELATIONS else None
         out.append(Record(key=str(row.get(key_field, "") or "").strip(),
-                          split=split, value=value))
+                          split=split, value=value, relation=relation))
+    if rows and not any(r.split is not None for r in out):
+        seen = sorted({str(row.get(split_field, "") or "").strip() for row in rows})
+        raise ValueError(
+            f"No row's {split_field!r} column matched {train_value!r} or {test_value!r}. "
+            f"The column holds {seen[:5]!r}. Pass the values this file uses; "
+            "this project's own audit input spells them 'train' and 'test'.")
     return out

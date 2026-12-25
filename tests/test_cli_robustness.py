@@ -1,6 +1,5 @@
 import contextlib
 import io
-import json
 import subprocess
 import sys
 import unittest
@@ -86,8 +85,10 @@ class EncodingTests(CliBase):
 
     def test_cp1252_gives_clear_message(self):
         f = self.csv("CCO,train,1.0,\nCCC,train,2.0,\nCCCC,test,3.0,2\nCCCCN,test,3.0,2\n", name="latin.csv")
-        raw = f.read_bytes().replace(b"CCCCN", b"CCCCN\xe9") if False else f.read_bytes()
-        f.write_bytes(raw.replace(b"smiles", b"smil\xe9s", 1))
+        # The header, not a data cell: cp1252 in the header is what makes the
+        # file unreadable before any row is parsed, which is the message under
+        # test. The dead `if False` branch here named a case this never covered.
+        f.write_bytes(f.read_bytes().replace(b"smiles", b"smil\xe9s", 1))
         with self.assertRaises(ValueError) as c:
             self.audit(f)
         msg = str(c.exception)

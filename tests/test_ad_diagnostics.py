@@ -155,7 +155,7 @@ class DescriptorDomainTests(EvidenceBase):
             chosen = [(a, e) for a, e in sims if a >= kth]
             return np.mean([e for _, e in chosen]), len(chosen), np.mean([a for a, _ in chosen])
 
-        for rec, (s, y) in zip(r["records"], TEST):
+        for rec, (s, y) in zip(r["records"], TEST, strict=True):
             self.assertAlmostEqual(rec["abs_residual"], error(s, y))
             for prefix, pool in (("train", TRAIN), ("evaluation", [t for t in TEST if t[0] != s])):
                 mae, n, sim = brute(s, pool)

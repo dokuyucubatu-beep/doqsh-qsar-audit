@@ -54,4 +54,4 @@ def write_predictions(dest,result):
         with (dest/"recipe_loo_predictions.csv").open("w",encoding="utf-8-sig",newline="") as f:
             w=csv.writer(f)
             w.writerow(["input_row","recipe_loo_prediction"])
-            w.writerows(zip(loo["rows"],loo["predictions"]))
+            w.writerows(zip(loo["rows"],loo["predictions"], strict=True))

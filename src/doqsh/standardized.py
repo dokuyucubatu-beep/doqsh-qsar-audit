@@ -22,7 +22,9 @@ NOTE = ("Match after standardization only: the records have different canonical 
         "RDKit's canonical tautomer (TautomerEnumerator.Canonicalize), with isomeric SMILES of the result as the key. "
         "Records are only flagged: none is deleted, merged or averaged, and measurements are not combined. "
         "Largest fragment is chosen by RDKit's default rules, which can pick the wrong component for unusual "
-        "mixtures; canonical tautomers are an RDKit heuristic and can alter or drop stereo marks; records that "
+        "mixtures; canonical tautomers are an RDKit heuristic, and tautomer enumeration is run with stereo marks "
+        "kept, so records differing only in tetrahedral or double-bond configuration keep separate keys and are not "
+        "flagged as matches; records that "
         "fail standardization are skipped and counted. A large spread may come from different salt forms, assays "
         "or conditions rather than an error. Cost: one standardization per distinct structure, each bounded by "
         f"{MAX_TAUTOMERS} tautomers and {MAX_TRANSFORMS} transforms; tautomer canonicalization is the slow step on large sets.")
@@ -32,6 +34,13 @@ def _enumerator():
     e = rdMolStandardize.TautomerEnumerator()
     e.SetMaxTautomers(MAX_TAUTOMERS)
     e.SetMaxTransforms(MAX_TRANSFORMS)
+    # RDKit strips tetrahedral and double-bond stereo during enumeration by
+    # default, so enantiomers and E/Z isomers would reach PickCanonical as the
+    # same molecule and be reported as one compound measured twice. Keep the
+    # marks: a stereocentre that tautomerization genuinely destroys is dropped
+    # by the transform itself, which is the behaviour we want.
+    e.SetRemoveSp3Stereo(False)
+    e.SetRemoveBondStereo(False)
     return e
 
 
@@ -69,7 +78,7 @@ def standardized_matches(records, keyed_rows, point, tol=audit_evidence.REPLICAT
             if key not in cache:
                 try:
                     cache[key] = standardize_key(key, chooser, uncharger, enumerator)
-                except Exception as e:  # RDKit raises several exception types; one bad record must not stop the audit
+                except Exception:  # RDKit raises several exception types; one bad record must not stop the audit
                     cache[key] = (None, False)
             std, cap = cache[key]
             if std is None:

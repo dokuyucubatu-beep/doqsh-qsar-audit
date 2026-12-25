@@ -24,7 +24,11 @@ class DeepChemAuditTests(unittest.TestCase):
         r = json.loads((self.out/"audit.json").read_text(encoding="utf-8"))
         self.assertEqual(r["classical"]["test"]["n"], 1)
         self.assertEqual(r["classical"]["test"]["rmsep"], 0)
-        self.assertTrue(any(f["status"]=="Risk detected" for f in r["findings"]))
+        # Row 4 repeats the training molecule but carries w = 0, so it is not
+        # part of the evaluation and cannot leak into it. `doqsh audit` leaves
+        # it out, and this entry point used to report it as overlap: one CSV,
+        # two different leakage answers.
+        self.assertFalse(any(f["status"]=="Risk detected" for f in r["findings"]))
         self.assertEqual(r["comparison"]["n"],0)
         self.assertEqual(r["adapter"]["mode"],"prediction_table")
         with self.assertRaises(FileExistsError):
@@ -50,12 +54,14 @@ class DeepChemAuditTests(unittest.TestCase):
         self.assertEqual((row["stereo_only_train_rows"], row["stereo_only_test_rows"]), ("", "3"))
         self.assertEqual(r["stereo_sensitivity"]["pairs"][0]["test_row"], 3)
 
-    def replay(self, preds, **kwargs):
+    def replay(self, preds, ids=(2, 3), **kwargs):
         dc = SimpleNamespace(__version__="fixture", data=SimpleNamespace(NumpyDataset=lambda **kw: kw))
         transform = SimpleNamespace(transform_y=True)
         def predict(ds, transformers):
             self.assertEqual(transformers,[transform])
-            self.assertEqual(ds["ids"],[2,3,4])
+            # Row 4 is masked in the fixture: w = 0 keeps it out of fitting and
+            # audit computations, so the model is not asked to predict it.
+            self.assertEqual(ds["ids"], list(ids))
             return preds
         with patch.dict("sys.modules", deepchem=dc):
             return audit_deepchem(SimpleNamespace(predict=predict),
@@ -63,7 +69,7 @@ class DeepChemAuditTests(unittest.TestCase):
                                   self.data,output=self.out,transformers=[transform],**kwargs)
 
     def test_task_and_original_scale_replay(self):
-        self.replay(np.array([[8,1],[8,3],[8,9]]), task=1)
+        self.replay(np.array([[8,1],[8,3]]), task=1)
         r=json.loads((self.out/"audit.json").read_text(encoding="utf-8"))
         self.assertEqual(r["comparison"]["mismatches"],1)
         self.assertEqual(r["records"][1]["row"],3)
@@ -71,17 +77,17 @@ class DeepChemAuditTests(unittest.TestCase):
         self.assertEqual(r["classical"]["test"]["rmsep"],1)
 
     def test_shape_task_and_row_count_guard(self):
-        for shape,task in [((3,1,2),0),((2,),0),((3,2),2)]:
+        for shape,task in [((2,1,2),0),((3,),0),((2,2),2)]:
             with self.subTest(shape=shape,task=task), self.assertRaises(ValueError):
                 self.replay(np.ones(shape),task=task)
         self.assertFalse(self.out.exists())
 
     def test_nonfinite_and_invalid_smiles(self):
         with self.assertRaises(ValueError):
-            self.replay(np.array([1,np.nan,3]))
+            self.replay(np.array([1,np.nan]))
         self.data.write_text("smiles,split,y\n??,test,42\n",encoding="utf-8")
         with self.assertRaisesRegex(ValueError,"SMILES"):
-            self.replay(np.ones(1))
+            self.replay(np.ones(1), ids=[2])
 
     def test_classification_and_feature_transform_rejected(self):
         with patch.dict("sys.modules", deepchem=SimpleNamespace()):
@@ -104,3 +110,33 @@ class DeepChemAuditTests(unittest.TestCase):
         self.assertEqual([row["replayed"] for row in r["records"]], list(range(2,131)))
         self.assertEqual(r["comparison"]["n"],0)
         self.assertEqual(r["classical"]["test"]["n"],0)
+
+    def test_a_masked_row_cannot_leak_through_this_entry_point(self):
+        """One CSV must give one leakage answer, whichever entry point reads it.
+
+        _save wrote every row's smiles and split into the temporary pairs file
+        with no `w` column, and the audit function it hands that file to cannot
+        infer the mask. A w = 0 training row matching a test molecule was
+        therefore reported as overlap here while `doqsh audit` left it out.
+        """
+        self.data.write_text("smiles,split,y,y_pred,w\n"
+                             "CC,train,1,1,0\n"          # masked, repeats the test molecule
+                             "CCC,train,2,2,1\n"
+                             "CCCC,train,3,3,1\n"
+                             "CC,test,4,4,1\n", encoding="utf-8")
+        audit_predictions(self.data, output=self.out)
+        r = json.loads((self.out/"audit.json").read_text(encoding="utf-8"))
+        overlap = [f for f in r["findings"] if "overlap" in f["title"].lower()]
+        self.assertTrue(overlap, "the overlap finding should still be reported")
+        self.assertNotEqual(overlap[0]["status"], "Risk detected",
+                            "a row excluded by w = 0 was reported as leaking")
+
+    def test_a_masked_row_with_an_unreadable_structure_does_not_stop_the_replay(self):
+        """A structure the audit never reads cannot make the audit refuse the file."""
+        self.data.write_text("smiles,split,y,y_pred,w\n"
+                             "CC,train,1,1,1\nCCC,test,2,2,1\n??,test,9,9,0\n", encoding="utf-8")
+        self.replay(np.array([[8, 1], [8, 3]]), ids=[2, 3], task=1)
+        r = json.loads((self.out/"audit.json").read_text(encoding="utf-8"))
+        masked = [x for x in r["records"] if x["masked"]][0]
+        self.assertIsNone(masked["replayed"], "a masked row was replayed")
+        self.assertIsNone(masked["mismatch"])

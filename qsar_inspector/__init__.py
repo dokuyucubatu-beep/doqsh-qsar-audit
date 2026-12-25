@@ -13,6 +13,7 @@ from rdkit import Chem
 from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
 
 from doqsh.audit_model import audit, render
+from doqsh.rows import is_masked
 
 __version__ = "0.2.0"
 
@@ -21,7 +22,26 @@ def _refit(report, data, estimator, permutations):
     """Accept a cloneable, complete sklearn pipeline consuming raw SMILES."""
     with Path(data).open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
-    train = [r for r in rows if r["split"].strip().lower() == "train"]
+    # Three row conventions the audit path applies and this one did not.
+    # doqsh.rows.is_masked: w = 0 keeps the row out of fitting, and this entry
+    # point read only the split. A blank y is an absent measurement, not a
+    # number, and float("") raised here on a file the audit accepts. A relation
+    # other than "=" is a bound, not a point measurement, and fitting it as an
+    # exact value fed the refit RMSE and the permutation p-value a number the
+    # source never reported.
+    train, masked, unusable = [], 0, 0
+    for i, row in enumerate(rows, start=2):
+        if row["split"].strip().lower() != "train":
+            continue
+        if is_masked(row, i):
+            masked += 1
+            continue
+        point = (row.get("relation") or "=").strip() == "="
+        text = (row.get("y") or "").strip()
+        if not point or not text:
+            unusable += 1
+            continue
+        train.append(row)
     smiles = np.array([r["smiles"].strip() for r in train])
     y = np.array([float(r["y"]) for r in train])
     mols = [Chem.MolFromSmiles(s) for s in smiles]
@@ -48,10 +68,14 @@ def _refit(report, data, estimator, permutations):
     rng = np.random.default_rng(42)
     null = [score(rng.permutation(y)) for _ in range(permutations)]
     p = (1 + sum(v <= observed for v in null))/(1 + permutations)
-    report["refit"] = dict(folds=k, seed=42, rmse=observed, shuffled_rmse=null, permutation_p=p)
+    report["refit"] = dict(folds=k, seed=42, rmse=observed, shuffled_rmse=null, permutation_p=p,
+                           n_train_used=len(y), masked_excluded=masked,
+                           not_a_point_measurement=unusable)
     result.append(dict(title="Revalidation with the supplied training pipeline", status="Computed",
                        detail=f"{k} scaffold folds, out-of-fold RMSE on training data {observed:.4g}. "
-                       f"{permutations} target permutations, one-sided empirical p={p:.4g}. "
+                       + (f"{len(y)} training rows were used; {masked} were left out by w = 0. " if masked else "")
+                       + (f"{unusable} rows carry no point measurement and were left out. " if unusable else "")
+                       + f"{permutations} target permutations, one-sided empirical p={p:.4g}. "
                        "Whether rows are exchangeable under permutation and whether the pipeline matches the saved model must be reviewed separately."))
 
 
@@ -63,11 +87,17 @@ def inspect_model(data, model, *, metadata=None, output=None, estimator=None, pe
     """
     if estimator is not None and (not isinstance(permutations, int) or permutations < 1):
         raise ValueError("permutations must be a positive integer.")
+    # Refuse an existing folder before any work, not after the refit: the refit
+    # fits the pipeline once per fold per permutation, so this cost the user
+    # every one of those fits before telling them the folder was taken. The
+    # audit path already checks it first; this is the same order.
+    dest = Path(output) if output else Path.cwd()/datetime.now().strftime("qsar-audit-%Y%m%d-%H%M%S-%f")
+    if dest.exists():
+        raise FileExistsError(f"Output directory already exists: {dest}. Choose a new folder name.")
     report = audit(data, model, metadata)
     report["version"] = __version__
     if estimator is not None:
         _refit(report, data, estimator, permutations)
-    dest = Path(output) if output else Path.cwd()/datetime.now().strftime("qsar-audit-%Y%m%d-%H%M%S-%f")
     payload = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False)
     page = render(report)
     dest.mkdir(parents=True, exist_ok=False)

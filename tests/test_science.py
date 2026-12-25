@@ -84,3 +84,119 @@ class ScienceTests(unittest.TestCase):
         for text in (science.robustness(m,rows,None,3)["detail"],validation.loo(m,rows,None,False,list("abcdef"))["reason"]):
             self.assertIn("XGBoost",text)
             self.assertIn("not supported",text)
+
+
+class RefitVerdictTests(unittest.TestCase):
+    """A refit must not be called a mismatch because of solver noise.
+
+    The error-injection benchmark shuffled the row order, a change that alters
+    no chemistry, and all six SVR runs reported `refit_mismatch`. Leave-one-out,
+    Y-randomization and scaffold cross-validation were then skipped, so a
+    harmless edit silently disabled three checks.
+    """
+
+    @staticmethod
+    def _data(n=60):
+        rng = np.random.default_rng(0)
+        # Descriptor scales as they arrive unscaled: MolWt in the hundreds,
+        # TPSA in the tens, LogP around one. libsvm's SMO is order-dependent here.
+        X = np.column_stack([rng.uniform(100, 500, n), rng.uniform(0, 140, n),
+                             rng.uniform(-2, 6, n), rng.integers(0, 8, n)]).astype(float)
+        y = -0.01*X[:, 0] + 0.02*X[:, 2] + rng.normal(scale=.3, size=n)
+        return X, y
+
+    def test_svr_is_order_sensitive_and_ridge_is_not(self):
+        from doqsh import science
+        from sklearn.svm import SVR
+        X, y = self._data()
+        svr = science.order_sensitivity(SVR(), X, y)
+        ridge = science.order_sensitivity(Ridge(), X, y)
+        self.assertGreater(svr, science.REFIT_TOL,
+                           "SVR used to look reproducible; the benchmark says otherwise")
+        self.assertLess(ridge, science.REFIT_TOL)
+
+    def test_row_order_alone_is_not_reported_as_a_mismatch(self):
+        from doqsh import science
+        from sklearn.svm import SVR
+        from sklearn.base import clone
+        X, y = self._data()
+        model = clone(SVR()).fit(X, y)
+        for seed in range(12):
+            p = np.random.default_rng(seed).permutation(len(y))
+            with self.subTest(seed=seed):
+                ok, maxerr, _ = science.refit_verdict(clone(SVR()), X[p], y[p], model)
+                self.assertTrue(ok, f"row order alone was called a mismatch (error {maxerr:.3e})")
+
+    def test_a_wrong_estimator_is_still_a_mismatch(self):
+        from doqsh import science
+        from sklearn.svm import SVR
+        from sklearn.base import clone
+        X, y = self._data()
+        ok, maxerr, noise = science.refit_verdict(clone(Ridge()), X, y, clone(SVR()).fit(X, y))
+        self.assertFalse(ok)
+        self.assertGreater(maxerr, 1e-3)
+        self.assertLess(noise, maxerr)
+
+    def test_a_wrong_hyperparameter_is_still_a_mismatch(self):
+        from doqsh import science
+        from sklearn.base import clone
+        X, y = self._data()
+        ok, maxerr, _ = science.refit_verdict(clone(Ridge(alpha=100)), X, y, clone(Ridge()).fit(X, y))
+        self.assertFalse(ok)
+        self.assertGreater(maxerr, 1e-3)
+
+
+class RecipeParameterLimitTests(unittest.TestCase):
+    """A recipe may come from inside the model file, which the audit does not trust.
+
+    build validated parameter names and types but never ranges, and leave-one-out
+    fits the estimator once per training row. A recipe asking for n_estimators of
+    10**9, or an SVR kernel cache of 10**9 MB, turned an audit into an
+    out-of-memory kill or a run with no end, and neither MemoryError nor
+    OverflowError is in the CLI's exception filter.
+    """
+
+    @staticmethod
+    def _recipe(estimator, **params):
+        return dict(estimator=estimator, params=params, scaler=None)
+
+    def test_a_recipe_within_the_limits_still_builds(self):
+        from doqsh import science
+        for recipe in (self._recipe("RandomForestRegressor", n_estimators=100),
+                       self._recipe("SVR", C=5.0, gamma=0.1, cache_size=200),
+                       self._recipe("Ridge", alpha=1.0)):
+            with self.subTest(recipe=recipe["estimator"]):
+                self.assertIsNotNone(science.build(recipe))
+
+    def test_work_and_memory_parameters_are_bounded(self):
+        from doqsh import science
+        cases = [("RandomForestRegressor", "n_estimators"), ("SVR", "cache_size"),
+                 ("SVR", "max_iter"), ("DecisionTreeRegressor", "max_depth"),
+                 ("GradientBoostingRegressor", "n_estimators")]
+        for estimator, name in cases:
+            with self.subTest(estimator=estimator, param=name):
+                with self.assertRaises(ValueError) as caught:
+                    science.build(self._recipe(estimator, **{name: 10**9}))
+                self.assertIn(name, str(caught.exception))
+                self.assertIn(str(science.PARAM_LIMITS[name]), str(caught.exception))
+
+    def test_a_non_finite_or_unbounded_parameter_is_refused(self):
+        from doqsh import science
+        for value in (float("inf"), float("nan"), 10**400):
+            with self.subTest(value=repr(value)[:20]):
+                with self.assertRaises(ValueError):
+                    science.build(self._recipe("SVR", C=value))
+
+    def test_a_negative_count_is_refused(self):
+        from doqsh import science
+        with self.assertRaises(ValueError):
+            science.build(self._recipe("RandomForestRegressor", n_estimators=-5))
+
+    def test_every_limit_names_a_real_parameter(self):
+        """A typo in the table would be a bound that never applies."""
+        from doqsh import science
+        known = set()
+        for cls in science.CLASSES.values():
+            known |= set(cls().get_params())
+        unknown = sorted(set(science.PARAM_LIMITS) - known)
+        self.assertEqual(unknown, [], "a limit names a parameter no supported estimator has")

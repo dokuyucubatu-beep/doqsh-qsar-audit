@@ -7,10 +7,8 @@ import importlib.util
 import json
 import subprocess
 import sys
-import tempfile
 import unittest
 from importlib.resources import files
-from pathlib import Path
 
 import numpy as np
 
@@ -142,7 +140,7 @@ class XGBoostExportTests(unittest.TestCase):
             w = csv.writer(f)
             w.writerow(["smiles", "split", "y", "y_pred"])
             w.writerows([r["smiles"], r["split"], r["y"], "" if r["split"] == "train" or not np.isfinite(p) else repr(float(p))]
-                        for r, p in zip(rows, pred))
+                        for r, p in zip(rows, pred, strict=True))
         out = self.p / "example-xgb-report"
         # Block the xgboost import in the child process: replay and audit must work with numpy only.
         code = "import sys; sys.modules['xgboost'] = None; sys.argv[0] = 'doqsh'; import doqsh; doqsh.cli()"

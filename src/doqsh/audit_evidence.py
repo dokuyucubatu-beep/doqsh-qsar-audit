@@ -134,7 +134,7 @@ def training_fit(replay, science_train, records, scores, n_train, scientific=Tru
         return skipped("The model returned no finite prediction for the training records.")
     y = np.array([r[1] for r in rows])
     res = dict(status="computed", note=FIT_NOTE, n_train_records=n_train, n_with_measurement_and_features=len(rows),
-               n_predicted=int(ok.sum()), rows=[r[3] for r, k in zip(rows, ok) if k])
+               n_predicted=int(ok.sum()), rows=[r[3] for r, k in zip(rows, ok, strict=True) if k])
     res["replayed"] = _fit(y[ok], pred[ok])
     pairs = [(r[1], n) for r in rows for n in [number(records[r[3]-2].get("y_pred"))] if n is not None]
     res["submitted"] = _fit([a for a, _ in pairs], [b for _, b in pairs]) if pairs else None
@@ -178,7 +178,36 @@ def _installed(name):
         return None
 
 
-def reproducibility(report, scientific_results, doqsh_version, settings):
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+               "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS")
+
+
+def numeric_stack():
+    """The BLAS and LAPACK build under numpy, and any thread limits that are set.
+
+    A declared version range does not pin this layer: a numpy wheel built against
+    Accelerate and one built against OpenBLAS carry the same version number and
+    sum floating point in a different order. Installing an unrelated package can
+    swap the wheel, which is how a stored prediction stops matching its replay
+    while numpy, scikit-learn and scipy all report the version they did before.
+    Recording it makes such a difference visible instead of unattributable.
+    """
+    import os
+    out = dict(blas=None, lapack=None, blas_version=None, lapack_version=None,
+               thread_limits={k: os.environ[k] for k in THREAD_VARS if k in os.environ})
+    try:
+        build = np.__config__.show(mode="dicts").get("Build Dependencies", {})
+    except (AttributeError, TypeError, KeyError):
+        return dict(out, note="This numpy does not report its build dependencies.")
+    for key in ("blas", "lapack"):
+        entry = build.get(key) or {}
+        name, version = entry.get("name"), entry.get("version")
+        out[key] = str(name) if name else None
+        out[f"{key}_version"] = None if version in (None, "unknown") else str(version)
+    return out
+
+
+def reproducibility(report, scientific_results, doqsh_version, settings, loo_computed=False):
     """Environment, seeds and input digests for this run. No paths and no host names are recorded.
 
     Input digests are the ones the base audit already computed (report["inputs"]); file names
@@ -193,17 +222,24 @@ def reproducibility(report, scientific_results, doqsh_version, settings):
     rob = scientific_results.get("robustness", {})
     if rob.get("status") == "computed":
         seeds.append(dict(use="Y-scrambling permutations", seed=rob.get("seed"), permutations=rob.get("permutations")))
+    # The recipe builder assigns this seed, and leave-one-out calls the same
+    # builder. Recording it only inside the robustness branch left the record of
+    # random sources short of a source that was used whenever robustness was
+    # skipped and leave-one-out was computed.
+    if rob.get("status") == "computed" or loo_computed:
         seeds.append(dict(use="estimators in the training recipe with random_state=None are fitted with random_state", seed=42))
     versions = dict(python=platform.python_version(), numpy=_installed("numpy"), scikit_learn=_installed("scikit-learn"),
                     rdkit=rdBase.rdkitVersion, xgboost=_installed("xgboost"), doqsh=doqsh_version)
     return dict(versions=versions, optional_packages_not_installed=[k for k, v in versions.items() if v is None],
                 platform=dict(system=platform.system(), release=platform.release(), machine=platform.machine(),
                               python_implementation=platform.python_implementation()),
-                seeds=seeds, settings=settings,
+                numeric=numeric_stack(), seeds=seeds, settings=settings,
                 inputs={k: dict(name=v["name"], sha256=v["sha256"]) for k, v in report["inputs"].items()},
                 note="Records the environment and seeds of this run so it can be repeated; it does not prove that "
                      "the run reproduces on another platform or library version. xgboost is needed only to export "
-                     "XGBoost models, not to replay them. Paths and host names are not recorded.")
+                     "XGBoost models, not to replay them. The numeric block records the BLAS and LAPACK build "
+                     "under numpy, which a version range does not pin and which changes how floating point is "
+                     "summed. Paths and host names are not recorded.")
 
 
 def reproducibility_section(result):
@@ -212,7 +248,26 @@ def reproducibility_section(result):
     return ("<h2>Reproducibility record</h2><p>"+names+f". Platform {escape(result['platform']['system'])} "
             f"{escape(result['platform']['release'])} {escape(result['platform']['machine'])}. Random seeds: "
             +"; ".join(f"{escape(s['use'])} = {s['seed']}" for s in result["seeds"])+". "
+            +_numeric_sentence(result.get("numeric"))+
             "Input SHA-256 digests are listed under file identities and in audit.json.</p>")
+
+
+def _numeric_sentence(numeric):
+    """One sentence naming the numeric stack, so a replay difference is attributable."""
+    if not numeric:
+        return ""
+    if not numeric.get("blas"):
+        return "The BLAS build under numpy is not reported by this numpy. "
+    def named(key):
+        version = numeric.get(f"{key}_version")
+        return escape(numeric[key]) + (f" {escape(version)}" if version else "")
+    pair = named("blas") if numeric.get("lapack") == numeric.get("blas") else \
+        f"{named('blas')} and LAPACK {named('lapack')}"
+    limits = numeric.get("thread_limits") or {}
+    tail = (" Thread limits: " + ", ".join(f"{escape(k)}={escape(v)}" for k, v in sorted(limits.items())) + ".") \
+        if limits else " No thread limits are set in the environment."
+    return (f"numpy is built against BLAS {pair}, which a declared version range does not pin."
+            + tail + " ")
 
 
 def _rmse(a, b):

@@ -1,5 +1,7 @@
 """Training-only robustness checks and empirical interventional Shapley attributions."""
 from math import comb
+import math
+
 import numpy as np
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestRegressor, ExtraTreesRegressor, GradientBoostingRegressor
@@ -8,14 +10,48 @@ from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVR, NuSVR
+# Re-exported on purpose: doqsh/__init__.py reaches it as
+# science.MurckoScaffoldSmiles, an attribute access that ruff's F401 cannot
+# see. Removing it as "unused" broke the audit outright.
+from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles  # noqa: F401
 from sklearn.tree import DecisionTreeRegressor
-from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
 
 CLASSES={c.__name__:c for c in (LinearRegression,Ridge,Lasso,ElasticNet,SVR,NuSVR,
                                 RandomForestRegressor,ExtraTreesRegressor,GradientBoostingRegressor,DecisionTreeRegressor)}
 
+#: Upper bounds for the recipe parameters that decide how much work or memory one
+#: fit costs. The recipe may be read from inside the model file, which the audit
+#: does not trust, and leave-one-out fits the estimator once per training row: a
+#: recipe asking for n_estimators of 10**9, or an SVR kernel cache of 10**9 MB,
+#: turns an audit into an out-of-memory kill or a run with no end. The numbers
+#: are generous for a model anyone would publish, and a recipe above them is
+#: refused with the limit named rather than attempted.
+PARAM_LIMITS = {"n_estimators": 5000, "max_depth": 200, "max_leaf_nodes": 100000,
+                "max_iter": 10**7, "cache_size": 2048, "n_jobs": 64, "degree": 10,
+                "n_iter_no_change": 10**6}
+
+
 def _supported():
     return ", ".join(CLASSES)
+
+
+def param_problem(params):
+    """The first recipe parameter that is out of range, as a message, else None."""
+    for name, value in params.items():
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        try:
+            finite = math.isfinite(value)
+        except OverflowError:
+            return f"{name} is too large to be a number."
+        if not finite:
+            return f"{name} must be a finite number."
+        limit = PARAM_LIMITS.get(name)
+        if limit is not None and value > limit:
+            return f"{name} must not exceed {limit}; the recipe asks for {value}."
+        if limit is not None and value < 0:
+            return f"{name} must not be negative; the recipe asks for {value}."
+    return None
 
 def recipe_problem(recipe,model=None):
     """Return (reason_code, message) when the retraining checks cannot run for lack of a usable recipe, else None."""
@@ -49,6 +85,9 @@ def build(recipe):
     cls=CLASSES[recipe["estimator"]]
     if set(params)-set(cls().get_params()):
         raise ValueError("Unknown training parameter.")
+    problem=param_problem(params)
+    if problem:
+        raise ValueError(f"Training parameter out of range: {problem}")
     est=cls(**params)
     if "random_state" in est.get_params() and est.get_params()["random_state"] is None:
         est.set_params(random_state=42)
@@ -89,6 +128,52 @@ def shap_values(model,X,T,ids):
                 background_indices=bg_ids.tolist(),seed=42,top={names[i]:float(importance[i]) for i in top},
                 additivity_error=float(np.max(np.abs(vals.sum(axis=1)+base-model.predict(queries)))))
 
+REFIT_TOL = 1e-6
+ORDER_NOISE_MARGIN = 2.0
+
+
+def order_sensitivity(estimator, X, y, n=5, seed=20261225):
+    """Largest prediction change this estimator shows when the rows are permuted.
+
+    Iterative solvers depend on the order the rows arrive in: libsvm's SMO, used
+    by SVR, moves by about 1e-3 on unscaled descriptors, while a closed-form
+    solver such as Ridge stays near 1e-15. A refit that misses the saved model by
+    less than this number therefore says nothing about the recipe, so it must be
+    measured before a mismatch is reported.
+    """
+    base = np.asarray(clone(estimator).fit(X, y).predict(X)).reshape(-1)
+    rng = np.random.default_rng(seed)
+    worst = 0.0
+    for _ in range(n):
+        p = rng.permutation(len(y))
+        shuffled = np.asarray(clone(estimator).fit(X[p], y[p]).predict(X)).reshape(-1)
+        worst = max(worst, float(np.max(np.abs(shuffled - base))))
+    return worst
+
+
+def refit_verdict(estimator, X, y, model):
+    """Compare a recipe refit with the saved model, allowing for solver noise.
+
+    Returns (reproduced, max_error, order_noise). `reproduced` is True when the
+    refit matches the saved model to REFIT_TOL, or when it misses by no more
+    than ORDER_NOISE_MARGIN times the estimator's own row-order noise.
+
+    The margin is there because the noise is sampled from a few permutations and
+    so underestimates the worst case: without it a mismatch sitting exactly on
+    the sampled maximum is still reported. A wrong recipe misses by the scale of
+    the signal, which is orders of magnitude above this noise, so the margin does
+    not hide one.
+    """
+    refit = np.asarray(clone(estimator).fit(X, y).predict(X)).reshape(-1)
+    maxerr = float(np.max(np.abs(refit - np.asarray(model.predict(X)).reshape(-1))))
+    if not np.isfinite(maxerr):
+        return False, maxerr, None
+    if maxerr <= REFIT_TOL:
+        return True, maxerr, None
+    noise = order_sensitivity(estimator, X, y)
+    return maxerr <= ORDER_NOISE_MARGIN * noise, maxerr, noise
+
+
 def robustness(model,rows,recipe,n):
     problem=recipe_problem(recipe,model)
     if problem:return dict(status="skipped",reason_code=problem[0],detail=problem[1])
@@ -98,12 +183,11 @@ def robustness(model,rows,recipe,n):
     k=min(5,len(set(g)))
     if k<2 or np.ptp(y)==0:return dict(status="skipped",detail="At least two scaffold groups and a non-constant target are required.")
     estimator=build(recipe)
-    maxerr=None
+    maxerr=noise=None
     if model is not None:
-        same=clone(estimator).fit(X,y).predict(X)
-        maxerr=float(np.max(np.abs(same-model.predict(X))))
-        if not np.isfinite(maxerr) or maxerr>1e-6:
-            return dict(status="skipped",reason_code="refit_mismatch",detail="The model refit from the recipe did not reproduce the training predictions.",refit_max_error=maxerr)
+        ok,maxerr,noise=refit_verdict(estimator,X,y,model)
+        if not ok:
+            return dict(status="skipped",reason_code="refit_mismatch",detail="The model refit from the recipe did not reproduce the training predictions.",refit_max_error=maxerr,refit_order_noise=noise)
     folds=list(GroupKFold(k).split(X,y,g))
     def rmse(response):
         pred=np.empty(len(y))
@@ -115,6 +199,7 @@ def robustness(model,rows,recipe,n):
     null=[rmse(rng.permutation(y)) for _ in range(n)]
     return dict(status="computed",detail="Fixed training recipe, training data only. Row permutation assumes exchangeable observations. Earlier model/hyperparameter searches are not repeated.",
                 scaffold_folds=k,fold_sizes=[len(te) for _,te in folds],n_train=len(y),refit_max_error=maxerr,
+                refit_order_noise=noise,
                 observed_rmse=obs,shuffled_rmse=null,p_value=(1+sum(v<=obs for v in null))/(n+1),permutations=n,seed=42)
 
 def run(model,train,pending,recipe,n,incomplete):
