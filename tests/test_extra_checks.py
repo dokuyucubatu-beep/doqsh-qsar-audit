@@ -5,7 +5,7 @@ from doqsh.targets import compare
 
 class ThreeChecks(unittest.TestCase):
     def test_stereo_pairs_keep_isotopes_and_separate_exact_matches(self):
-        from audit_model import stereo_overlap
+        from doqsh.audit_model import stereo_overlap
         parts = dict(train=[(2,"F[C@H](Cl)Br"), (3,"F[C@@H](Cl)Br"), (4,"C")],
                      test=[(5,"F[C@H](Cl)Br"), (6,"[13CH4]"), (7,None)],
                      external=[(8,"FC(Cl)Br")])
@@ -14,7 +14,7 @@ class ThreeChecks(unittest.TestCase):
             dict(row=8, split="external", train_rows=[2,3], test_rows=[5])])
 
     def test_external_stereo_variant_of_a_test_record_is_reported(self):
-        from audit_model import stereo_overlap
+        from doqsh.audit_model import stereo_overlap
         parts = dict(train=[(2,"CCO")], test=[(3,"C[C@H](N)O")], external=[(4,"C[C@@H](N)O")])
         self.assertEqual(stereo_overlap(parts), [dict(row=4, split="external", train_rows=[], test_rows=[3])])
         # Test records are still compared with train only.

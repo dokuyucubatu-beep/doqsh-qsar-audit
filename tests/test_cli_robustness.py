@@ -129,7 +129,7 @@ class HeaderTests(CliBase):
         self.assertIn("space", str(c.exception).lower())
 
     def test_audit_model_headers_message(self):
-        import audit_model
+        from doqsh import audit_model
         f = self.csv(GOOD, header="Smiles,split,y,y_pred\n")
         with self.assertRaises(ValueError) as c:
             audit_model.audit(f, None, require_train=False)

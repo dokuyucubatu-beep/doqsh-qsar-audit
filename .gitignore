@@ -19,3 +19,7 @@ ilk-rapor/
 
 # Built wheels are never committed; pinned wheels were removed before the permanent archive.
 *.whl
+
+# A directory here shadows src/doqsh and silently stops tests being collected
+# (see CONTRIBUTING.md rule 2); tests/test_repo_hygiene.py also guards it.
+/doqsh/
