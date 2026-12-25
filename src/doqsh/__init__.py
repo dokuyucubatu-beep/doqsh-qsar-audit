@@ -270,8 +270,19 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                        f"predictions not recomputed {v['not_replayed']}, out-of-tolerance predictions {v['mismatched']}.</li>"
                        for s,v in coverage.items())
     detail = "".join(f"<li>{r['split']} #{r['row']} ↔ train {', '.join(map(str,r['matching_train_rows']))}</li>" for r in overlaps)
+    # A replay difference can come from the numeric stack rather than the
+    # predictions: a numpy wheel built against a different BLAS carries the same
+    # version number and sums floating point in a different order. Name the
+    # stack here so the reader can check it before blaming the submission.
+    numeric_hint = ""
+    if mismatch:
+        nm = audit_evidence.numeric_stack()
+        if nm and nm.get("blas"):
+            numeric_hint = (f""" This run's numpy is built against BLAS {escape(str(nm['blas']))}. A wheel built
+    against another BLAS reports the same version and can move the last digits, so compare the reproducibility
+    record before reading a small difference as a wrong submission.""")
     front = f"""<h1>DoQSh · Model audit</h1><p>Prediction pairs were compared for {len(checked)} of {len(results)}
-    evaluation records. Absolute tolerance {atol:g}. Records outside tolerance: <b>{len(mismatch)}</b>.</p>
+    evaluation records. Absolute tolerance {atol:g}. Records outside tolerance: <b>{len(mismatch)}</b>.{numeric_hint}</p>
     <p>RDKit · {escape(RDKIT_STATUS[rdkit['status']])}: {escape(detail_rdkit)}</p>
     <ul>{warnings}</ul><p>Use the first two rows to compare CSV and model scores.
     Both scores cover the same measurement and prediction pairs. Unreadable or non-recomputed records are excluded from scores.</p>

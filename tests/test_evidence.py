@@ -174,3 +174,61 @@ class BaselineResidualTests(EvidenceBase):
         self.assertIn("lower than", t["training_mean"]["statement"])
         r = self.run_csv("C,train,1,\nCC,test,,2\n")
         self.assertEqual(r["baseline_residual_diagnostics"]["status"], "skipped")
+
+
+class NumericStackTests(unittest.TestCase):
+    """The report must name the BLAS build under numpy.
+
+    A declared range such as `numpy>=1.23` does not pin that layer: a wheel built
+    against Accelerate and one built against OpenBLAS report the same version and
+    sum floating point in a different order. Installing an unrelated package can
+    swap the wheel, and a stored prediction then stops matching its replay while
+    every declared version reads as it did before. Recording the build makes such
+    a difference attributable instead of mysterious.
+    """
+
+    def test_the_blas_build_is_recorded(self):
+        from doqsh import audit_evidence
+        n = audit_evidence.numeric_stack()
+        self.assertIn("blas", n)
+        self.assertIn("thread_limits", n)
+        if n["blas"] is None:
+            self.assertIn("note", n)
+        else:
+            self.assertIsInstance(n["blas"], str)
+            self.assertTrue(n["blas"])
+
+    def test_thread_limits_are_read_from_the_environment(self):
+        import os
+        from doqsh import audit_evidence
+        before = os.environ.get("OMP_NUM_THREADS")
+        os.environ["OMP_NUM_THREADS"] = "3"
+        try:
+            self.assertEqual(audit_evidence.numeric_stack()["thread_limits"]["OMP_NUM_THREADS"], "3")
+        finally:
+            if before is None:
+                del os.environ["OMP_NUM_THREADS"]
+            else:
+                os.environ["OMP_NUM_THREADS"] = before
+
+    def test_the_section_names_the_build_or_says_it_is_unavailable(self):
+        from doqsh import audit_evidence
+        said = audit_evidence._numeric_sentence(
+            dict(blas="openblas", lapack="openblas", blas_version="0.3.27",
+                 lapack_version="0.3.27", thread_limits={"OMP_NUM_THREADS": "1"}))
+        self.assertIn("openblas 0.3.27", said)
+        self.assertIn("OMP_NUM_THREADS=1", said)
+
+        quiet = audit_evidence._numeric_sentence(
+            dict(blas="accelerate", lapack="accelerate", blas_version=None,
+                 lapack_version=None, thread_limits={}))
+        self.assertIn("accelerate", quiet)
+        self.assertIn("No thread limits", quiet)
+
+        split = audit_evidence._numeric_sentence(
+            dict(blas="openblas", lapack="netlib", blas_version=None,
+                 lapack_version=None, thread_limits={}))
+        self.assertIn("LAPACK netlib", split)
+
+        self.assertEqual(audit_evidence._numeric_sentence(None), "")
+        self.assertIn("not reported", audit_evidence._numeric_sentence(dict(blas=None)))
