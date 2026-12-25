@@ -8,7 +8,7 @@ from pathlib import Path
 
 from rdkit import Chem, rdBase
 
-from audit_model import check_headers, digest, read_csv_text
+from .audit_model import check_headers, digest, read_csv_text
 from .extra_checks import fit_trace, neighborhood
 from .rows import weight
 

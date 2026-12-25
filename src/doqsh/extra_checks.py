@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from rdkit import Chem, DataStructs
 from rdkit.Chem import rdFingerprintGenerator
-from audit_model import number,digest
+from .audit_model import number,digest
 
 def fit_trace(rows,path):
     if path is None:return dict(status="unverified",detail="No fit log was provided.")

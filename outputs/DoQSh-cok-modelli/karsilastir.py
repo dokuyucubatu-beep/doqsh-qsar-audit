@@ -17,7 +17,7 @@ from importlib.metadata import version
 p=Path(__file__).resolve().parent;g=p/'girdiler';out=p/'sonuclar';out.mkdir(exist_ok=True)
 wheel=p.parent/'doqsh-0.3.0a9-py3-none-any.whl';sys.path.insert(0,str(wheel))
 import doqsh
-from audit_model import audit as table_audit
+from doqsh.audit_model import audit as table_audit
 from doqsh.extra_checks import intervals as check_intervals
 assert doqsh.__version__=='0.3.0a9' and version('proqsar')=='0.0.9'
 b=Path(icp.__file__).read_bytes()

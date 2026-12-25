@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from rdkit import Chem
 
-from audit_model import audit, check_headers, digest, read_csv_text, render
+from .audit_model import audit, check_headers, digest, read_csv_text, render
 from .validation import metrics
 from . import stereo, ad_diagnostics
 from .rows import weight as _weight
