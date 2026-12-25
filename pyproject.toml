@@ -27,6 +27,10 @@ qsar-inspector = "qsar_inspector:cli"
 deepchem = ["deepchem==2.8.0", "numpy<2"]
 # Only needed to export XGBRegressor models; replay and audit use numpy only.
 xgboost = ["xgboost>=2"]
+# Only needed for tests/test_properties.py, which generates cases for the core
+# arithmetic. The declared dependencies alone keep `unittest discover` green:
+# without this extra those tests skip, as the xgboost ones do.
+property-tests = ["hypothesis>=6"]
 
 [tool.setuptools]
 packages = ["qsar_inspector", "doqsh"]
