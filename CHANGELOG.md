@@ -19,8 +19,8 @@ alpha; versions follow PEP 440 and nothing is guaranteed stable yet.
   GradientBoosting, SVR, XGBoost) on the bundled ESOL and CDK2 data, a script that
   rebuilds and audits them, their `audit.json` files and the full per-model outputs (reports, records, LOO predictions).
   `run_all.py` writes prediction tables with LF line endings so the SHA-256 recorded in
-  `audit.json` matches the committed CSV; a test checks the bytes (the stored audits were
-  recorded before that and were not regenerated).
+  `audit.json` matches the committed CSV; a test checks the bytes. The stored audit outputs
+  were generated with this code.
 - CI: the `pip install` workflow now builds the sdist and wheel, runs
   `twine check --strict`, installs the wheel into a clean virtual environment
   (Ubuntu and Windows) and runs `doqsh --help` and the demo audit from it. A
