@@ -19,7 +19,14 @@ def fit_trace(rows,path):
     for e in events:
         if not isinstance(e,dict) or not isinstance(e.get("stage"),str) or not e["stage"].strip() or not isinstance(e.get("fit_ids"),list) or not e["fit_ids"]:
             raise ValueError("Each fit event requires a stage and non-empty fit_ids.")
-        ids=set(e["fit_ids"]); unknown=ids-set(by_id)
+        if not all(isinstance(x,str) for x in e["fit_ids"]):
+            # The elements were never checked: an unhashable one breaks set(),
+            # and a mix of str and int breaks sorted(), both as raw tracebacks.
+            raise ValueError("Each fit event's fit_ids must all be strings.")
+        # record_id is stripped when the lookup table is built, so an id with
+        # surrounding space was classed as unknown and the leakage check
+        # degraded to "unverified" without saying why.
+        ids={x.strip() for x in e["fit_ids"]}; unknown=ids-set(by_id)
         bad={k for k in ids-unknown if by_id[k]!="train"}
         out.append(dict(stage=e["stage"],n=len(ids),heldout=sorted(bad),unknown=sorted(unknown)))
     status="leakage" if any(e["heldout"] for e in out) else ("unverified" if any(e["unknown"] for e in out) else "no_overlap_in_log")

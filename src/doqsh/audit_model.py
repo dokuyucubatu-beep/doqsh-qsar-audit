@@ -6,11 +6,13 @@ import html
 import io
 import json
 import math
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
 from rdkit import Chem, rdBase
 from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
+
+from .rows import is_masked
 
 
 def read_csv_text(path):
@@ -66,6 +68,11 @@ def number(value):
         return None
 
 
+def _masked(rest):
+    """The w = 0 flag of a parts tuple, False when the caller supplied none."""
+    return bool(rest[3]) if len(rest) > 3 else False
+
+
 def stereo_overlap(parts):
     """Compare evaluation records with their references after removing only stereochemistry.
 
@@ -81,20 +88,26 @@ def stereo_overlap(parts):
         return cache[key]
     index = {split: defaultdict(list) for split in ("train", "test")}
     for split, rows in index.items():
-        for row, key, *_ in parts[split]:
-            if key:
+        for row, key, *rest in parts[split]:
+            # rest is (scaffold, y, y_pred, masked) when audit() builds parts;
+            # callers that pass bare (row, key) pairs carry no mask.
+            if key and not _masked(rest):
                 rows[without_stereo(key)].append((row, key))
     def others(split, key):
         return [i for i, other in index[split].get(without_stereo(key), ()) if key != other]
     matches = []
     for split in ("test", "external"):
-        for row, key, *_ in parts[split]:
-            if key:
+        for row, key, *rest in parts[split]:
+            if key and not _masked(rest):
                 train = others("train", key)
                 test = others("test", key) if split == "external" else []
                 if train or test:
                     matches.append(dict(row=row, split=split, train_rows=train, test_rows=test))
     return matches
+
+
+#: The shape of audit.json. Bumped when a field changes meaning.
+REPORT_SCHEMA = "0.1"
 
 
 def audit(data, model, metadata=None, *, require_train=True):
@@ -112,6 +125,7 @@ def audit(data, model, metadata=None, *, require_train=True):
             value or "The model card contains no description.")
 
     parts = {k: [] for k in ("train", "test", "external")}
+    masked = {k: 0 for k in parts}
     with read_csv_text(data) as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
@@ -120,14 +134,28 @@ def audit(data, model, metadata=None, *, require_train=True):
             raise ValueError("Check the CSV headers: a column name appears more than once.")
         for i, row in enumerate(reader, 2):
             split = (row["split"] or "").strip().lower()
-            if split not in parts or None in row:
+            # `None in row` tests the row's keys, so it catches an extra column
+            # and never a short one: csv.DictReader fills a missing trailing
+            # field with None as a *value*. A short row whose split was still
+            # valid therefore passed, number(None) returned None, and the row
+            # left the scored total with no error and no warning. The DeepChem
+            # reader already tests the values for this.
+            if split not in parts or None in row or None in row.values():
                 raise ValueError(f"CSV row {i}: invalid split label or column count.")
+            # w = 0 excludes the row from fitting and audit computations
+            # (doqsh.rows.is_masked). The row stays in its split, because it is
+            # in the file and the split guards below count it, but it feeds no
+            # metric and no overlap comparison: a row that was never fitted
+            # cannot leak into an evaluation set.
+            drop = is_masked(row, i)
+            if drop:
+                masked[split] += 1
             s = (row["smiles"] or "").strip()
             m = Chem.MolFromSmiles(s) if s else None
             key = Chem.MolToSmiles(m) if m is not None and m.GetNumAtoms() else None
             scaffold = MurckoScaffoldSmiles(mol=m) if key else None
             point=number(row["y"]) if (row.get("relation") or "=").strip()=="=" else None
-            parts[split].append((i, key, scaffold, point, number(row["y_pred"])))
+            parts[split].append((i, key, scaffold, point, number(row["y_pred"]), drop))
     if require_train and not parts["train"]:
         raise ValueError("At least one train record and one test or external record are required.")
     if not (parts["test"] or parts["external"]):
@@ -140,6 +168,14 @@ def audit(data, model, metadata=None, *, require_train=True):
     invalid = sum(r[1] is None for rows in parts.values() for r in rows)
     add("Structure readability", "Missing structure information" if invalid else "Computed",
         f"Structure could not be read in {invalid} rows. Canonical isomeric SMILES were compared. Salt and tautomer equivalence were not examined.")
+    n_masked = sum(masked.values())
+    add("Rows excluded by weight", "Rows excluded" if n_masked else "No rows excluded",
+        f"{n_masked} rows carry w = 0 and were excluded from the metrics and the overlap checks "
+        f"(train {masked['train']}, test {masked['test']}, external {masked['external']}). "
+        "They still appear in the split counts and in the structure readability check, because they are "
+        "rows in the file, but they feed no metric and no overlap or scaffold comparison, "
+        "because a row excluded from fitting cannot leak into a set it was never fitted on. "
+        "Remove the w column to score every row.")
     metrics = {}
     stereo = stereo_overlap(parts)
     partial = invalid or not parts["train"]
@@ -156,21 +192,22 @@ def audit(data, model, metadata=None, *, require_train=True):
             continue
         ref = parts["train"] + (parts["test"] if name == "external" else [])
         reference = "train + test" if name == "external" else "train"
-        keys = {r[1] for r in ref if r[1]}
-        shared = [r[0] for r in rows if r[1] and r[1] in keys]
-        incomplete = not parts["train"] or any(r[1] is None for r in rows + ref)
+        scored = [r for r in rows if not r[5]]
+        keys = {r[1] for r in ref if r[1] and not r[5]}
+        shared = [r[0] for r in scored if r[1] and r[1] in keys]
+        incomplete = not parts["train"] or any(r[1] is None for r in rows + ref if not r[5])
         add(f"Molecule overlap ({reference} / {name})",
             "Risk detected" if shared else ("Partially evaluated" if incomplete else "No overlap observed"),
-            f"{len(shared)}/{len(rows)} evaluation rows also appear in the reference set. "
+            f"{len(shared)}/{len(scored)} evaluation rows also appear in the reference set. "
             + ("First row numbers (header = 1): " + ", ".join(map(str, shared[:20])) if shared else ""))
-        rings = {r[2] for r in ref if r[2]}
-        nring = sum(bool(r[2]) for r in rows)
-        shared_ring = sum(bool(r[2]) and r[2] in rings for r in rows)
+        rings = {r[2] for r in ref if r[2] and not r[5]}
+        nring = sum(bool(r[2]) for r in scored)
+        shared_ring = sum(bool(r[2]) and r[2] in rings for r in scored)
         add(f"Scaffold separation ({reference} / {name})", "Overlap observed" if shared_ring else
-            ("Partially evaluated" if incomplete or nring != len(rows) or not rings else "No overlap observed"),
+            ("Partially evaluated" if incomplete or nring != len(scored) or not rings else "No overlap observed"),
             f"{shared_ring}/{nring} ring-containing evaluation records share a Bemis–Murcko scaffold. "
             "Acyclic structures are excluded from the comparison. This check does not show that cross-validation was done.")
-        valid = [(y, p) for _, _, _, y, p in rows if y is not None and p is not None]
+        valid = [(y, p) for _, _, _, y, p, drop in rows if not drop and y is not None and p is not None]
         n = len(valid)
         try:
             total = sum((y-p)**2 for y,p in valid)
@@ -179,7 +216,8 @@ def audit(data, model, metadata=None, *, require_train=True):
         except OverflowError:
             raise ValueError(f"A y or y_pred value in the {name} set is too large: squared errors overflow. "
                              "Check the units or typos in those columns.") from None
-        metrics[name] = dict(n_total=len(rows), n_scored=n, rmse=math.sqrt(total/n) if n else None,
+        metrics[name] = dict(n_total=len(rows), n_masked_excluded=masked[name], n_scored=n,
+                             rmse=math.sqrt(total/n) if n else None,
                              mae=sum(abs(y-p) for y,p in valid)/n if n else None,
                              r2=1-total/ss if ss and n > 1 else None)
     declaration("Y-randomization", "y_randomization")
@@ -189,7 +227,13 @@ def audit(data, model, metadata=None, *, require_train=True):
     declaration("Prediction uncertainty and calibration", "uncertainty")
     add("Independent external validation", "Origin review needed" if parts["external"] else "No external set provided",
         f'{len(parts["external"])} external records. ' + (meta.get("external_origin") or "Independent origin not verified."))
-    return dict(version="0.1", rdkit=rdBase.rdkitVersion, counts={k:len(v) for k,v in parts.items()},
+    # report_schema is the shape of audit.json, which a reader needs in order to
+    # know what the fields mean. It used to be written as `version`, where it
+    # read as the package version and contradicted CONTRIBUTING's statement that
+    # the version lives in one place. Callers that know their own package
+    # version set `version` on top; the two are different numbers.
+    return dict(report_schema=REPORT_SCHEMA, version=None, rdkit=rdBase.rdkitVersion, counts={k:len(v) for k,v in parts.items()},
+                masked_excluded=dict(masked),
                 inputs={k:dict(name=Path(p).name, sha256=digest(p)) for k,p in
                         [("data",data),("model",model),("metadata",metadata)] if p},
                 findings=findings, metrics=metrics, stereo_overlap=stereo, scope="Regression audit. The model file was recorded only by its SHA-256. "
@@ -199,6 +243,11 @@ def audit(data, model, metadata=None, *, require_train=True):
 
 def render(report):
     esc = lambda x: html.escape(str(x))
+    # The package version is set by whichever entry point produced the report;
+    # the schema version always is. Show what is there and never invent either.
+    parts_version = [f"Version {esc(report['version'])}"] if report.get("version") else []
+    parts_version.append(f"Report schema {esc(report.get('report_schema', REPORT_SCHEMA))}")
+    version_line = " · ".join(parts_version)
     rows = "".join(f"<tr><th>{esc(f['title'])}</th><td>{esc(f['status'])}</td><td>{esc(f['detail'])}</td></tr>" for f in report["findings"])
     fmt = lambda x: "—" if x is None else f"{x:.4g}"
     scores = "".join(f"<tr><th>{esc(k)}</th><td>{v['n_scored']} / {v['n_total']}</td>" +
@@ -211,7 +260,7 @@ table{{border-collapse:collapse;width:100%}}th,td{{padding:.6em;text-align:left;
 <table><tr><th>Set</th><th>Scored / total</th><th>RMSE</th><th>MAE</th><th>R²</th></tr>{scores}</table>
 <p>A record is excluded from the metrics if its measurement or prediction is missing. A dash marks an undefined value.</p>
 <h2>Audit findings</h2><table><tr><th>Check</th><th>Result</th><th>Basis and limits</th></tr>{rows}</table>
-<h2>File identities</h2><ul>{files}</ul><p>Version {esc(report['version'])} · RDKit {esc(report['rdkit'])}</p></html>"""
+<h2>File identities</h2><ul>{files}</ul><p>{version_line} · RDKit {esc(report['rdkit'])}</p></html>"""
 
 
 def save(data, model, metadata, output):

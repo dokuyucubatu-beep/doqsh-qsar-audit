@@ -102,7 +102,6 @@ class ReplayTests(unittest.TestCase):
 class WeightMaskTests(unittest.TestCase):
     """Rows with w=0 are excluded from fitting and audit computations in every entry point."""
     def setUp(self):
-        import numpy as np
         from sklearn.linear_model import LinearRegression
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
@@ -116,7 +115,7 @@ class WeightMaskTests(unittest.TestCase):
 
     def test_masked_training_row_is_left_out_of_loo(self):
         lines = ["smiles,split,y,y_pred,w"]
-        for s, y in zip(self.smiles[:5], self.y):
+        for s, y in zip(self.smiles[:5], self.y, strict=True):
             lines.append(f"{s},train,{y},,1")
         lines.append("CCCCC,train,999,,0")
         lines.append("CCCCCC,test,5,,0")
@@ -158,3 +157,101 @@ class VersionTests(unittest.TestCase):
             self.skipTest("doqsh is not installed; run from an installed package (CI does)")
         self.assertEqual(installed, doqsh.__version__)
         self.assertNotIn(".dev", doqsh.__version__)
+
+    def test_the_packaging_metadata_reads_the_source_constant(self):
+        """Checked without the package installed, which is when the other test skips.
+
+        The test above can only compare an installed version, so on a checkout
+        it skipped and nothing about the version was verified at all. This one
+        reads pyproject.toml, so the claim in CONTRIBUTING — that the version
+        lives in one place — is checked wherever the suite runs.
+        """
+        text = (Path(__file__).resolve().parent.parent/"pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('dynamic = ["version"]', text,
+                      "a literal version in pyproject.toml would be a second source")
+        self.assertRegex(text, r'version\s*=\s*\{\s*attr\s*=\s*"doqsh\.__version__"\s*\}')
+        self.assertRegex(doqsh.__version__, r"^\d+\.\d+\.\d+")
+
+
+class MaskedRowsAreNotComparedTests(unittest.TestCase):
+    """w = 0 rows feed no metric and no overlap comparison.
+
+    The contract is in doqsh.rows.is_masked: the row is excluded from fitting
+    and audit computations. Three entry points did not honour it — the headline
+    metrics counted masked rows (masked-1), a masked training row's source id
+    reached the overlap comparison (cli-4), and the kNN domain gave masked
+    evaluation records a verdict (ad-1).
+    """
+
+    setUp = WeightMaskTests.setUp
+
+    def _audit(self, lines):
+        f = self.p/"masked.csv"
+        f.write_text("\n".join(lines)+"\n")
+        page = doqsh.audit(f, self.model, output=self.p/"out")
+        return json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+
+    def test_masked_rows_are_left_out_of_the_headline_metrics(self):
+        lines = ["smiles,split,y,y_pred,w"]
+        for s, y in zip(self.smiles[:4], self.y[:4], strict=True):
+            lines.append(f"{s},train,{y},{y},1")
+        lines.append("C1CCC1,test,1.0,1.0,1")
+        # A wildly wrong row, masked: it must not move the metrics.
+        lines.append("c1ccccc1,test,999,0,0")
+        r = self._audit(lines)["metrics"]["test"]
+
+        self.assertEqual(r["n_total"], 2)
+        self.assertEqual(r["n_masked_excluded"], 1)
+        self.assertEqual(r["n_scored"], 1)
+        # Without the mask the 999 row would dominate: rmse would be ~706.
+        self.assertAlmostEqual(r["rmse"], 0.0)
+        self.assertAlmostEqual(r["mae"], 0.0)
+
+    def test_masked_training_row_does_not_raise_a_shared_source(self):
+        lines = ["smiles,split,y,y_pred,source_id,w"]
+        for s, y in zip(self.smiles[:4], self.y[:4], strict=True):
+            lines.append(f"{s},train,{y},{y},train-{s},1")
+        # Masked training row that shares its source with the test record.
+        lines.append("C1CCC1,train,9.0,,shared-source,0")
+        lines.append("c1ccccc1,test,1.0,1.0,shared-source,1")
+        r = self._audit(lines)
+
+        finding = [f for f in r["findings"] if f["title"].startswith("Source ID overlap")][0]
+        self.assertNotEqual(finding["status"], "Shared source observed",
+                            "a masked training row was reported as a shared source")
+        self.assertIn("0 records matched a known source", finding["detail"])
+
+
+class CheapChecksComeFirstTests(unittest.TestCase):
+    """Arguments are checked before the computation, not inside it.
+
+    target_atol was validated only inside targets.compare, which runs only when
+    a reference file is supplied, so a nonsense value was accepted in silence on
+    every other run.
+    """
+
+    setUp = WeightMaskTests.setUp
+
+    def _data(self):
+        f = self.p/"early.csv"
+        f.write_text("smiles,split,y,y_pred\nC,train,0.1,0.1\nCCO,train,0.2,0.2\n"
+                     "CCCC,train,0.3,0.3\nC1CC1,test,0.4,0.4\n", encoding="utf-8")
+        return f
+
+    def test_a_nonsense_target_tolerance_is_refused_without_a_reference(self):
+        for bad in (float("nan"), float("inf"), -1.0):
+            with self.subTest(value=bad):
+                with self.assertRaises(ValueError) as caught:
+                    doqsh.audit(self._data(), self.model, output=self.p/f"out{bad}",
+                                target_atol=bad)
+                self.assertIn("target_atol", str(caught.exception))
+
+    def test_a_short_row_is_refused(self):
+        # csv.DictReader fills a missing trailing field with None as a value, so
+        # `None in row`, which tests the keys, never saw it. The row left the
+        # scored total with no error and no warning.
+        f = self.p/"short.csv"
+        f.write_text("smiles,split,y,y_pred\nC,train,0.1,0.1\nCCO,train,0.2\n", encoding="utf-8")
+        with self.assertRaises(ValueError) as caught:
+            doqsh.audit(f, self.model, output=self.p/"out-short")
+        self.assertIn("row 3", str(caught.exception))

@@ -3,7 +3,7 @@ import numpy as np
 from html import escape
 from sklearn.base import clone
 from sklearn.model_selection import LeaveOneOut, LeaveOneGroupOut
-from .science import build, recipe_problem
+from .science import build, recipe_problem, refit_verdict
 
 def ratio(a,b):
     return float(a/b) if b>0 else None
@@ -76,10 +76,13 @@ def loo(model,rows,recipe,incomplete,keys):
     try:
         est=build(recipe)
         if model is not None:
-            ref=np.asarray(clone(est).fit(X,y).predict(X)).reshape(-1)
-            if not np.allclose(ref,model.predict(X),rtol=0,atol=1e-6):
+            # A refit that misses by no more than the estimator's own row-order
+            # noise says nothing about the recipe: see science.refit_verdict.
+            ok,maxerr,noise=refit_verdict(est,X,y,model)
+            if not ok:
                 return dict(status="skipped", reason_code="refit_mismatch",
-                            reason="The recipe did not reproduce the saved model's training predictions.")
+                            reason="The recipe did not reproduce the saved model's training predictions.",
+                            refit_max_error=maxerr, refit_order_noise=noise)
         def evaluate(splits):
             oof=np.full(len(y),np.nan)
             for tr,te in splits:

@@ -51,7 +51,7 @@ def _score(rows, field):
     err = (y - [r[field] for r in rows])**2
     ss = np.sum((y-y.mean())**2)
     clusters = defaultdict(list)
-    for r,e in zip(rows,err):
+    for r,e in zip(rows,err, strict=True):
         clusters[r["key"]].append(e)
     groups = list(clusters.values())
     ci = None
@@ -75,6 +75,16 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     """Replay an explicitly supported JSON model. Return the HTML report path."""
     if not np.isfinite(atol) or atol < 0:
         raise ValueError("atol must be a finite, non-negative number.")
+    # target_atol was checked only inside targets.compare, which runs only when
+    # a reference file is supplied: a nonsense value was accepted in silence on
+    # every other run. Check it here with the rest, before any computation.
+    if not np.isfinite(target_atol) or target_atol < 0:
+        raise ValueError("target_atol must be a finite, non-negative number.")
+    # replicate_tol was checked inside audit_evidence.replicates, which runs
+    # after the replay, the domain and the scientific checks: a nonsense value
+    # cost the user the whole computation before it was refused.
+    if not np.isfinite(replicate_tol) or replicate_tol < 0:
+        raise ValueError("replicate_tol must be a finite, non-negative number.")
     if type(ad_k) is not int or ad_k < 1:
         raise ValueError("ad_k must be a positive integer.")
     if not np.isfinite(ad_percentile) or not 0 < ad_percentile <= 100:
@@ -122,7 +132,10 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         key = Chem.MolToSmiles(m) if m is not None and m.GetNumAtoms() else None
         split = r["split"].strip().lower()
         source = (r.get("source_id") or "").strip()
-        if source and split in ("train", "test"):
+        # A masked row (w = 0) is excluded from fitting, so its source id is not
+        # compared either: a row that was never fitted cannot share a source
+        # with an evaluation record. The row keeps its own source_id below.
+        if source and split in ("train", "test") and i not in masked_rows:
             (train_sources if split=="train" else test_sources).add(source)
         if split == "train":
             if i in masked_rows:
@@ -150,7 +163,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                 pending.append((res,x))
         results.append(res)
     if pending:
-        for (res,_),pred in zip(pending, replay.predict(np.vstack([x for _,x in pending]))):
+        for (res,_),pred in zip(pending, replay.predict(np.vstack([x for _,x in pending])), strict=True):
             if np.isfinite(pred):
                 res["replayed"] = float(pred)
             else:
@@ -267,8 +280,19 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                        f"predictions not recomputed {v['not_replayed']}, out-of-tolerance predictions {v['mismatched']}.</li>"
                        for s,v in coverage.items())
     detail = "".join(f"<li>{r['split']} #{r['row']} ↔ train {', '.join(map(str,r['matching_train_rows']))}</li>" for r in overlaps)
+    # A replay difference can come from the numeric stack rather than the
+    # predictions: a numpy wheel built against a different BLAS carries the same
+    # version number and sums floating point in a different order. Name the
+    # stack here so the reader can check it before blaming the submission.
+    numeric_hint = ""
+    if mismatch:
+        nm = audit_evidence.numeric_stack()
+        if nm and nm.get("blas"):
+            numeric_hint = (f""" This run's numpy is built against BLAS {escape(str(nm['blas']))}. A wheel built
+    against another BLAS reports the same version and can move the last digits, so compare the reproducibility
+    record before reading a small difference as a wrong submission.""")
     front = f"""<h1>DoQSh · Model audit</h1><p>Prediction pairs were compared for {len(checked)} of {len(results)}
-    evaluation records. Absolute tolerance {atol:g}. Records outside tolerance: <b>{len(mismatch)}</b>.</p>
+    evaluation records. Absolute tolerance {atol:g}. Records outside tolerance: <b>{len(mismatch)}</b>.{numeric_hint}</p>
     <p>RDKit · {escape(RDKIT_STATUS[rdkit['status']])}: {escape(detail_rdkit)}</p>
     <ul>{warnings}</ul><p>Use the first two rows to compare CSV and model scores.
     Both scores cover the same measurement and prediction pairs. Unreadable or non-recomputed records are excluded from scores.</p>
@@ -353,14 +377,14 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     diagnostics=audit_evidence.baselines_and_residuals(records,results,[i for idx in train.values() for i in idx],point,near)
     report["baseline_residual_diagnostics"]=diagnostics
     extra+=audit_evidence.baselines_section(diagnostics)
-    knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile)
+    knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile,masked_rows)
     report["applicability_domain_knn"]=knn_ad
     extra+=applicability.knn_section(knn_ad)
     train_preds={}
     tr_ok=[t for t in science_train if t[1] is not None]
     if tr_ok:
         tp=np.asarray(replay.predict(np.vstack([t[0] for t in tr_ok])),dtype=float).reshape(-1)
-        train_preds={t[3]:float(p) for t,p in zip(tr_ok,tp) if np.isfinite(p)}
+        train_preds={t[3]:float(p) for t,p in zip(tr_ok,tp, strict=True) if np.isfinite(p)}
     desc_ad=ad_diagnostics.descriptor_domain(replay,science_train,pending,records,masked_rows,ad_percentile,
         report["counts"]["train"]-masked_train,scientific)
     local=ad_diagnostics.local_error(records,results,[i for idx in train.values() for i in idx],train_preds,point,
@@ -374,7 +398,8 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     report["activity_cliffs"]=cliff_result
     extra+=cliffs.cliff_section(cliff_result)
     repro=audit_evidence.reproducibility(report,scientific_results,__version__,
-        dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific))
+        dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific),
+        loo_computed=report.get("classical_validation",{}).get("loo",{}).get("status")=="computed")
     report["reproducibility"]=repro
     extra+=audit_evidence.reproducibility_section(repro)
     extra+="<h2>Training leakage, structural similarity and uncertainty</h2>"
@@ -399,7 +424,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
             w=csv.writer(handle)
             w.writerow(["input_row","observed","loo_prediction","loo_residual","leave_one_molecule_out_prediction"])
             group_pred=leave.get("leave_one_molecule_out",{}).get("predictions",[None]*len(science_train))
-            for (_,y,_,i),p,g in zip(science_train,leave["predictions"],group_pred):
+            for (_,y,_,i),p,g in zip(science_train,leave["predictions"],group_pred, strict=True):
                 w.writerow([i,y,p,y-p,g])
     if target_check is not None:
         targets.write_csv(dest/"measurements.csv",target_check["records"])
@@ -465,12 +490,18 @@ def cli():
     args=parser.parse_args()
     try:
         _run(args)
-    except (OSError,ValueError,AttributeError,UnicodeError,json.JSONDecodeError) as e:
+    # AttributeError is not in this list: it is raised by a bug in this program
+    # far more often than by malformed input, and catching it reported the bug
+    # as the user's error with exit code 1. A JSON input of the wrong shape is
+    # refused by the loaders with a ValueError that says so.
+    except (OSError,ValueError,UnicodeError,json.JSONDecodeError) as e:
         # Bad input is a user error: one clear line and exit code 1. --debug keeps the traceback.
         if args.debug:
             raise
         print(f"doqsh: error: {_describe(e)}",file=sys.stderr)
-        raise SystemExit(1)
+        # from None: the one-line message is the whole report here, and a chained
+        # traceback would put back exactly what --debug exists to ask for.
+        raise SystemExit(1) from None
 
 
 def _describe(e):
@@ -484,8 +515,6 @@ def _describe(e):
         return f"invalid JSON ({e.msg} at line {e.lineno}, column {e.colno}); check the model, recipe or card file"
     if isinstance(e,UnicodeError):
         return f"a text file is not valid UTF-8 ({e}). Save CSV and JSON files as UTF-8"
-    if isinstance(e,AttributeError):
-        return f"a JSON input has an unexpected structure ({e}); expected a JSON object"
     return str(e)
 
 

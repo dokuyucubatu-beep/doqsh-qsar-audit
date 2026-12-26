@@ -76,10 +76,6 @@ class ReplicateTests(EvidenceBase):
         self.assertIn("Replicate and conflicting measurements", html)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TrainingFitTests(EvidenceBase):
     def test_fit_statistics_and_gap(self):
         # Constant prediction 2: train residuals -1, 0, 1 -> RMSE sqrt(2/3); test residual 8.
@@ -126,10 +122,26 @@ class ReproducibilityTests(EvidenceBase):
         uses = [s["use"] for s in rep["seeds"]]
         self.assertTrue(any("bootstrap" in u for u in uses))
         self.assertTrue(all(s["seed"] == 42 for s in rep["seeds"]))
-        text = json.dumps(rep)
-        self.assertNotIn(str(Path.home()), text)
-        self.assertNotIn(str(self.p), text)
-        self.assertNotIn(socket.gethostname(), text)
+        # Compare against the values the record actually holds, not against the
+        # whole report: a short hostname such as "mac" matches somewhere in any
+        # long JSON document by chance, so the assertion passed for a reason
+        # that had nothing to do with privacy. Leaves are checked instead.
+        leaves = []
+        def walk(node):
+            if isinstance(node, dict):
+                for v in node.values():
+                    walk(v)
+            elif isinstance(node, (list, tuple)):
+                for v in node:
+                    walk(v)
+            elif isinstance(node, str):
+                leaves.append(node)
+        walk(rep)
+        for secret, what in ((str(Path.home()), "the home directory"),
+                             (str(self.p), "the working directory"),
+                             (socket.gethostname(), "the host name")):
+            for leaf in leaves:
+                self.assertNotIn(secret, leaf, f"{what} appears in the record: {leaf!r}")
         self.assertEqual(rep["settings"]["replicate_tol"], 0.5)
 
     def test_unused_seeds_are_not_listed_in_replay_only_mode(self):
@@ -174,3 +186,68 @@ class BaselineResidualTests(EvidenceBase):
         self.assertIn("lower than", t["training_mean"]["statement"])
         r = self.run_csv("C,train,1,\nCC,test,,2\n")
         self.assertEqual(r["baseline_residual_diagnostics"]["status"], "skipped")
+
+
+class NumericStackTests(unittest.TestCase):
+    """The report must name the BLAS build under numpy.
+
+    A declared range such as `numpy>=1.23` does not pin that layer: a wheel built
+    against Accelerate and one built against OpenBLAS report the same version and
+    sum floating point in a different order. Installing an unrelated package can
+    swap the wheel, and a stored prediction then stops matching its replay while
+    every declared version reads as it did before. Recording the build makes such
+    a difference attributable instead of mysterious.
+    """
+
+    def test_the_blas_build_is_recorded(self):
+        from doqsh import audit_evidence
+        n = audit_evidence.numeric_stack()
+        self.assertIn("blas", n)
+        self.assertIn("thread_limits", n)
+        if n["blas"] is None:
+            self.assertIn("note", n)
+        else:
+            self.assertIsInstance(n["blas"], str)
+            self.assertTrue(n["blas"])
+
+    def test_thread_limits_are_read_from_the_environment(self):
+        import os
+        from doqsh import audit_evidence
+        before = os.environ.get("OMP_NUM_THREADS")
+        os.environ["OMP_NUM_THREADS"] = "3"
+        try:
+            self.assertEqual(audit_evidence.numeric_stack()["thread_limits"]["OMP_NUM_THREADS"], "3")
+        finally:
+            if before is None:
+                del os.environ["OMP_NUM_THREADS"]
+            else:
+                os.environ["OMP_NUM_THREADS"] = before
+
+    def test_the_section_names_the_build_or_says_it_is_unavailable(self):
+        from doqsh import audit_evidence
+        said = audit_evidence._numeric_sentence(
+            dict(blas="openblas", lapack="openblas", blas_version="0.3.27",
+                 lapack_version="0.3.27", thread_limits={"OMP_NUM_THREADS": "1"}))
+        self.assertIn("openblas 0.3.27", said)
+        self.assertIn("OMP_NUM_THREADS=1", said)
+
+        quiet = audit_evidence._numeric_sentence(
+            dict(blas="accelerate", lapack="accelerate", blas_version=None,
+                 lapack_version=None, thread_limits={}))
+        self.assertIn("accelerate", quiet)
+        self.assertIn("No thread limits", quiet)
+
+        split = audit_evidence._numeric_sentence(
+            dict(blas="openblas", lapack="netlib", blas_version=None,
+                 lapack_version=None, thread_limits={}))
+        self.assertIn("LAPACK netlib", split)
+
+        self.assertEqual(audit_evidence._numeric_sentence(None), "")
+        self.assertIn("not reported", audit_evidence._numeric_sentence(dict(blas=None)))
+
+
+# At the end, not the middle: a mid-file block runs unittest.main() before the
+# classes below it exist, so a direct run of this file collected a third of its
+# tests and printed OK.
+if __name__ == "__main__":
+    unittest.main()

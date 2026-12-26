@@ -72,7 +72,7 @@ def _fit_space(featurizer, X):
     if n <= p+1:
         return None, (f"Needs more training rows than descriptors + 1 (n = {n}, p = {p}): otherwise the matrix is "
                       "singular or every training row has leverage 1.")
-    constant = [name for name, column in zip(names, X.T) if np.ptp(column) == 0]
+    constant = [name for name, column in zip(names, X.T, strict=True) if np.ptp(column) == 0]
     if constant:
         return None, ("Singular covariance: constant in the training rows: " + ", ".join(constant[:20]) + ". "
                       "A pseudo-inverse would ignore deviations along these descriptors, so none is used.")
@@ -118,7 +118,7 @@ def descriptor_domain(replay, train, pending, records, masked_rows, percentile, 
     ident = _record_ids(records)
     recs = [dict(row=r["row"], split=r["split"], record_id=ident(r["row"]), leverage=float(h),
                  inside_leverage=bool(h <= h_star), mahalanobis=float(d), inside_mahalanobis=bool(d <= cut))
-            for (r, _), h, d in zip(evaluated, h_eval, d_eval)]
+            for (r, _), h, d in zip(evaluated, h_eval, d_eval, strict=True)]
     def counts(field, split):
         sub = [x for x in recs if x["split"] == split]
         return dict(n=len(sub), n_inside=sum(x[field] for x in sub), n_outside=sum(not x[field] for x in sub))
@@ -128,7 +128,7 @@ def descriptor_domain(replay, train, pending, records, masked_rows, percentile, 
                condition_number=condition, ill_conditioned=bool(condition > ILL_CONDITIONED), records=recs)
     out["leverage"] = dict(status="computed", h_star=h_star, h_star_note="3(p+1)/n",
         threshold_above_1=bool(h_star >= 1), n_training_above=int(np.sum(h_train > h_star)),
-        max_training=float(h_train.max()), training=[dict(row=t[3], leverage=float(h)) for t, h in zip(train, h_train)],
+        max_training=float(h_train.max()), training=[dict(row=t[3], leverage=float(h)) for t, h in zip(train, h_train, strict=True)],
         splits={s: counts("inside_leverage", s) for s in splits})
     out["mahalanobis"] = dict(status="computed", threshold=cut,
         threshold_note=f"{percentile:g}th percentile of the training rows' distances: a data-derived default.",
@@ -140,7 +140,7 @@ def descriptor_domain(replay, train, pending, records, masked_rows, percentile, 
 
 def _williams(replay, train, evaluated, h_train, h_eval, p, h_star):
     fitted = np.asarray(replay.predict(np.vstack([t[0] for t in train])), dtype=float).reshape(-1)
-    base = [(t[3], "train", h, pred-t[1]) for t, h, pred in zip(train, h_train, fitted)
+    base = [(t[3], "train", h, pred-t[1]) for t, h, pred in zip(train, h_train, fitted, strict=True)
             if t[1] is not None and np.isfinite(pred)]
     n = len(base)
     if n <= p+1:
@@ -150,7 +150,7 @@ def _williams(replay, train, evaluated, h_train, h_eval, p, h_star):
     scale = max(1.0, float(max(abs(t[1]) for t in train if t[1] is not None)))
     if not s > 1e-10*scale:
         return _skip("The training residuals are zero, so standardized residuals are undefined.")
-    other = [(r["row"], r["split"], h, r["replayed"]-r["observed"]) for (r, _), h in zip(evaluated, h_eval)
+    other = [(r["row"], r["split"], h, r["replayed"]-r["observed"]) for (r, _), h in zip(evaluated, h_eval, strict=True)
              if r["replayed"] is not None and r["observed"] is not None]
     points = [dict(row=row, split=split, leverage=float(h), standardized_residual=float(e/s),
                    high_leverage=bool(h > h_star), residual_outlier=bool(abs(e/s) > OUTLIER_LIMIT))
@@ -176,7 +176,7 @@ def _spearman(pairs):
     pairs = [(a, b) for a, b in pairs if a is not None and b is not None]
     value = None
     if len(pairs) >= MIN_CORRELATION:
-        a, b = (np.array(v, dtype=float) for v in zip(*pairs))
+        a, b = (np.array(v, dtype=float) for v in zip(*pairs, strict=True))
         if np.ptp(a) > 0 and np.ptp(b) > 0:
             value = float(np.corrcoef(_ranks(a), _ranks(b))[0, 1])
     return dict(n=len(pairs), rho=value)
@@ -223,9 +223,9 @@ def local_error(records, results, train_rows, train_predictions, point, masked_r
         return float(np.mean([candidates[i][1] for i in chosen])), len(chosen), float(np.mean(sims[chosen]))
 
     ident, recs = _record_ids(records), []
-    for r, f, error in zip(sub, fps, errors):
+    for r, f, error in zip(sub, fps, errors, strict=True):
         tr = nearest(f, pool)
-        ev = nearest(f, [(g, e) for other, g, e in zip(sub, fps, errors)
+        ev = nearest(f, [(g, e) for other, g, e in zip(sub, fps, errors, strict=True)
                          if other["split"] == r["split"] and other["key"] != r["key"]])
         recs.append(dict(row=r["row"], split=r["split"], record_id=ident(r["row"]), abs_residual=error,
                          train_neighbour_mae=tr[0], n_train_neighbours=tr[1], train_neighbour_similarity=tr[2],

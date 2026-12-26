@@ -23,3 +23,9 @@ ilk-rapor/
 # A directory here shadows src/doqsh and silently stops tests being collected
 # (see CONTRIBUTING.md rule 2); tests/test_repo_hygiene.py also guards it.
 /doqsh/
+
+# Session working material, not part of the project: agent worktrees and the
+# local status file. Both were staged once by `git add -A`; the repository's own
+# history has already had to be rewritten once over material that reached it.
+.claude/
+DURUM.md

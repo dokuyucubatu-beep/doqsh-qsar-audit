@@ -54,3 +54,37 @@ class ThreeChecks(unittest.TestCase):
             row=dict(compound_id="a",smiles="CC",y=5,assay_id="A",split="test",relation="<")
             for kw,s in [({},"bound_match"),({"relation":"="},"relation_mismatch"),({"assay_id":"B"},"assay_unverified")]:
                 self.assertEqual(compare([{**row,**kw}],p,"pIC50",1e-6)["records"][0]["status"],s)
+
+
+class FitIdsAreValidatedTests(unittest.TestCase):
+    """fit_ids elements reach set() and sorted(), so their type matters.
+
+    The fit log's validation checked that fit_ids was a non-empty list and never
+    what it held: an unhashable element broke set() and a mix of str and int
+    broke sorted(), both as raw tracebacks. Separately, record_id is stripped
+    when the lookup table is built but fit_ids elements were not, so " a " was
+    classed as unknown and the leakage check degraded to "unverified" without
+    saying why — the quietest possible failure for a leakage check.
+    """
+
+    ROWS = [{"record_id": "a", "split": "train"}, {"record_id": "b", "split": "external"}]
+
+    def _trace(self, ids):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)/"events.json"
+            p.write_text(json.dumps([dict(stage="selection", fit_ids=ids)]), encoding="utf-8")
+            return fit_trace(self.ROWS, p)
+
+    def test_a_non_string_element_is_refused(self):
+        for ids in ([["a"]], [{"a": 1}], ["a", 2], [None], [True]):
+            with self.subTest(ids=ids):
+                with self.assertRaises(ValueError):
+                    self._trace(ids)
+
+    def test_surrounding_space_does_not_hide_a_leak(self):
+        self.assertEqual(self._trace([" b "])["status"], "leakage",
+                         "a held-out id with space around it was reported as unknown")
+        self.assertEqual(self._trace(["\ta\n"])["status"], "no_overlap_in_log")
+
+    def test_a_genuinely_unknown_id_is_still_unverified(self):
+        self.assertEqual(self._trace(["z"])["status"], "unverified")

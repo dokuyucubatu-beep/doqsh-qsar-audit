@@ -96,5 +96,43 @@ class UnitTests(unittest.TestCase):
             standardized.standardize_key("nonsense", *args)
 
 
+
+
+# L- and D-alanine, and the E and Z isomers of pent-3-en-2-one. These differ
+# only in configuration, so standardization must not collapse them.
+L_ALA, D_ALA = "C[C@H](N)C(=O)O", "C[C@@H](N)C(=O)O"
+E_ENONE, Z_ENONE = "C/C=C/C(=O)C", "C/C=C\\C(=O)C"
+
+
+class StereoIsNotCollapsedTests(EvidenceBase):
+    """RDKit's tautomer enumerator strips stereo by default (chem-1).
+
+    With the default settings, PickCanonical returned the same key for two
+    enantiomers, so they were flagged as one compound measured twice and their
+    activity difference was reported as `spread`.
+    """
+
+    def test_enantiomers_keep_separate_keys(self):
+        data = (f"a,{L_ALA},train,5.0,\nb,CCCC,train,1.0,\n"
+                f"c,{D_ALA},test,9.0,2\nd,CCCCC,test,1.0,2\n")
+        r = self.run_csv(data, header=H)["standardized_matches"]
+        self.assertEqual(r["n_groups"], 0,
+                         "L- and D-alanine were grouped as the same compound")
+
+    def test_double_bond_isomers_keep_separate_keys(self):
+        data = (f"a,{E_ENONE},train,5.0,\nb,CCCC,train,1.0,\n"
+                f"c,{Z_ENONE},test,9.0,2\nd,CCCCC,test,1.0,2\n")
+        r = self.run_csv(data, header=H)["standardized_matches"]
+        self.assertEqual(r["n_groups"], 0,
+                         "the E and Z isomers were grouped as the same compound")
+
+    def test_tautomers_are_still_grouped(self):
+        """Keeping stereo must not switch tautomer canonicalization off."""
+        data = (f"a,{PYRIDONE},train,2.0,\nb,CCCC,train,1.0,\n"
+                f"c,{HYDROXYPYRIDINE},test,2.9,2\nd,CCCCC,test,1.0,2\n")
+        r = self.run_csv(data, header=H)["standardized_matches"]
+        self.assertEqual(r["n_groups"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

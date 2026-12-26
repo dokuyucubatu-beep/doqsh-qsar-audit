@@ -13,6 +13,6 @@ def write_prediction_csv(path, rows, predictions):
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["smiles", "split", "y", "y_pred"])
-        for r, p in zip(rows, predictions):
+        for r, p in zip(rows, predictions, strict=True):
             blank = r["split"] == "train" or math.isnan(p)
             w.writerow([r["smiles"], r["split"], r["y"], "" if blank else repr(float(p))])

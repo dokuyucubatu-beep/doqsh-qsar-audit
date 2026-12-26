@@ -49,8 +49,8 @@ class ExportReplayTests(unittest.TestCase):
         with data.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["smiles", "split", "y", "y_pred"])
-            w.writerows([s, "train", y, ""] for s, y in zip(SMILES, self.y))
-            w.writerows([s, "test", 0.5*i, p] for i, (s, p) in enumerate(zip(TEST, estimator.predict(Xt))))
+            w.writerows([s, "train", y, ""] for s, y in zip(SMILES, self.y, strict=True))
+            w.writerows([s, "test", 0.5*i, p] for i, (s, p) in enumerate(zip(TEST, estimator.predict(Xt), strict=True)))
             w.writerow(["xyz(", "test", 1, 1])
         page = doqsh.audit(data, path, output=self.p/f"{name}-report")
         r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
@@ -149,6 +149,46 @@ class SpecValidationTests(unittest.TestCase):
             spec.update(bad)
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 Model(self.base(**spec))
+
+
+
+
+class MalformedFieldsRaiseValueErrorTests(unittest.TestCase):
+    """A malformed model file gets the one-line error, never a raw traceback.
+
+    Every other malformed field produces a ValueError the CLI turns into one
+    line. Two did not: a non-string `estimator.type` reached a dict lookup and
+    raised `TypeError: unhashable type`, and an unbounded integer literal
+    reached math.isfinite and raised OverflowError. The CLI catches neither.
+    """
+
+    def _base(self):
+        import doqsh
+        from sklearn.linear_model import LinearRegression
+        with tempfile.TemporaryDirectory() as t:
+            feats = {"descriptors": ["MolWt", "TPSA"]}
+            X, _ = doqsh.featurize(["C", "CCO", "CCCC", "C1CC1"], feats)
+            est = LinearRegression().fit(X, X[:, 0]/10)
+            path = doqsh.export_model(est, feats, Path(t)/"m.json")
+            return json.loads(Path(path).read_text(encoding="utf-8"))
+
+    def _refuse(self, mutate):
+        spec = self._base()
+        mutate(spec)
+        with self.assertRaises(ValueError):
+            Model(spec)
+
+    def test_a_non_string_estimator_type_is_refused(self):
+        for value in (["linear"], {"a": 1}, 7, None, True):
+            with self.subTest(value=value):
+                self._refuse(lambda s, v=value: s["estimator"].__setitem__("type", v))
+
+    def test_an_unbounded_integer_is_refused(self):
+        self._refuse(lambda s: s["estimator"].__setitem__("intercept", 10**400))
+        self._refuse(lambda s: s["estimator"].__setitem__("coefficients", [10**400, 1.0]))
+
+    def test_a_valid_file_still_loads(self):
+        self.assertIsNotNone(Model(self._base()))
 
 
 if __name__ == "__main__":
