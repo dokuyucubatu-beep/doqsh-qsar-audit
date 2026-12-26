@@ -15,6 +15,12 @@ ENERGY = {"kJ/mol": 1., "kcal/mol": 4.184}
 MOLAR = {"M":0,"mM":3,"uM":6,"µM":6,"μM":6,"nM":9,"pM":12}
 REVERSE = {"=":"=","<":">",">":"<","<=":">=",">=":"<="}
 
+NOT_SUBMITTED_NOTE = ("Reference records with no submitted row. These were declared in the reference table and are "
+                      "absent from the audited file, so no prediction, score or check in this report covers them. "
+                      "A reference that lists exactly the audited records gives 0 here; a reference that deliberately "
+                      "covers more records than this dataset gives a positive count and that is expected. "
+                      "This is a count of what is missing from the submission, not a finding about any submitted record.")
+
 
 def numeric(v):
     try:
@@ -115,8 +121,17 @@ def compare(rows, reference, target_unit, tolerance):
         result["status"]=status
         counts[result["split"]][status]+=1
         findings.append(result)
+    # The loop above walks the submitted rows, so a reference record with no submitted
+    # row is never examined. Report those separately: a record that was declared and
+    # then not submitted is a record this audit could not see at all.
+    submitted={(row["compound_id"] or "").strip() for row in rows}
+    absent=[(j,ident) for ident,hits in index.items() if ident not in submitted for j,_ in hits]
+    absent.sort()
     return dict(reference_file=source.name,sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
-                target_unit=target_unit,tolerance=tolerance,counts=dict(counts),records=findings)
+                target_unit=target_unit,tolerance=tolerance,counts=dict(counts),records=findings,
+                not_submitted=dict(note=NOT_SUBMITTED_NOTE,n=len(absent),
+                                   reference_rows=[j for j,_ in absent],
+                                   compound_ids=[ident for _,ident in absent]))
 
 
 def write_csv(dest, findings):

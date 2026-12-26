@@ -314,6 +314,8 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         front = front.replace("<ul>",f"<h2>Source measurement audit</h2><p>Declared target unit {escape(target_unit)}. "
             f"Source {escape(target_check['reference_file'])}. Measurement tolerance {target_atol:g}. "
             f"Suspect records that match numerically in the other energy unit: {hints}. "
+            f"Reference records with no submitted row: {target_check['not_submitted']['n']}. "
+            f"{escape(target_check['not_submitted']['note'])} "
             "The comparison does not convert scores or predictions. A unit hint is not a definitive cause. "
             "Source independence and experimental conditions must be reviewed separately.</p>"
             f"<ul>{summary}</ul><p><a href='measurements.csv'>Per-record source comparison</a></p><ul>",1)
