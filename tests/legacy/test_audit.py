@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from audit_model import audit, render, save
+from doqsh.audit_model import audit, render, save
 
 
 class AuditTests(unittest.TestCase):

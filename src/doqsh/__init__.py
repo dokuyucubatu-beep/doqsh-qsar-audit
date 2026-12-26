@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from audit_model import audit as evidence, check_headers, number, read_csv_text, render
+from .audit_model import audit as evidence, check_headers, number, read_csv_text, render
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
 from . import refit, audit_evidence, applicability, standardized, cliffs, ad_diagnostics

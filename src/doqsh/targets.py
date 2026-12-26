@@ -7,7 +7,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-from audit_model import check_headers, read_csv_text
+from .audit_model import check_headers, read_csv_text
 from .rows import csv_safe
 
 # Scale to kJ/mol. No guessing of log bases, endpoints or dimension.

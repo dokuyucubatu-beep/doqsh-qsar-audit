@@ -12,7 +12,7 @@ from sklearn.model_selection import GroupKFold
 from rdkit import Chem
 from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
 
-from audit_model import audit, render
+from doqsh.audit_model import audit, render
 
 __version__ = "0.2.0"
 

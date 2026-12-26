@@ -5,7 +5,7 @@ Everything here only reads values the audit already computed. Results go into ne
 from html import escape
 
 import numpy as np
-from audit_model import number
+from .audit_model import number
 
 REPLICATE_TOL_DEFAULT = 0.5
 

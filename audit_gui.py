@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import webbrowser
 
-from audit_model import save
+from doqsh.audit_model import save
 
 
 def main():
