@@ -6,9 +6,10 @@ Rows with w = 0 take no part. Results go into new audit.json keys; no existing n
 from html import escape
 
 import numpy as np
-from rdkit import Chem, DataStructs
+from rdkit import DataStructs
 
 from .applicability import MIN_GROUP, _gen
+from .chem_utils import parse_smiles
 
 MIN_CORRELATION = 10
 OUTLIER_LIMIT = 3.0
@@ -200,7 +201,7 @@ def local_error(records, results, train_rows, train_predictions, point, masked_r
     """
     out = dict(k_requested=k, note=LOCAL_NOTE)
     gen = _gen()
-    fp = lambda smiles: gen.GetFingerprint(Chem.MolFromSmiles(smiles))
+    fp = lambda smiles: gen.GetFingerprint(parse_smiles(smiles))
     sub = [r for r in results if r["split"] in ("test", "external") and r["row"] not in masked_rows
            and r["key"] and r["replayed"] is not None and r["observed"] is not None]
     if not sub:

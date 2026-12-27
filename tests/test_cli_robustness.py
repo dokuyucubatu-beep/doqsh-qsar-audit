@@ -1,7 +1,9 @@
 import contextlib
 import io
+import json
 import subprocess
 import sys
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -143,6 +145,140 @@ class OverflowTests(CliBase):
         with self.assertRaises(ValueError) as c:
             doqsh.audit(f, self.model, output=self.p/"o")
         self.assertIn("too large", str(c.exception))
+
+
+class CliDxTests(CliBase):
+    def test_module_help_lists_all_subcommands_with_descriptions(self):
+        r = subprocess.run([sys.executable, "-m", "doqsh", "--help"], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "")
+        for cmd in ("demo", "audit", "intervals", "predictions"):
+            self.assertRegex(r.stdout, rf"(?m)^\s+{cmd}\s+\S+", f"{cmd} missing description in --help:\n{r.stdout}")
+
+    def test_version_flag_prints_version(self):
+        r = subprocess.run([sys.executable, "-m", "doqsh", "--version"], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "")
+        self.assertIn(doqsh.__version__, r.stdout)
+
+    def test_invalid_smiles_silences_rdkit_stderr_and_still_reports_unreadable(self):
+        csv_path = self.csv("NOT_A_SMILES,train,1.0,\nCCO,train,1.5,\nCCC,train,2.0,\nALSO_BAD(,test,3.0,2\nCCCC,test,3.5,2\n")
+        out_dir = self.p / "out"
+        code = (
+            "import doqsh, sys; "
+            "doqsh.audit(sys.argv[1], sys.argv[2], output=sys.argv[3], scientific=False)"
+        )
+        r = subprocess.run(
+            [sys.executable, "-c", code, str(csv_path), str(self.model), str(out_dir)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "", f"Unexpected stderr output: {r.stderr!r}")
+        report = json.loads((out_dir / "audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["unreadable_train_rows"], [2])
+        self.assertEqual(report["coverage"]["test"]["unreadable_structure"], 1)
+        bad_test = [rec for rec in report["records"] if rec["row"] == 5]
+        self.assertEqual(len(bad_test), 1)
+        self.assertEqual(bad_test[0]["replay_status"], "unreadable_structure")
+
+    def test_cli_audit_invalid_smiles_silences_rdkit_stderr(self):
+        csv_path = self.csv("NOT_A_SMILES,train,1.0,\nCCO,train,1.5,\nCCC,train,2.0,\nALSO_BAD(,test,3.0,2\nCCCC,test,3.5,2\n")
+        out_dir = self.p / "cli_out"
+        r = subprocess.run(
+            [sys.executable, "-m", "doqsh", "audit", str(csv_path), "--model", str(self.model),
+             "--output", str(out_dir), "--replay-only"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "", f"Unexpected stderr output: {r.stderr!r}")
+        report = json.loads((out_dir / "audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["unreadable_train_rows"], [2])
+        self.assertEqual(report["coverage"]["test"]["unreadable_structure"], 1)
+
+    def test_suppress_rdkit_logs_nested_and_restores_exact_status(self):
+        from rdkit import RDLogger, rdBase
+        from doqsh import chem_utils
+
+        # Default RDKit log status is preserved verbatim across nested blocks.
+        before = rdBase.LogStatus()
+        with chem_utils.suppress_rdkit_logs():
+            self.assertEqual(chem_utils._RDKIT_LOG_DEPTH, 1)
+            self.assertNotIn(":enabled", rdBase.LogStatus())
+            with chem_utils.suppress_rdkit_logs():
+                self.assertEqual(chem_utils._RDKIT_LOG_DEPTH, 2)
+                self.assertNotIn(":enabled", rdBase.LogStatus())
+            self.assertEqual(chem_utils._RDKIT_LOG_DEPTH, 1)
+            self.assertNotIn(":enabled", rdBase.LogStatus())
+        self.assertEqual(chem_utils._RDKIT_LOG_DEPTH, 0)
+        self.assertEqual(rdBase.LogStatus(), before)
+
+        # Caller-customized log status (e.g. rdApp.warning disabled) is preserved verbatim.
+        orig_snapshot = chem_utils._snapshot_log_status()
+        RDLogger.DisableLog("rdApp.warning")
+        try:
+            custom = rdBase.LogStatus()
+            self.assertIn("rdApp.warning:disabled", custom)
+            with chem_utils.suppress_rdkit_logs():
+                self.assertNotIn(":enabled", rdBase.LogStatus())
+            self.assertEqual(chem_utils._RDKIT_LOG_DEPTH, 0)
+            self.assertEqual(rdBase.LogStatus(), custom)
+        finally:
+            chem_utils._restore_log_status(orig_snapshot)
+
+    def test_suppress_rdkit_logs_restores_on_exception(self):
+        from rdkit import rdBase
+        from doqsh import chem_utils
+
+        before = rdBase.LogStatus()
+        with self.assertRaises(RuntimeError):
+            with chem_utils.suppress_rdkit_logs():
+                self.assertEqual(chem_utils._RDKIT_LOG_DEPTH, 1)
+                raise RuntimeError("boom")
+        self.assertEqual(chem_utils._RDKIT_LOG_DEPTH, 0)
+        self.assertIsNone(chem_utils._SAVED_LOG_STATUS)
+        self.assertEqual(rdBase.LogStatus(), before)
+
+    def test_suppress_rdkit_logs_thread_safety(self):
+        from rdkit import rdBase
+        from doqsh import chem_utils
+
+        before = rdBase.LogStatus()
+        barrier = threading.Barrier(8)
+        errors = []
+
+        def worker():
+            try:
+                barrier.wait()
+                for _ in range(200):
+                    with chem_utils.suppress_rdkit_logs():
+                        chem_utils.parse_smiles("NOT_A_SMILES")
+                        chem_utils.parse_smiles("CCO")
+            except Exception as exc:
+                errors.append(exc)
+
+        threads = [threading.Thread(target=worker) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        self.assertEqual(errors, [])
+        self.assertEqual(chem_utils._RDKIT_LOG_DEPTH, 0)
+        self.assertIsNone(chem_utils._SAVED_LOG_STATUS)
+        self.assertEqual(rdBase.LogStatus(), before)
+
+    def test_parse_smiles_unit_cases(self):
+        from doqsh.chem_utils import parse_smiles
+
+        for bad in (None, "", "   ", 123, "NOT_A_SMILES"):
+            self.assertIsNone(parse_smiles(bad))
+        mol = parse_smiles("CCO")
+        self.assertIsNotNone(mol)
+        self.assertEqual(mol.GetNumAtoms(), 3)
 
 
 class GuiTests(unittest.TestCase):

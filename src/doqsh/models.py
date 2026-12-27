@@ -11,6 +11,8 @@ import numpy as np
 from rdkit import rdBase
 from rdkit.Chem import Descriptors, rdFingerprintGenerator
 
+from .chem_utils import parse_smiles
+
 FORMAT_V2 = "doqsh-model-v2"
 LEGACY_LINEAR = "doqsh-linear-v1"
 LEGACY_ESOL = "doqsh-walters-esol-v1"
@@ -127,13 +129,12 @@ def featurize(smiles, features):
     Returns (X, valid). Rows whose structure or features could not be computed are NaN
     and marked False in valid; train only on X[valid].
     """
-    from rdkit import Chem
     f = Featurizer(features)
     X = np.full((len(smiles), f.size), np.nan)
     valid = np.zeros(len(smiles), dtype=bool)
     for i, s in enumerate(smiles):
-        mol = Chem.MolFromSmiles((s or "").strip()) if isinstance(s, str) else None
-        if mol is None or not mol.GetNumAtoms():
+        mol = parse_smiles(s)
+        if mol is None:
             continue
         x, err = f(mol)
         if err is None:

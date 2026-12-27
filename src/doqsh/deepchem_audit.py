@@ -5,9 +5,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from rdkit import Chem
 
 from .audit_model import audit, check_headers, digest, read_csv_text, render
+from .chem_utils import parse_smiles
 from .validation import metrics
 from . import stereo, ad_diagnostics
 from .rows import weight as _weight
@@ -164,7 +164,7 @@ def audit_deepchem(model, featurizer, data, *, output, task=0, transformers=(), 
     for start in range(0, len(scored), 128):
         batch = scored[start:start+128]
         for r in batch:
-            if not r["smiles"] or Chem.MolFromSmiles(r["smiles"]) is None:
+            if parse_smiles(r["smiles"]) is None:
                 raise ValueError(f"Row {r['row']}: invalid SMILES.")
         X = featurizer.featurize([r["smiles"] for r in batch])
         if len(X) != len(batch):

@@ -12,6 +12,7 @@ import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from .audit_model import audit as evidence, check_headers, number, read_csv_text, render
+from .chem_utils import parse_smiles
 from . import targets, science, validation, extra_checks, stereo
 from .deepchem_audit import audit_predictions, audit_deepchem
 from . import refit, audit_evidence, applicability, standardized, cliffs, ad_diagnostics
@@ -127,9 +128,8 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     results, pending, unreadable_train = [], [], []
     masked_train=0
     for i,r in enumerate(records,2):
-        smiles = (r["smiles"] or "").strip()
-        m = Chem.MolFromSmiles(smiles) if smiles else None
-        key = Chem.MolToSmiles(m) if m is not None and m.GetNumAtoms() else None
+        m = parse_smiles(r["smiles"])
+        key = Chem.MolToSmiles(m) if m is not None else None
         split = r["split"].strip().lower()
         source = (r.get("source_id") or "").strip()
         # A masked row (w = 0) is excluded from fitting, so its source id is not
@@ -452,30 +452,38 @@ def demo(output=None):
 
 
 def cli():
-    parser=argparse.ArgumentParser(prog="doqsh")
+    parser=argparse.ArgumentParser(
+        prog="doqsh",
+        description="Local evidence-based scientific audit of QSAR regression models and predictions.",
+    )
+    parser.add_argument("--version",action="version",version=f"%(prog)s {__version__}")
     common=argparse.ArgumentParser(add_help=False)
     common.add_argument("--debug",action="store_true",help="Show the full traceback instead of a one-line error message")
     sub=parser.add_subparsers(dest="command",required=True)
-    d=sub.add_parser("demo",parents=[common])
-    uq=sub.add_parser("intervals",parents=[common],help="90 percent prediction intervals and group coverage for regression")
-    uq.add_argument("data")
-    uq.add_argument("--output",required=True)
-    uq.add_argument("--fit-manifest")
-    uq.add_argument("--method",choices=["global","similarity"],default="global",
-                    help="Shared half-width (global) or half-width per similarity group (similarity)")
-    table=sub.add_parser("predictions",parents=[common],help="Run the audit on externally supplied regression predictions")
-    table.add_argument("data")
-    table.add_argument("--output",required=True)
-    a=sub.add_parser("audit",parents=[common])
-    a.add_argument("data")
-    a.add_argument("--model",required=True)
-    a.add_argument("--metadata")
-    a.add_argument("--reference", help="Reference measurement CSV")
-    a.add_argument("--target-unit",choices=["kcal/mol","kJ/mol","pIC50"])
+    d=sub.add_parser(
+        "demo",
+        parents=[common],
+        help="Run an example audit on the bundled dataset and model",
+        description="Run a self-contained audit on the bundled example dataset, model and model card.",
+    )
+    a=sub.add_parser(
+        "audit",
+        parents=[common],
+        help="Replay a supported JSON QSAR model and generate an audit report",
+        description="Replay a supported JSON QSAR model against a CSV dataset and write HTML, JSON and CSV audit reports.",
+    )
+    a.add_argument("data",help="Input CSV with smiles, split, y and y_pred columns")
+    a.add_argument("--model",required=True,help="Supported JSON model file to replay")
+    a.add_argument("--metadata",help="Optional model card JSON file with text declarations")
+    a.add_argument("--reference",help="Reference measurement CSV for the source-measurement audit")
+    a.add_argument("--target-unit",choices=["kcal/mol","kJ/mol","pIC50"],
+                   help="Declared unit of y (required together with --reference)")
     a.add_argument("--fit-manifest",help="JSON with the record IDs that entered each fit stage")
-    a.add_argument("--target-atol",type=float,default=1e-6)
-    a.add_argument("--atol",type=float,default=1e-6)
-    a.add_argument("--training-recipe",help="Optional JSON training recipe")
+    a.add_argument("--target-atol",type=float,default=1e-6,
+                   help="Absolute tolerance for the source-measurement audit (default 1e-6)")
+    a.add_argument("--atol",type=float,default=1e-6,
+                   help="Absolute tolerance for submitted vs replayed predictions (default 1e-6)")
+    a.add_argument("--training-recipe",help="Optional JSON training recipe for LOO, scaffold CV and Y-scrambling")
     a.add_argument("--permutations",type=int,default=DEFAULT_PERMUTATIONS,
                    help=f"Y-scrambling permutations (default {DEFAULT_PERMUTATIONS}; smallest p = 1/(N+1))")
     a.add_argument("--ad-k",type=int,default=applicability.AD_K_DEFAULT,help="Neighbours for the kNN applicability domain and the local error analysis")
@@ -486,9 +494,29 @@ def cli():
                    help="Minimum Tanimoto similarity of an activity-cliff pair. Adjustable default, not a scientific threshold.")
     a.add_argument("--cliff-delta",type=float,default=cliffs.CLIFF_DELTA_DEFAULT,
                    help="Minimum |difference of y| of an activity-cliff pair, in the unit of y (1.0 = 10-fold for log-scale targets). Adjustable default.")
-    a.add_argument("--replay-only",action="store_true")
+    a.add_argument("--replay-only",action="store_true",
+                   help="Skip refitting-based scientific checks (SHAP, LOO, scaffold CV, Y-scrambling)")
     for p in (d,a):
-        p.add_argument("--output")
+        p.add_argument("--output",help="New directory for the audit report (default: timestamped folder)")
+    uq=sub.add_parser(
+        "intervals",
+        parents=[common],
+        help="90 percent prediction intervals and group coverage for regression",
+        description="Calibrate 90% split-conformal prediction intervals for fixed regression predictions and audit group coverage.",
+    )
+    uq.add_argument("data",help="Input CSV with train, calibration and test splits (smiles, split, y, y_pred)")
+    uq.add_argument("--output",required=True,help="New directory for the prediction-interval report")
+    uq.add_argument("--fit-manifest",help="Optional JSON with the record IDs that entered each fit stage")
+    uq.add_argument("--method",choices=["global","similarity"],default="global",
+                    help="Shared half-width (global) or half-width per similarity group (similarity)")
+    table=sub.add_parser(
+        "predictions",
+        parents=[common],
+        help="Run the audit on externally supplied regression predictions",
+        description="Audit externally supplied regression predictions from a CSV without loading or replaying a model.",
+    )
+    table.add_argument("data",help="Input CSV with smiles, split, y and y_pred columns")
+    table.add_argument("--output",required=True,help="New directory for the prediction audit report")
     args=parser.parse_args()
     try:
         _run(args)

@@ -2,9 +2,10 @@
 import json
 from pathlib import Path
 import numpy as np
-from rdkit import Chem, DataStructs
+from rdkit import DataStructs
 from rdkit.Chem import rdFingerprintGenerator
 from .audit_model import number,digest
+from .chem_utils import parse_smiles
 
 def fit_trace(rows,path):
     if path is None:return dict(status="unverified",detail="No fit log was provided.")
@@ -49,12 +50,12 @@ def skipped_refit_note(trace, robustness, loo):
 
 def neighborhood(rows,results):
     gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
-    def fp(key):return gen.GetFingerprint(Chem.MolFromSmiles(key))
+    def fp(key):return gen.GetFingerprint(parse_smiles(key))
     train=[]; ids=[]
     for i,r in enumerate(rows,2):
         if r["split"].strip().lower()!="train":continue
-        m=Chem.MolFromSmiles((r["smiles"] or "").strip())
-        if m is not None and m.GetNumAtoms():
+        m=parse_smiles(r["smiles"])
+        if m is not None:
             train.append(gen.GetFingerprint(m));ids.append(i)
     pairs=[]
     for r in results:

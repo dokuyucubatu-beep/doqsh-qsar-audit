@@ -11,8 +11,10 @@ from collections import Counter
 from html import escape
 
 import numpy as np
-from rdkit import Chem, DataStructs
+from rdkit import DataStructs
 from rdkit.Chem import rdFingerprintGenerator
+
+from .chem_utils import parse_smiles
 
 CLIFF_SIMILARITY_DEFAULT = 0.85
 CLIFF_DELTA_DEFAULT = 1.0
@@ -233,7 +235,7 @@ def analyze(records, keyed, point, results, predictions=None, similarity=CLIFF_S
                 info["status"] = "assumed_consistent_unverified"
             for m in A+(B or []):
                 if m["row"] not in fps:
-                    fps[m["row"]] = gen.GetFingerprint(Chem.MolFromSmiles(m["key"]))
+                    fps[m["row"]] = gen.GetFingerprint(parse_smiles(m["key"]))
             examined = exact = ge = 0
             pairs = []
             groups = sorted({m["group"] for m in A})

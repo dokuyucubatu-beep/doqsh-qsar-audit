@@ -5,10 +5,11 @@ matches are listed with record IDs, values and spread so a person can decide.
 """
 from html import escape
 
-from rdkit import Chem, RDLogger
+from rdkit import Chem
 from rdkit.Chem.MolStandardize import rdMolStandardize
 
 from . import audit_evidence
+from .chem_utils import parse_smiles, suppress_rdkit_logs
 
 # Per-molecule caps on tautomer enumeration (RDKit defaults are 1000 / 1000). When a cap is reached the
 # canonical tautomer is the best of the tautomers found so far, which can differ between molecules that
@@ -46,15 +47,16 @@ def _enumerator():
 
 def standardize_key(smiles, chooser, uncharger, enumerator):
     """Return (standardized isomeric SMILES, cap_reached). Raises on failure."""
-    m = Chem.MolFromSmiles(smiles)
-    if m is None or not m.GetNumAtoms():
-        raise ValueError("unreadable")
-    m = chooser.choose(m)
-    m = uncharger.uncharge(m)
-    res = enumerator.Enumerate(m)
-    capped = res.status != rdMolStandardize.TautomerEnumeratorStatus.Completed
-    m = enumerator.PickCanonical(res)
-    out = Chem.MolToSmiles(m)
+    with suppress_rdkit_logs():
+        m = parse_smiles(smiles)
+        if m is None:
+            raise ValueError("unreadable")
+        m = chooser.choose(m)
+        m = uncharger.uncharge(m)
+        res = enumerator.Enumerate(m)
+        capped = res.status != rdMolStandardize.TautomerEnumeratorStatus.Completed
+        m = enumerator.PickCanonical(res)
+        out = Chem.MolToSmiles(m)
     if not out:
         raise ValueError("empty result")
     return out, capped
@@ -69,8 +71,7 @@ def standardized_matches(records, keyed_rows, point, tol=audit_evidence.REPLICAT
     cache, failed, capped, changed = {}, [], [], 0
     std_rows = []
     unreadable = sum(1 for _, _, k in keyed_rows if k is None)
-    RDLogger.DisableLog("rdApp.*")
-    try:
+    with suppress_rdkit_logs():
         for row, split, key in keyed_rows:
             if key is None:
                 std_rows.append((row, split, None))
@@ -88,8 +89,6 @@ def standardized_matches(records, keyed_rows, point, tol=audit_evidence.REPLICAT
             if std is not None and std != key:
                 changed += 1
             std_rows.append((row, split, std))
-    finally:
-        RDLogger.EnableLog("rdApp.*")
     orig = {row: key for row, _, key in keyed_rows}
     ids = any((r.get("record_id") or "").strip() for r in records)
     by_key = audit_evidence._members(std_rows, records, point, ids)

@@ -8,6 +8,7 @@ from pathlib import Path
 from rdkit import Chem
 
 from .audit_model import check_headers, read_csv_text
+from .chem_utils import parse_smiles
 from .rows import csv_safe
 
 # Scale to kJ/mol. No guessing of log bases, endpoints or dimension.
@@ -31,8 +32,8 @@ def numeric(v):
 
 
 def key(s):
-    mol = Chem.MolFromSmiles((s or "").strip())
-    return Chem.MolToSmiles(mol) if mol is not None and mol.GetNumAtoms() else None
+    mol = parse_smiles(s)
+    return Chem.MolToSmiles(mol) if mol is not None else None
 
 
 def compare(rows, reference, target_unit, tolerance):
