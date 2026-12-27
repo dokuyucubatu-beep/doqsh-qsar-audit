@@ -200,3 +200,172 @@ class RecipeParameterLimitTests(unittest.TestCase):
             known |= set(cls().get_params())
         unknown = sorted(set(science.PARAM_LIMITS) - known)
         self.assertEqual(unknown, [], "a limit names a parameter no supported estimator has")
+
+
+class ParallelRobustnessAndRefitTests(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.p = Path(t.name)
+
+    @staticmethod
+    def _dataset():
+        rng = np.random.default_rng(11)
+        X = rng.normal(size=(24, 4))
+        y = 1.2 * X[:, 0] - 0.8 * X[:, 1] + 0.5 * X[:, 2] ** 2 + rng.normal(scale=0.1, size=24)
+        rows = [(X[i], float(y[i]), f"scaf{i % 4}", i + 2) for i in range(len(y))]
+        return X, y, rows
+
+    def test_validate_n_jobs_boundaries(self):
+        from unittest import mock
+        from doqsh import science
+        for ok in (1, 2, 4, -1):
+            self.assertEqual(science.validate_n_jobs(ok), ok)
+        for bad in (0, -2, True, False, 1.5, "2", None):
+            with self.subTest(n_jobs=bad):
+                with self.assertRaises(ValueError):
+                    science.validate_n_jobs(bad)
+        base = Path(doqsh.__file__).parent / "example"
+        with mock.patch.object(doqsh, "evidence", side_effect=AssertionError("ran too early")):
+            with self.assertRaises(ValueError):
+                doqsh.audit(base / "data.csv", base / "model.json", output=self.p / "bad", n_jobs=0)
+
+    def test_robustness_bit_exact_rf_and_svr(self):
+        from doqsh import science
+        _, _, rows = self._dataset()
+        recipes = [
+            {"estimator": "RandomForestRegressor", "params": {"n_estimators": 15, "random_state": 42}, "scaler": None},
+            {"estimator": "RandomForestRegressor", "params": {"n_estimators": 50, "n_jobs": 4, "random_state": 42}, "scaler": None},
+            {"estimator": "SVR", "params": {"C": 2.0, "epsilon": 0.1}, "scaler": {"with_mean": True, "with_std": True}},
+        ]
+        for recipe in recipes:
+            with self.subTest(estimator=recipe["estimator"], params=recipe["params"]):
+                r1 = science.robustness(None, rows, recipe, 12, n_jobs=1)
+                r2 = science.robustness(None, rows, recipe, 12, n_jobs=2)
+                self.assertEqual(r1["status"], "computed")
+                self.assertEqual(r2["status"], "computed")
+                self.assertEqual(r2["observed_rmse"], r1["observed_rmse"])
+                np.testing.assert_allclose(r2["shuffled_rmse"], r1["shuffled_rmse"], atol=0, rtol=0)
+                self.assertEqual(r2["p_value"], r1["p_value"])
+
+    def test_single_thread_estimator_pins_direct_and_pipeline_n_jobs(self):
+        from sklearn.ensemble import RandomForestRegressor
+        from doqsh import science
+        rf = RandomForestRegressor(n_estimators=5, n_jobs=4, random_state=0)
+        self.assertEqual(science._single_thread_estimator(rf).get_params()["n_jobs"], 1)
+        pipe = make_pipeline(StandardScaler(), RandomForestRegressor(n_estimators=5, n_jobs=4, random_state=0))
+        pinned = science._single_thread_estimator(pipe)
+        self.assertEqual(pinned.get_params(deep=True)["randomforestregressor__n_jobs"], 1)
+
+    def test_order_sensitivity_base_reuses_refit_and_matches_exact(self):
+        from unittest import mock
+        from sklearn.svm import SVR
+        from doqsh import science
+        X, y, _ = self._dataset()
+        est = SVR()
+        expected = science.order_sensitivity(est, X, y, n=3)
+        base = est.fit(X, y).predict(X)
+        with mock.patch("doqsh.science.clone", wraps=science.clone) as spy:
+            actual = science.order_sensitivity(SVR(), X, y, n=3, base=base)
+        self.assertEqual(actual, expected)
+        self.assertEqual(spy.call_count, 3)
+
+    def test_refit_verdict_called_once_per_audit_and_single_scaffold_fallback(self):
+        from unittest import mock
+        from doqsh import science, validation
+        base = Path(doqsh.__file__).parent / "example"
+
+        # 1. Matching recipe with >=2 scaffolds: refit_verdict called once, not twice.
+        calls = 0
+        orig = science.refit_verdict
+        def counted(*a, **kw):
+            nonlocal calls
+            calls += 1
+            return orig(*a, **kw)
+        with mock.patch.object(science, "refit_verdict", side_effect=counted), \
+             mock.patch.object(validation, "refit_verdict", side_effect=counted):
+            page = doqsh.audit(base / "data.csv", base / "model.json", output=self.p / "match",
+                               training_recipe={"estimator": "LinearRegression", "params": {}, "scaler": None},
+                               permutations=5)
+        r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(calls, 1)
+        self.assertEqual(r["scientific_checks"]["robustness"]["status"], "computed")
+        self.assertEqual(r["classical_validation"]["loo"]["status"], "computed")
+
+        # 2. Mismatched recipe with >=2 scaffolds: still called once, both carry refit errors.
+        calls = 0
+        with mock.patch.object(science, "refit_verdict", side_effect=counted), \
+             mock.patch.object(validation, "refit_verdict", side_effect=counted):
+            page = doqsh.audit(base / "data.csv", base / "model.json", output=self.p / "mismatch",
+                               training_recipe={"estimator": "Ridge", "params": {"alpha": 1000}},
+                               permutations=5)
+        r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(calls, 1)
+        self.assertEqual(r["scientific_checks"]["robustness"]["reason_code"], "refit_mismatch")
+        self.assertEqual(r["classical_validation"]["loo"]["reason_code"], "refit_mismatch")
+        self.assertIsNotNone(r["classical_validation"]["loo"]["refit_max_error"])
+        self.assertIsNotNone(r["classical_validation"]["loo"]["refit_order_noise"])
+
+        # 3. Single-scaffold training set: robustness skips before refit_verdict; loo runs it once.
+        smiles = ["C", "CC", "CCC", "CCCC", "CCO"]
+        feats = {"descriptors": ["MolWt", "TPSA"]}
+        X, _ = doqsh.featurize(smiles, feats)
+        y = X[:, 0] / 10.0
+        est = LinearRegression().fit(X, y)
+        mpath = doqsh.export_model(est, feats, self.p / "acyclic.json", check_smiles=smiles)
+        csv_path = self.p / "acyclic.csv"
+        lines = ["smiles,split,y,y_pred"]
+        for s, v in zip(smiles, y, strict=True):
+            lines.append(f"{s},train,{v},")
+        lines.append(f"CCCO,test,1.0,{est.predict(doqsh.featurize(['CCCO'], feats)[0])[0]}")
+        csv_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+        calls = 0
+        with mock.patch.object(science, "refit_verdict", side_effect=counted), \
+             mock.patch.object(validation, "refit_verdict", side_effect=counted):
+            page = doqsh.audit(csv_path, mpath, output=self.p / "single_scaf",
+                               training_recipe={"estimator": "Ridge", "params": {"alpha": 1e5}},
+                               permutations=5)
+        r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(calls, 1)
+        self.assertEqual(r["scientific_checks"]["robustness"]["status"], "skipped")
+        self.assertEqual(r["classical_validation"]["loo"]["reason_code"], "refit_mismatch")
+        self.assertIsNotNone(r["classical_validation"]["loo"]["refit_max_error"])
+        self.assertIsNotNone(r["classical_validation"]["loo"]["refit_order_noise"])
+
+    def test_reproducibility_numeric_records_raw_n_jobs_and_worker_limits(self):
+        base = Path(doqsh.__file__).parent / "example"
+        p_par = doqsh.audit(base / "data.csv", base / "model.json", output=self.p / "par",
+                            training_recipe={"estimator": "LinearRegression", "params": {}, "scaler": None},
+                            permutations=5, n_jobs=-1)
+        rep_par = json.loads(p_par.with_name("audit.json").read_text(encoding="utf-8"))["reproducibility"]
+        html_par = p_par.read_text(encoding="utf-8")
+        self.assertEqual(rep_par["numeric"]["n_jobs"], -1)
+        self.assertEqual(rep_par["numeric"]["worker_thread_limits"], 1)
+        self.assertTrue(rep_par["versions"]["joblib"])
+        self.assertTrue(rep_par["versions"]["threadpoolctl"])
+        self.assertNotIn("n_jobs", rep_par["settings"])
+        self.assertIn("n_jobs=-1", html_par)
+        self.assertIn("pinned to 1", html_par)
+
+        p_ser = doqsh.audit(base / "data.csv", base / "model.json", output=self.p / "ser",
+                            training_recipe={"estimator": "LinearRegression", "params": {}, "scaler": None},
+                            permutations=5, n_jobs=1)
+        rep_ser = json.loads(p_ser.with_name("audit.json").read_text(encoding="utf-8"))["reproducibility"]
+        self.assertEqual(rep_ser["numeric"]["n_jobs"], 1)
+        self.assertIsNone(rep_ser["numeric"]["worker_thread_limits"])
+        self.assertNotIn("n_jobs", rep_ser["settings"])
+
+    def test_audit_catches_broken_process_pool_without_crashing(self):
+        from concurrent.futures.process import BrokenProcessPool
+        from unittest import mock
+        base = Path(doqsh.__file__).parent / "example"
+        with mock.patch("joblib.Parallel", side_effect=BrokenProcessPool("pool broken")):
+            page = doqsh.audit(base / "data.csv", base / "model.json", output=self.p / "broken",
+                               training_recipe={"estimator": "LinearRegression", "params": {}, "scaler": None},
+                               permutations=5, n_jobs=2)
+        r = json.loads(page.with_name("audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["scientific_checks"]["robustness"]["status"], "skipped")
+        self.assertIn("pool broken", r["scientific_checks"]["robustness"]["detail"])
+        self.assertEqual(r["classical_validation"]["loo"]["status"], "skipped")
+        self.assertIn("pool broken", r["classical_validation"]["loo"]["reason"])

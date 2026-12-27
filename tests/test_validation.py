@@ -61,3 +61,67 @@ class LooFailureTests(unittest.TestCase):
             r=loo(None,rows,{"estimator":"LinearRegression"},False,list("abcde"))
         self.assertEqual(r["status"],"skipped")
         self.assertIn("solver crashed",r["reason"])
+
+    def test_broken_process_pool_and_terminated_worker_return_skipped(self):
+        from concurrent.futures.process import BrokenProcessPool
+        from unittest import mock
+        from joblib.externals.loky.process_executor import TerminatedWorkerError
+        rows=[(np.array([float(i)]),float(i)**2,"s",i+2) for i in range(6)]
+        for exc_cls,msg in ((BrokenProcessPool,"worker pool died"),(TerminatedWorkerError,"worker oom")):
+            with self.subTest(exc=exc_cls.__name__):
+                with mock.patch("joblib.Parallel",side_effect=exc_cls(msg)):
+                    r=loo(None,rows,{"estimator":"LinearRegression"},False,list("abcdef"),n_jobs=2)
+                self.assertEqual(r["status"],"skipped")
+                self.assertIn(msg,r["reason"])
+
+
+class ParallelLooTests(unittest.TestCase):
+    @staticmethod
+    def _dataset():
+        rng=np.random.default_rng(7)
+        X=rng.normal(size=(18,4))
+        y=1.5*X[:,0]-0.7*X[:,1]+0.4*X[:,2]**2+rng.normal(scale=0.1,size=18)
+        rows=[(X[i],float(y[i]),f"g{i%4}",i+2) for i in range(len(y))]
+        # Include repeated molecule keys so both LOO and LOMO execute.
+        keys=[f"m{i//2}" if i<6 else f"m{i}" for i in range(len(y))]
+        return X,y,rows,keys
+
+    def test_loo_bit_exact_rf_and_svr(self):
+        _, _, rows, keys = self._dataset()
+        recipes=[
+            {"estimator":"RandomForestRegressor","params":{"n_estimators":15,"random_state":42},"scaler":None},
+            {"estimator":"RandomForestRegressor","params":{"n_estimators":50,"n_jobs":4,"random_state":42},"scaler":None},
+            {"estimator":"SVR","params":{"C":2.0,"epsilon":0.1},"scaler":{"with_mean":True,"with_std":True}},
+        ]
+        for recipe in recipes:
+            with self.subTest(estimator=recipe["estimator"],params=recipe["params"]):
+                r1=loo(None,rows,recipe,False,keys,n_jobs=1)
+                r2=loo(None,rows,recipe,False,keys,n_jobs=2)
+                self.assertEqual(r1["status"],"computed")
+                self.assertEqual(r2["status"],"computed")
+                np.testing.assert_allclose(r2["predictions"],r1["predictions"],atol=0,rtol=0)
+                self.assertEqual(r2["q2"],r1["q2"])
+                self.assertEqual(r2["press"],r1["press"])
+                self.assertEqual(r2["rmsecv"],r1["rmsecv"])
+                np.testing.assert_allclose(
+                    r2["leave_one_molecule_out"]["predictions"],
+                    r1["leave_one_molecule_out"]["predictions"],
+                    atol=0,rtol=0,
+                )
+
+    def test_invalid_n_jobs_raises_value_error(self):
+        _, _, rows, keys = self._dataset()
+        for bad in (0,-2,True,False,1.5,"2"):
+            with self.subTest(n_jobs=bad):
+                with self.assertRaises(ValueError):
+                    loo(None,rows,{"estimator":"LinearRegression"},False,keys,n_jobs=bad)
+
+    def test_refit_result_none_populates_refit_fields_on_mismatch(self):
+        X, y, rows, keys = self._dataset()
+        model=LinearRegression().fit(X,y)
+        r=loo(model,rows,{"estimator":"Ridge","params":{"alpha":1e5}},False,keys,refit_result=None)
+        self.assertEqual(r["status"],"skipped")
+        self.assertEqual(r["reason_code"],"refit_mismatch")
+        self.assertIsNotNone(r["refit_max_error"])
+        self.assertIsNotNone(r["refit_order_noise"])
+        self.assertGreater(r["refit_max_error"],1e-3)

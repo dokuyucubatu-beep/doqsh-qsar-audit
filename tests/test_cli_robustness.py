@@ -60,6 +60,13 @@ class CliErrorTests(CliBase):
         self.assert_clean(["audit", self.csv(GOOD), "--model", self.model, "--output", self.p/"o", "--permutations", "0"],
                           "permutations")
 
+    def test_n_jobs_cli_validation_and_passthrough(self):
+        self.assert_clean(["audit", self.csv(GOOD), "--model", self.model, "--output", self.p/"o0", "--n-jobs", "0"],
+                          "n_jobs")
+        code, err = self.cli("audit", self.csv(GOOD), "--model", self.model, "--output", self.p/"o2",
+                             "--replay-only", "--n-jobs", "2")
+        self.assertEqual((code, err), (0, ""))
+
     def test_debug_shows_traceback(self):
         with self.assertRaises(FileNotFoundError):
             self.cli("audit", self.p/"nope.csv", "--model", self.model, "--output", self.p/"o", "--debug")
