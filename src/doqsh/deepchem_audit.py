@@ -1,5 +1,6 @@
 """Audit one original-unit regression endpoint from a CSV or a live DeepChem model."""
 import csv
+from html import escape
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -107,16 +108,26 @@ def _save(data, rows, values, output, provenance, atol=None):
     if replay:
         result["findings"].append(dict(title="Comparison with submitted predictions",status="Computed" if compared else "No submitted predictions",
                                        detail=f"{len(compared)} comparisons, {result['comparison']['mismatches']} outside tolerance. Absolute tolerance {atol:g}."))
-    page = render(result)
+    extra_sections = []
     for split, stats in result["classical"].items():
         if stats["status"] == "computed":
             items = [("RMSEP", stats["rmsep"]), ("MAE", stats["mae"]), ("CCC", stats["ccc"]),
                      ("Roy mean rm²", stats["roy_raw"]["mean_rm2"]), ("Q² F2", stats["q2_f2"])]
-            cells = "".join(f"<li>{key} = {value:.4g}</li>" if value is not None else
-                            f"<li>{key} undefined</li>" for key,value in items)
-            page = page.replace("</html>", f"<h2>{split} · classical metrics</h2><ul>{cells}</ul></html>")
-    if replay:
-        page = page.replace("Performance of submitted predictions", "Performance of reproduced predictions")
+            cells = "".join(
+                f"<li>{escape(key)} = {value:.4g}</li>" if value is not None else
+                f"<li>{escape(key)} undefined</li>" for key, value in items
+            )
+            extra_sections.append((f"classical-metrics-{split}", f"{split} · classical metrics", f"<ul>{cells}</ul>"))
+    page = render(
+        result,
+        brand="DoQSh",
+        title="DoQSh · DeepChem model audit" if replay else "DoQSh · Prediction audit",
+        heading="DoQSh · DeepChem model audit" if replay else "DoQSh · Prediction audit",
+        performance_heading=(
+            "Performance of reproduced predictions" if replay else "Performance of submitted predictions"
+        ),
+        extra_sections=extra_sections,
+    )
     payload = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2)
     dest.mkdir(parents=True, exist_ok=False)
     stereo.write_pairs(dest,result)
