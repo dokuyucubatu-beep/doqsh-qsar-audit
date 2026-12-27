@@ -12,6 +12,7 @@ from pathlib import Path
 from rdkit import Chem, rdBase
 from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
 
+from .chem_utils import parse_smiles
 from .rows import is_masked
 
 
@@ -82,7 +83,7 @@ def stereo_overlap(parts):
     cache = {}
     def without_stereo(key):
         if key not in cache:
-            mol = Chem.MolFromSmiles(key)
+            mol = parse_smiles(key)
             Chem.RemoveStereochemistry(mol)
             cache[key] = Chem.MolToSmiles(mol, isomericSmiles=True)
         return cache[key]
@@ -150,9 +151,8 @@ def audit(data, model, metadata=None, *, require_train=True):
             drop = is_masked(row, i)
             if drop:
                 masked[split] += 1
-            s = (row["smiles"] or "").strip()
-            m = Chem.MolFromSmiles(s) if s else None
-            key = Chem.MolToSmiles(m) if m is not None and m.GetNumAtoms() else None
+            m = parse_smiles(row["smiles"])
+            key = Chem.MolToSmiles(m) if m is not None else None
             scaffold = MurckoScaffoldSmiles(mol=m) if key else None
             point=number(row["y"]) if (row.get("relation") or "=").strip()=="=" else None
             parts[split].append((i, key, scaffold, point, number(row["y_pred"]), drop))

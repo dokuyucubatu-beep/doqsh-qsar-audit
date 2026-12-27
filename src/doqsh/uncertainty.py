@@ -9,6 +9,7 @@ from pathlib import Path
 from rdkit import Chem, rdBase
 
 from .audit_model import check_headers, digest, read_csv_text
+from .chem_utils import parse_smiles
 from .extra_checks import fit_trace, neighborhood
 from .rows import weight
 
@@ -62,9 +63,8 @@ def _read(path):
         split = r["split"].strip().lower()
         if split not in ("train","calibration","test"):
             raise ValueError(f"Row {i}: split must be train, calibration or test.")
-        smi = r["smiles"].strip()
-        mol = Chem.MolFromSmiles(smi) if smi else None
-        if mol is None or mol.GetNumAtoms()==0:
+        mol = parse_smiles(r["smiles"])
+        if mol is None:
             raise ValueError(f"Row {i}: independence cannot be checked with an unreadable structure.")
         key = Chem.MolToSmiles(mol)
         seen[key].append((i,split))

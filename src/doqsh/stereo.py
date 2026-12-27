@@ -6,6 +6,8 @@ from functools import lru_cache
 import numpy as np
 from rdkit import Chem
 
+from .chem_utils import parse_smiles
+
 
 def _profile(mol):
     elements = list(Chem.FindPotentialStereo(mol))
@@ -27,7 +29,7 @@ def analyze(report, smiles, *, model=None, predictions=None, atol=1e-6):
     """smiles and replayed predictions follow original CSV order, with header at 1."""
     @lru_cache(maxsize=512)
     def inspect(s):
-        mol = Chem.MolFromSmiles((s or "").strip())
+        mol = parse_smiles(s)
         if mol is None:
             return "unresolved", None, None
         profile = _profile(mol)

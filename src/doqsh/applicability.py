@@ -11,6 +11,8 @@ import numpy as np
 from rdkit import Chem, DataStructs
 from rdkit.Chem import rdFingerprintGenerator
 
+from .chem_utils import parse_smiles
+
 AD_K_DEFAULT = 5
 AD_PERCENTILE_DEFAULT = 95
 MIN_GROUP = 5
@@ -71,9 +73,8 @@ def knn_domain(records, train_rows, results, k=AD_K_DEFAULT, percentile=AD_PERCE
     gen = _gen()
     train_fps, distinct = [], {}
     for i in train_rows:
-        smi = (records[i-2]["smiles"] or "").strip()
-        m = Chem.MolFromSmiles(smi) if smi else None
-        if m is not None and m.GetNumAtoms():
+        m = parse_smiles(records[i-2]["smiles"])
+        if m is not None:
             fp = gen.GetFingerprint(m)
             train_fps.append(fp)
             # Keyed by canonical SMILES so replicate measurements of one
@@ -114,7 +115,7 @@ def knn_domain(records, train_rows, results, k=AD_K_DEFAULT, percentile=AD_PERCE
         for r in sub:
             if not r["key"]:
                 continue
-            sims = DataStructs.BulkTanimotoSimilarity(gen.GetFingerprint(Chem.MolFromSmiles(r["key"])), train_fps)
+            sims = DataStructs.BulkTanimotoSimilarity(gen.GetFingerprint(parse_smiles(r["key"])), train_fps)
             d = _knn_distance(sims, ke)
             ar = abs(r["replayed"]-r["observed"]) if r["replayed"] is not None and r["observed"] is not None else None
             recs.append(dict(row=r["row"], split=split,
