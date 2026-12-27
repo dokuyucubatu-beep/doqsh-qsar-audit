@@ -132,7 +132,87 @@ REFIT_TOL = 1e-6
 ORDER_NOISE_MARGIN = 2.0
 
 
-def order_sensitivity(estimator, X, y, n=5, seed=20261225):
+def validate_n_jobs(n_jobs):
+    """Validate requested parallelism: 1 (serial), any positive int, or -1 (all CPUs)."""
+    if type(n_jobs) is not int or n_jobs == 0 or n_jobs < -1:
+        raise ValueError(f"n_jobs must be a positive integer or -1, got {n_jobs!r}.")
+    return n_jobs
+
+
+def effective_n_jobs(n_jobs):
+    """Resolve validated n_jobs to the number of worker processes (>= 1)."""
+    validate_n_jobs(n_jobs)
+    if n_jobs == 1:
+        return 1
+    from joblib import effective_n_jobs as _joblib_effective_n_jobs
+    return max(1, int(_joblib_effective_n_jobs(n_jobs)))
+
+
+def split_chunks(items, n_chunks):
+    """Split a sequence into at most n_chunks contiguous non-empty slices, preserving order."""
+    if not items:
+        return []
+    k = max(1, min(len(items), n_chunks))
+    q, r = divmod(len(items), k)
+    out, start = [], 0
+    for i in range(k):
+        end = start + q + (1 if i < r else 0)
+        out.append(items[start:end])
+        start = end
+    return out
+
+
+def _worker_errors():
+    errors = []
+    try:
+        from concurrent.futures.process import BrokenProcessPool
+        errors.append(BrokenProcessPool)
+    except ImportError:
+        pass
+    try:
+        from joblib.externals.loky.process_executor import TerminatedWorkerError
+        errors.append(TerminatedWorkerError)
+    except ImportError:
+        pass
+    return tuple(errors)
+
+
+WORKER_ERRORS = _worker_errors()
+
+
+def _disable_rdkit_logs():
+    try:
+        from rdkit import RDLogger
+        RDLogger.DisableLog("rdApp.*")
+    except ImportError:
+        pass
+
+
+def _single_thread_estimator(estimator):
+    """Return a clone of estimator with every n_jobs / *__n_jobs parameter pinned to 1."""
+    est = clone(estimator)
+    updates = {k: 1 for k in est.get_params(deep=True)
+               if k == "n_jobs" or k.endswith("__n_jobs")}
+    if updates:
+        est.set_params(**updates)
+    return est
+
+
+def _robustness_chunk(estimator, X, folds, responses):
+    _disable_rdkit_logs()
+    from threadpoolctl import threadpool_limits
+    with threadpool_limits(limits=1):
+        worker_est = _single_thread_estimator(estimator)
+        out = []
+        for response in responses:
+            pred = np.empty(len(response))
+            for tr, te in folds:
+                pred[te] = clone(worker_est).fit(X[tr], response[tr]).predict(X[te])
+            out.append(float(np.sqrt(np.mean((response - pred) ** 2))))
+        return out
+
+
+def order_sensitivity(estimator, X, y, n=5, seed=20261225, base=None):
     """Largest prediction change this estimator shows when the rows are permuted.
 
     Iterative solvers depend on the order the rows arrive in: libsvm's SMO, used
@@ -141,7 +221,10 @@ def order_sensitivity(estimator, X, y, n=5, seed=20261225):
     less than this number therefore says nothing about the recipe, so it must be
     measured before a mismatch is reported.
     """
-    base = np.asarray(clone(estimator).fit(X, y).predict(X)).reshape(-1)
+    if base is None:
+        base = np.asarray(clone(estimator).fit(X, y).predict(X)).reshape(-1)
+    else:
+        base = np.asarray(base).reshape(-1)
     rng = np.random.default_rng(seed)
     worst = 0.0
     for _ in range(n):
@@ -170,11 +253,12 @@ def refit_verdict(estimator, X, y, model):
         return False, maxerr, None
     if maxerr <= REFIT_TOL:
         return True, maxerr, None
-    noise = order_sensitivity(estimator, X, y)
+    noise = order_sensitivity(estimator, X, y, base=refit)
     return maxerr <= ORDER_NOISE_MARGIN * noise, maxerr, noise
 
 
-def robustness(model,rows,recipe,n):
+def robustness(model,rows,recipe,n,n_jobs=1):
+    validate_n_jobs(n_jobs)
     problem=recipe_problem(recipe,model)
     if problem:return dict(status="skipped",reason_code=problem[0],detail=problem[1])
     if not rows or any(r[1] is None for r in rows):return dict(status="skipped",detail="Training targets are missing.")
@@ -189,20 +273,38 @@ def robustness(model,rows,recipe,n):
         if not ok:
             return dict(status="skipped",reason_code="refit_mismatch",detail="The model refit from the recipe did not reproduce the training predictions.",refit_max_error=maxerr,refit_order_noise=noise)
     folds=list(GroupKFold(k).split(X,y,g))
-    def rmse(response):
+    from threadpoolctl import threadpool_limits
+    def rmse(est_single,response):
         pred=np.empty(len(y))
         for tr,te in folds:
-            pred[te]=clone(estimator).fit(X[tr],response[tr]).predict(X[te])
+            pred[te]=clone(est_single).fit(X[tr],response[tr]).predict(X[te])
         return float(np.sqrt(np.mean((response-pred)**2)))
-    obs=rmse(y)
+    serial_est=_single_thread_estimator(estimator)
+    with threadpool_limits(limits=1):
+        obs=rmse(serial_est,y)
     rng=np.random.default_rng(42)
-    null=[rmse(rng.permutation(y)) for _ in range(n)]
+    effective=effective_n_jobs(n_jobs)
+    if effective==1:
+        with threadpool_limits(limits=1):
+            null=[rmse(serial_est,rng.permutation(y)) for _ in range(n)]
+    else:
+        perms=[rng.permutation(y) for _ in range(n)]
+        if perms:
+            chunks=split_chunks(perms,min(len(perms),effective*4))
+            from joblib import Parallel, delayed
+            parts=Parallel(n_jobs=min(effective,len(chunks)),prefer="processes")(
+                delayed(_robustness_chunk)(estimator,X,folds,chunk) for chunk in chunks
+            )
+            null=[v for part in parts for v in part]
+        else:
+            null=[]
     return dict(status="computed",detail="Fixed training recipe, training data only. Row permutation assumes exchangeable observations. Earlier model/hyperparameter searches are not repeated.",
                 scaffold_folds=k,fold_sizes=[len(te) for _,te in folds],n_train=len(y),refit_max_error=maxerr,
                 refit_order_noise=noise,
                 observed_rmse=obs,shuffled_rmse=null,p_value=(1+sum(v<=obs for v in null))/(n+1),permutations=n,seed=42)
 
-def run(model,train,pending,recipe,n,incomplete):
+def run(model,train,pending,recipe,n,incomplete,n_jobs=1):
+    validate_n_jobs(n_jobs)
     skip=lambda s:dict(status="skipped",detail=s)
     if not train or not pending:
         return {k:skip("Valid training and evaluation structures are required.") for k in ("shap","robustness","domain")}
@@ -215,7 +317,7 @@ def run(model,train,pending,recipe,n,incomplete):
     if shap["status"]=="computed":
         shap["background_rows"]=[train[i][3] for i in shap.pop("background_indices")]
     try:
-        robustness_result=skip("Some training records are missing a structure/features.") if incomplete else robustness(model,train,recipe,n)
-    except (ValueError,TypeError,ArithmeticError) as e:
+        robustness_result=skip("Some training records are missing a structure/features.") if incomplete else robustness(model,train,recipe,n,n_jobs=n_jobs)
+    except (ValueError,TypeError,ArithmeticError)+WORKER_ERRORS as e:
         robustness_result=skip("The training check could not be completed: "+str(e))
     return dict(shap=shap,domain=domain,robustness=robustness_result)

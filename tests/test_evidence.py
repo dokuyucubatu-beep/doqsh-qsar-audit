@@ -111,7 +111,7 @@ class ReproducibilityTests(EvidenceBase):
         r = self.run_csv("C,train,1,\nCC,train,2,\nCCC,train,4,\nCCCC,test,1,2\n",
                          training_recipe={"estimator": "LinearRegression", "params": {}, "scaler": None})
         rep = r["reproducibility"]
-        for k in ("python", "numpy", "scikit_learn", "rdkit", "doqsh"):
+        for k in ("python", "numpy", "scikit_learn", "joblib", "threadpoolctl", "rdkit", "doqsh"):
             self.assertTrue(rep["versions"][k])
         self.assertEqual(rep["versions"]["doqsh"], doqsh.__version__)
         self.assertEqual(rep["inputs"]["data"]["sha256"], r["inputs"]["data"]["sha256"])
@@ -244,6 +244,13 @@ class NumericStackTests(unittest.TestCase):
 
         self.assertEqual(audit_evidence._numeric_sentence(None), "")
         self.assertIn("not reported", audit_evidence._numeric_sentence(dict(blas=None)))
+
+        parallel = audit_evidence._numeric_sentence(
+            dict(blas="accelerate", lapack="accelerate", blas_version=None,
+                 lapack_version=None, thread_limits={}, n_jobs=-1, worker_thread_limits=1))
+        self.assertIn("No thread limits are set in the environment.", parallel)
+        self.assertIn("n_jobs=-1", parallel)
+        self.assertIn("pinned to 1", parallel)
 
 
 # At the end, not the middle: a mid-file block runs unittest.main() before the

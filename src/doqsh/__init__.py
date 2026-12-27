@@ -71,7 +71,8 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
           training_recipe=None, permutations=DEFAULT_PERMUTATIONS, scientific=True, fit_manifest=None,
           replicate_tol=audit_evidence.REPLICATE_TOL_DEFAULT,
           ad_k=applicability.AD_K_DEFAULT, ad_percentile=applicability.AD_PERCENTILE_DEFAULT,
-          cliff_similarity=cliffs.CLIFF_SIMILARITY_DEFAULT, cliff_delta=cliffs.CLIFF_DELTA_DEFAULT):
+          cliff_similarity=cliffs.CLIFF_SIMILARITY_DEFAULT, cliff_delta=cliffs.CLIFF_DELTA_DEFAULT,
+          n_jobs=1):
     """Replay an explicitly supported JSON model. Return the HTML report path."""
     if not np.isfinite(atol) or atol < 0:
         raise ValueError("atol must be a finite, non-negative number.")
@@ -90,6 +91,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     if not np.isfinite(ad_percentile) or not 0 < ad_percentile <= 100:
         raise ValueError("ad_percentile must be a number in (0, 100].")
     cliffs.validate(cliff_similarity, cliff_delta)
+    science.validate_n_jobs(n_jobs)
     # Fail on an existing output folder before any computation, not after the audit has run.
     dest = Path(output) if output else Path(datetime.now().strftime("doqsh-%Y%m%d-%H%M%S-%f"))
     if dest.exists():
@@ -232,7 +234,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                   scope="The saved model's predictions were recomputed from RDKit features. "
                         "Training history was not verified. This is not an OECD compliance approval.")
     scientific_results=science.run(replay,science_train,[(r,x) for r,x in pending if r["replayed"] is not None],recipe,
-        permutations,len(science_train)!=report["counts"]["train"]-masked_train) if scientific else {}
+        permutations,len(science_train)!=report["counts"]["train"]-masked_train,n_jobs=n_jobs) if scientific else {}
     report["scientific_checks"]=scientific_results
     extra=""
     if scientific_results:
@@ -323,8 +325,15 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         front += "<p>No source measurement audit was run. No reference measurement table was provided.</p>"
     if scientific:
         key_by_row={i:key for key,indices in train.items() for i in indices}
+        rob=scientific_results.get("robustness",{})
+        if rob.get("status")=="computed" and rob.get("refit_max_error") is not None:
+            refit_result=(True,rob["refit_max_error"],rob.get("refit_order_noise"))
+        elif rob.get("reason_code")=="refit_mismatch" and "refit_max_error" in rob:
+            refit_result=(False,rob["refit_max_error"],rob.get("refit_order_noise"))
+        else:
+            refit_result=None
         leave=validation.loo(replay,science_train,recipe,len(science_train)!=report["counts"]["train"]-masked_train,
-                             [key_by_row[r[3]] for r in science_train])
+                             [key_by_row[r[3]] for r in science_train],n_jobs=n_jobs,refit_result=refit_result)
     else:
         leave=dict(status="skipped",reason="Replay-only mode was selected.")
     labels=[point(r,i) for i,r in enumerate(records,2) if r["split"].strip().lower()=="train" and i not in masked_rows]
@@ -346,7 +355,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     checks=(leave, scientific_results.get("robustness",{}))
     if scientific and any(c.get("reason_code")=="refit_mismatch" for c in checks):
         diagnosis=refit.diagnose(science_train,key_by_row,[r["key"] for r in results],recipe,permutations,
-                                 len(science_train)!=report["counts"]["train"]-masked_train)
+                                 len(science_train)!=report["counts"]["train"]-masked_train,n_jobs=n_jobs)
         report["recipe_refit"]=diagnosis
         extra+=refit.section(diagnosis)
         report["findings"].append(dict(title="Validation of the training recipe alone",
@@ -401,7 +410,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     extra+=cliffs.cliff_section(cliff_result)
     repro=audit_evidence.reproducibility(report,scientific_results,__version__,
         dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific),
-        loo_computed=report.get("classical_validation",{}).get("loo",{}).get("status")=="computed")
+        loo_computed=report.get("classical_validation",{}).get("loo",{}).get("status")=="computed",n_jobs=n_jobs)
     report["reproducibility"]=repro
     extra+=audit_evidence.reproducibility_section(repro)
     extra+="<h2>Training leakage, structural similarity and uncertainty</h2>"
@@ -486,6 +495,7 @@ def cli():
                    help="Minimum Tanimoto similarity of an activity-cliff pair. Adjustable default, not a scientific threshold.")
     a.add_argument("--cliff-delta",type=float,default=cliffs.CLIFF_DELTA_DEFAULT,
                    help="Minimum |difference of y| of an activity-cliff pair, in the unit of y (1.0 = 10-fold for log-scale targets). Adjustable default.")
+    a.add_argument("--n-jobs",type=int,default=1,help="Parallel worker processes for LOO and Y-scrambling (1 = serial, -1 = all CPUs)")
     a.add_argument("--replay-only",action="store_true")
     for p in (d,a):
         p.add_argument("--output")
@@ -533,4 +543,4 @@ def _run(args):
     print((demo(args.output) if args.command=="demo" else audit(args.data,args.model,metadata=args.metadata,
           atol=args.atol,output=args.output,reference=args.reference,target_unit=args.target_unit,target_atol=args.target_atol,
           training_recipe=args.training_recipe,permutations=args.permutations,scientific=not args.replay_only,fit_manifest=args.fit_manifest,replicate_tol=args.replicate_tol,ad_k=args.ad_k,ad_percentile=args.ad_percentile,
-          cliff_similarity=args.cliff_similarity,cliff_delta=args.cliff_delta)).resolve())
+          cliff_similarity=args.cliff_similarity,cliff_delta=args.cliff_delta,n_jobs=args.n_jobs)).resolve())

@@ -182,7 +182,7 @@ THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
                "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS")
 
 
-def numeric_stack():
+def numeric_stack(n_jobs=1):
     """The BLAS and LAPACK build under numpy, and any thread limits that are set.
 
     A declared version range does not pin this layer: a numpy wheel built against
@@ -194,7 +194,9 @@ def numeric_stack():
     """
     import os
     out = dict(blas=None, lapack=None, blas_version=None, lapack_version=None,
-               thread_limits={k: os.environ[k] for k in THREAD_VARS if k in os.environ})
+               thread_limits={k: os.environ[k] for k in THREAD_VARS if k in os.environ},
+               n_jobs=n_jobs,
+               worker_thread_limits=1 if n_jobs != 1 else None)
     try:
         build = np.__config__.show(mode="dicts").get("Build Dependencies", {})
     except (AttributeError, TypeError, KeyError):
@@ -207,7 +209,7 @@ def numeric_stack():
     return out
 
 
-def reproducibility(report, scientific_results, doqsh_version, settings, loo_computed=False):
+def reproducibility(report, scientific_results, doqsh_version, settings, loo_computed=False, n_jobs=1):
     """Environment, seeds and input digests for this run. No paths and no host names are recorded.
 
     Input digests are the ones the base audit already computed (report["inputs"]); file names
@@ -229,11 +231,12 @@ def reproducibility(report, scientific_results, doqsh_version, settings, loo_com
     if rob.get("status") == "computed" or loo_computed:
         seeds.append(dict(use="estimators in the training recipe with random_state=None are fitted with random_state", seed=42))
     versions = dict(python=platform.python_version(), numpy=_installed("numpy"), scikit_learn=_installed("scikit-learn"),
+                    joblib=_installed("joblib"), threadpoolctl=_installed("threadpoolctl"),
                     rdkit=rdBase.rdkitVersion, xgboost=_installed("xgboost"), doqsh=doqsh_version)
     return dict(versions=versions, optional_packages_not_installed=[k for k, v in versions.items() if v is None],
                 platform=dict(system=platform.system(), release=platform.release(), machine=platform.machine(),
                               python_implementation=platform.python_implementation()),
-                numeric=numeric_stack(), seeds=seeds, settings=settings,
+                numeric=numeric_stack(n_jobs=n_jobs), seeds=seeds, settings=settings,
                 inputs={k: dict(name=v["name"], sha256=v["sha256"]) for k, v in report["inputs"].items()},
                 note="Records the environment and seeds of this run so it can be repeated; it does not prove that "
                      "the run reproduces on another platform or library version. xgboost is needed only to export "
@@ -256,18 +259,22 @@ def _numeric_sentence(numeric):
     """One sentence naming the numeric stack, so a replay difference is attributable."""
     if not numeric:
         return ""
+    limits = numeric.get("thread_limits") or {}
+    worker_limit = numeric.get("worker_thread_limits")
+    n_jobs = numeric.get("n_jobs")
+    worker_note = (f" Parallel workers (n_jobs={escape(str(n_jobs))}) ran with "
+                   f"thread limits pinned to {escape(str(worker_limit))}.") if worker_limit is not None else ""
     if not numeric.get("blas"):
-        return "The BLAS build under numpy is not reported by this numpy. "
+        return "The BLAS build under numpy is not reported by this numpy." + worker_note + " "
     def named(key):
         version = numeric.get(f"{key}_version")
         return escape(numeric[key]) + (f" {escape(version)}" if version else "")
     pair = named("blas") if numeric.get("lapack") == numeric.get("blas") else \
         f"{named('blas')} and LAPACK {named('lapack')}"
-    limits = numeric.get("thread_limits") or {}
-    tail = (" Thread limits: " + ", ".join(f"{escape(k)}={escape(v)}" for k, v in sorted(limits.items())) + ".") \
+    env_tail = (" Thread limits: " + ", ".join(f"{escape(k)}={escape(v)}" for k, v in sorted(limits.items())) + ".") \
         if limits else " No thread limits are set in the environment."
     return (f"numpy is built against BLAS {pair}, which a declared version range does not pin."
-            + tail + " ")
+            + env_tail + worker_note + " ")
 
 
 def _rmse(a, b):

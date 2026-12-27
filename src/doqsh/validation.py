@@ -3,7 +3,23 @@ import numpy as np
 from html import escape
 from sklearn.base import clone
 from sklearn.model_selection import LeaveOneOut, LeaveOneGroupOut
-from .science import build, recipe_problem, refit_verdict
+from .science import (WORKER_ERRORS, _disable_rdkit_logs, _single_thread_estimator,
+                      build, effective_n_jobs, recipe_problem, refit_verdict,
+                      split_chunks, validate_n_jobs)
+
+_LOO_ERRORS = (ValueError, TypeError, ArithmeticError, RuntimeError) + WORKER_ERRORS
+
+
+def _loo_chunk(est, X, y, splits):
+    _disable_rdkit_logs()
+    from threadpoolctl import threadpool_limits
+    with threadpool_limits(limits=1):
+        worker_est = _single_thread_estimator(est)
+        out = []
+        for tr, te in splits:
+            pred = np.asarray(clone(worker_est).fit(X[tr], y[tr]).predict(X[te])).reshape(-1)
+            out.append((te, pred))
+        return out
 
 def ratio(a,b):
     return float(a/b) if b>0 else None
@@ -65,7 +81,8 @@ def metrics(y,p,train=(),qloo=None):
         roy_raw=roy(y,p,r2),roy_scaled=scaled,gt=dict(status=overall,criteria=checks,
         forward=fwd,reverse=rev,q2_loo=qloo))
 
-def loo(model,rows,recipe,incomplete,keys):
+def loo(model,rows,recipe,incomplete,keys,n_jobs=1,refit_result=None):
+    validate_n_jobs(n_jobs)
     skip=lambda reason:dict(status="skipped",reason=reason)
     problem=recipe_problem(recipe,model)
     if problem:return dict(status="skipped",reason_code=problem[0],reason=problem[1])
@@ -78,15 +95,31 @@ def loo(model,rows,recipe,incomplete,keys):
         if model is not None:
             # A refit that misses by no more than the estimator's own row-order
             # noise says nothing about the recipe: see science.refit_verdict.
-            ok,maxerr,noise=refit_verdict(est,X,y,model)
+            ok,maxerr,noise=refit_verdict(est,X,y,model) if refit_result is None else refit_result
             if not ok:
                 return dict(status="skipped", reason_code="refit_mismatch",
                             reason="The recipe did not reproduce the saved model's training predictions.",
                             refit_max_error=maxerr, refit_order_noise=noise)
+        effective=effective_n_jobs(n_jobs)
         def evaluate(splits):
             oof=np.full(len(y),np.nan)
-            for tr,te in splits:
-                oof[te]=np.asarray(clone(est).fit(X[tr],y[tr]).predict(X[te])).reshape(-1)
+            if effective==1:
+                from threadpoolctl import threadpool_limits
+                with threadpool_limits(limits=1):
+                    serial_est=_single_thread_estimator(est)
+                    for tr,te in splits:
+                        oof[te]=np.asarray(clone(serial_est).fit(X[tr],y[tr]).predict(X[te])).reshape(-1)
+            else:
+                split_list=list(splits)
+                if split_list:
+                    chunks=split_chunks(split_list,min(len(split_list),effective*4))
+                    from joblib import Parallel, delayed
+                    parts=Parallel(n_jobs=min(effective,len(chunks)),prefer="processes")(
+                        delayed(_loo_chunk)(est,X,y,chunk) for chunk in chunks
+                    )
+                    for part in parts:
+                        for te,pred in part:
+                            oof[te]=pred
             if not np.isfinite(oof).all():raise ValueError("Could not produce finite LOO predictions.")
             m=metrics(y,oof,y)
             return dict(q2=m["q2_f2"],press=m["sse"],rmsecv=m["rmsep"],mae=m["mae"],ccc=m["ccc"],
@@ -95,9 +128,9 @@ def loo(model,rows,recipe,incomplete,keys):
         result.update(status="computed",n=len(y),rows=[r[3] for r in rows],unique_molecules=len(set(keys)))
         if 1<len(set(keys))<len(keys):
             try:result["leave_one_molecule_out"]=evaluate(LeaveOneGroupOut().split(X,y,keys))
-            except (ValueError,TypeError,ArithmeticError,RuntimeError) as e: result["grouped_skip_reason"]=str(e)
+            except _LOO_ERRORS as e: result["grouped_skip_reason"]=str(e)
         return result
-    except (ValueError,TypeError,ArithmeticError,RuntimeError) as e:return skip(str(e))
+    except _LOO_ERRORS as e:return skip(str(e))
 
 # Panel keys in audit.json keep their original names; these are the English display labels.
 PANEL_LABELS={"Bildirilen CSV":"Reported CSV","Referans kümelerde görülmeyen yapılar":"Structures not seen in reference sets"}

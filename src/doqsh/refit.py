@@ -4,7 +4,8 @@ from html import escape
 from . import science, validation
 
 
-def diagnose(rows, key_by_row, evaluation_keys, recipe, permutations, incomplete):
+def diagnose(rows, key_by_row, evaluation_keys, recipe, permutations, incomplete, n_jobs=1):
+    science.validate_n_jobs(n_jobs)
     result = dict(scope="recipe_only", reason_code="refit_mismatch", n_train_input=len(rows),
                   excluded_train_rows=[], n_train_used=0)
     if incomplete or not all(evaluation_keys):
@@ -17,10 +18,10 @@ def diagnose(rows, key_by_row, evaluation_keys, recipe, permutations, incomplete
         else:
             kept.append(r)
     result["n_train_used"]=len(kept)
-    loo=validation.loo(None,kept,recipe,False,[key_by_row[r[3]] for r in kept])
+    loo=validation.loo(None,kept,recipe,False,[key_by_row[r[3]] for r in kept],n_jobs=n_jobs)
     try:
-        rob=science.robustness(None,kept,recipe,permutations)
-    except (ValueError,TypeError,ArithmeticError) as exc:
+        rob=science.robustness(None,kept,recipe,permutations,n_jobs=n_jobs)
+    except (ValueError,TypeError,ArithmeticError)+science.WORKER_ERRORS as exc:
         rob=dict(status="skipped",detail=str(exc))
     done=sum(v["status"]=="computed" for v in (loo,rob))
     result.update(status=("skipped","partial","computed")[done],loo=loo,robustness=rob)
