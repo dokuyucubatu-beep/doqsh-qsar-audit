@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from .audit_model import audit as evidence, check_headers, number, read_csv_text, render
+from .audit_model import REPORT_SCHEMA, audit as evidence, check_headers, number, read_csv_text
 from .chem_utils import parse_smiles
-from . import targets, science, validation, extra_checks, stereo
+from . import targets, science, validation, extra_checks, stereo, report_html
 from .deepchem_audit import audit_predictions, audit_deepchem
 from . import refit, audit_evidence, applicability, standardized, cliffs, ad_diagnostics
 from .rows import csv_safe, is_masked
@@ -234,7 +234,7 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     scientific_results=science.run(replay,science_train,[(r,x) for r,x in pending if r["replayed"] is not None],recipe,
         permutations,len(science_train)!=report["counts"]["train"]-masked_train) if scientific else {}
     report["scientific_checks"]=scientific_results
-    extra=""
+    scientific_sections = []
     if scientific_results:
         sh,dom,rob=(scientific_results[k] for k in ("shap","domain","robustness"))
         for f in report["findings"]:
@@ -257,9 +257,19 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                  ("4 · Goodness of fit, robustness and predictivity","Scores for the reported splits are shown. Scaffold validation and Y-scrambling: "+("computed." if rob["status"]=="computed" else "not performed.")),
                  ("5 · Mechanistic interpretation, if possible","SHAP explains feature contributions to the prediction. Mechanistic interpretation needs independent scientific evidence.")]
         report["oecd_evidence"]=mapping
-        extra="<h2>OECD principles and audit scope</h2><ul>"+"".join(f"<li><b>{a}</b> · {b}</li>" for a,b in mapping)+"</ul>"
+        scientific_sections.append((
+            "oecd-scope",
+            "OECD principles and audit scope",
+            "<ul>"+"".join(f"<li><b>{escape(a)}</b> · {escape(b)}</li>" for a,b in mapping)+"</ul>",
+        ))
         if sh["status"]=="computed":
-            extra+="<h2>SHAP · mean absolute contribution</h2><table><tr><th>Feature</th><th>Contribution (model output unit)</th></tr>"+ "".join(f"<tr><td>{escape(k)}</td><td>{v:.4g}</td></tr>" for k,v in sh["top"].items())+"</table><p>Signed per-record contributions and the base prediction are stored in audit.json.</p>"
+            scientific_sections.append((
+                "shap-contributions",
+                "SHAP · mean absolute contribution",
+                "<table><tr><th>Feature</th><th>Contribution (model output unit)</th></tr>"
+                + "".join(f"<tr><td>{escape(k)}</td><td>{v:.4g}</td></tr>" for k,v in sh["top"].items())
+                + "</table><p>Signed per-record contributions and the base prediction are stored in audit.json.</p>",
+            ))
     lines = []
     fmt = lambda x: "—" if x is None else f"{x:.4f}"
     for split, parts in scores.items():
@@ -272,14 +282,14 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
                 continue
             v = parts[key]
             ci = v["rmse_ci95"]
-            lines.append(f"<tr><td>{split}</td><th>{label}</th><td>{v['n']}</td><td>{v['molecules']}</td>"
+            lines.append(f"<tr><td>{escape(split)}</td><th>{escape(label)}</th><td>{v['n']}</td><td>{v['molecules']}</td>"
                          f"<td>{fmt(v['r2'])}</td><td>{fmt(v['rmse'])}</td><td>{' – '.join(map(fmt,ci)) if ci else '—'}</td></tr>")
     overlaps = [r for r in results if r["matching_train_rows"]]
-    warnings = "".join(f"<li>{s} · of {v['total']} records: missing/invalid CSV predictions {v['missing_submission']}, "
+    warnings = "".join(f"<li>{escape(s)} · of {v['total']} records: missing/invalid CSV predictions {v['missing_submission']}, "
                        f"missing/invalid measurements {v['missing_target']}, unreadable structures {v['unreadable_structure']}, "
                        f"predictions not recomputed {v['not_replayed']}, out-of-tolerance predictions {v['mismatched']}.</li>"
                        for s,v in coverage.items())
-    detail = "".join(f"<li>{r['split']} #{r['row']} ↔ train {', '.join(map(str,r['matching_train_rows']))}</li>" for r in overlaps)
+    detail = "".join(f"<li>{escape(r['split'])} #{r['row']} ↔ train {', '.join(map(str,r['matching_train_rows']))}</li>" for r in overlaps)
     # A replay difference can come from the numeric stack rather than the
     # predictions: a numpy wheel built against a different BLAS carries the same
     # version number and sums floating point in a different order. Name the
@@ -288,21 +298,26 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     if mismatch:
         nm = audit_evidence.numeric_stack()
         if nm and nm.get("blas"):
-            numeric_hint = (f""" This run's numpy is built against BLAS {escape(str(nm['blas']))}. A wheel built
-    against another BLAS reports the same version and can move the last digits, so compare the reproducibility
-    record before reading a small difference as a wrong submission.""")
-    front = f"""<h1>DoQSh · Model audit</h1><p>Prediction pairs were compared for {len(checked)} of {len(results)}
-    evaluation records. Absolute tolerance {atol:g}. Records outside tolerance: <b>{len(mismatch)}</b>.{numeric_hint}</p>
-    <p>RDKit · {escape(RDKIT_STATUS[rdkit['status']])}: {escape(detail_rdkit)}</p>
-    <ul>{warnings}</ul><p>Use the first two rows to compare CSV and model scores.
-    Both scores cover the same measurement and prediction pairs. Unreadable or non-recomputed records are excluded from scores.</p>
-    <p><a href="records.csv">Per-record predictions, comparison status and matching row numbers (CSV)</a></p>
-    <p>Evaluation records overlapping training: <b>{len(overlaps)}</b>. Identity criterion: canonical isomeric SMILES.</p>
-    <table><tr><th>Set</th><th>Evaluation</th><th>Records</th><th>Molecules</th><th>R²</th><th>RMSE</th><th>RMSE 95% interval</th></tr>
-    {''.join(lines)}</table><p>RMSE intervals were computed with 1000 molecule-level bootstrap resamples.
-    They are approximate intervals for a fixed model and the current sample. A subset difference does not show a causal effect.</p>
-    <details><summary>Overlapping row numbers ({len(overlaps)})</summary><ul>{detail}</ul></details>
-    <details><summary>Records outside tolerance ({len(mismatch)})</summary>{escape(str(mismatch))}</details>"""
+            numeric_hint = (f" This run's numpy is built against BLAS {escape(str(nm['blas']))}. A wheel built "
+                            "against another BLAS reports the same version and can move the last digits, so compare "
+                            "the reproducibility record before reading a small difference as a wrong submission.")
+    replay_body = (
+        f"<p>Prediction pairs were compared for {len(checked)} of {len(results)} evaluation records. "
+        f"Absolute tolerance {atol:g}. Records outside tolerance: <b>{len(mismatch)}</b>.{numeric_hint}</p>"
+        f"<p>RDKit · {escape(RDKIT_STATUS[rdkit['status']])}: {escape(detail_rdkit)}</p>"
+        f"<ul>{warnings}</ul>"
+        "<p>Use the first two rows to compare CSV and model scores. Both scores cover the same measurement and "
+        "prediction pairs. Unreadable or non-recomputed records are excluded from scores.</p>"
+        '<p><a href="records.csv">Per-record predictions, comparison status and matching row numbers (CSV)</a></p>'
+        f"<p>Evaluation records overlapping training: <b>{len(overlaps)}</b>. Identity criterion: canonical isomeric SMILES.</p>"
+        "<table><tr><th>Set</th><th>Evaluation</th><th>Records</th><th>Molecules</th><th>R²</th><th>RMSE</th>"
+        f"<th>RMSE 95% interval</th></tr>{''.join(lines)}</table>"
+        "<p>RMSE intervals were computed with 1000 molecule-level bootstrap resamples. They are approximate intervals "
+        "for a fixed model and the current sample. A subset difference does not show a causal effect.</p>"
+        f"<details><summary>Overlapping row numbers ({len(overlaps)})</summary><ul>{detail}</ul></details>"
+        f"<details><summary>Records outside tolerance ({len(mismatch)})</summary>{escape(str(mismatch))}</details>"
+    )
+    source_section = None
     if target_check is not None:
         labels = {"match":"match", "value_mismatch":"value mismatch","ambiguous_reference":"multiple source records",
                   "reference_missing":"reference not found","structure_mismatch":"structure mismatch",
@@ -311,16 +326,20 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         labels.update(bound_match="bound value matches",relation_mismatch="inequality mismatch",unsupported_relation="unsupported inequality",endpoint_unverified="IC50 endpoint not verified",assay_unverified="assay ID not verified")
         summary = "".join(f"<li>{escape(split)} · "+", ".join(f"{labels[k]} = {v}" for k,v in c.items())+"</li>"
                           for split,c in target_check["counts"].items())
-        front = front.replace("<ul>",f"<h2>Source measurement audit</h2><p>Declared target unit {escape(target_unit)}. "
+        source_section = (
+            "source-measurement-audit",
+            "Source measurement audit",
+            f"<p>Declared target unit {escape(target_unit)}. "
             f"Source {escape(target_check['reference_file'])}. Measurement tolerance {target_atol:g}. "
             f"Suspect records that match numerically in the other energy unit: {hints}. "
             f"Reference records with no submitted row: {target_check['not_submitted']['n']}. "
             f"{escape(target_check['not_submitted']['note'])} "
             "The comparison does not convert scores or predictions. A unit hint is not a definitive cause. "
             "Source independence and experimental conditions must be reviewed separately.</p>"
-            f"<ul>{summary}</ul><p><a href='measurements.csv'>Per-record source comparison</a></p><ul>",1)
+            f"<ul>{summary}</ul><p><a href='measurements.csv'>Per-record source comparison</a></p>",
+        )
     else:
-        front += "<p>No source measurement audit was run. No reference measurement table was provided.</p>"
+        replay_body += "<p>No source measurement audit was run. No reference measurement table was provided.</p>"
     if scientific:
         key_by_row={i:key for key,indices in train.items() for i in indices}
         leave=validation.loo(replay,science_train,recipe,len(science_train)!=report["counts"]["train"]-masked_train,
@@ -342,13 +361,14 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
             m["eligible_rows"]=len(subset)
             panels[f"{split} · {name}"]=m
     report["classical_validation"]=dict(loo=leave,panels=panels)
-    extra+=validation.section(panels,leave)
+    classical_section = report_html.extract_section("classical-validation", validation.section(panels, leave))
+    recipe_section = None
     checks=(leave, scientific_results.get("robustness",{}))
     if scientific and any(c.get("reason_code")=="refit_mismatch" for c in checks):
         diagnosis=refit.diagnose(science_train,key_by_row,[r["key"] for r in results],recipe,permutations,
                                  len(science_train)!=report["counts"]["train"]-masked_train)
         report["recipe_refit"]=diagnosis
-        extra+=refit.section(diagnosis)
+        recipe_section = report_html.extract_section("recipe-validation", refit.section(diagnosis))
         report["findings"].append(dict(title="Validation of the training recipe alone",
             status={"computed":"Computed","partial":"Partially computed","skipped":"Not computed"}[diagnosis["status"]],
             detail=diagnosis.get("reason",f"{diagnosis['n_train_used']} training rows were used. "
@@ -369,19 +389,14 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
     keyed+=[(r["row"],r["split"],r["key"]) for r in results]
     replicate_result=audit_evidence.replicates(records,keyed,point,replicate_tol)
     report["replicate_measurements"]=replicate_result
-    extra+=audit_evidence.replicates_section(replicate_result)
     std_result=standardized.standardized_matches(records,keyed,point,replicate_tol)
     report["standardized_matches"]=std_result
-    extra+=standardized.standardized_section(std_result)
     fit_result=audit_evidence.training_fit(replay,science_train,records,scores,report["counts"]["train"],scientific)
     report["training_fit"]=fit_result
-    extra+=audit_evidence.fit_section(fit_result)
     diagnostics=audit_evidence.baselines_and_residuals(records,results,[i for idx in train.values() for i in idx],point,near)
     report["baseline_residual_diagnostics"]=diagnostics
-    extra+=audit_evidence.baselines_section(diagnostics)
     knn_ad=applicability.knn_domain(records,sorted(i for idx in train.values() for i in idx),results,ad_k,ad_percentile,masked_rows)
     report["applicability_domain_knn"]=knn_ad
-    extra+=applicability.knn_section(knn_ad)
     train_preds={}
     tr_ok=[t for t in science_train if t[1] is not None]
     if tr_ok:
@@ -393,28 +408,66 @@ def audit(data, model, *, output=None, metadata=None, atol=1e-6, reference=None,
         masked_rows,ad_k,scientific)
     ad_perf=ad_diagnostics.performance(results,knn_ad,scientific_results,desc_ad,masked_rows,_score)
     report.update(applicability_domain_descriptor=desc_ad,local_error=local,applicability_performance=ad_perf)
-    extra+=ad_diagnostics.descriptor_section(desc_ad)+ad_diagnostics.local_section(local)+ad_diagnostics.performance_section(ad_perf)
     cliff_preds={r["row"]:r["replayed"] for r in results if r["replayed"] is not None}
     cliff_preds.update(train_preds)
     cliff_result=cliffs.analyze(records,keyed,point,results,cliff_preds,cliff_similarity,cliff_delta,target_unit)
     report["activity_cliffs"]=cliff_result
-    extra+=cliffs.cliff_section(cliff_result)
     repro=audit_evidence.reproducibility(report,scientific_results,__version__,
         dict(atol=atol,target_atol=target_atol,permutations=permutations,replicate_tol=replicate_tol,scientific=scientific),
         loo_computed=report.get("classical_validation",{}).get("loo",{}).get("status")=="computed")
     report["reproducibility"]=repro
-    extra+=audit_evidence.reproducibility_section(repro)
-    extra+="<h2>Training leakage, structural similarity and uncertainty</h2>"
-    extra+="<p>Fit log: "+{"leakage":"held-out records were used in fitting","unverified":"could not be verified","no_overlap_in_log":"no held-out records seen in the submitted events"}[trace["status"]]+". "+trace["detail"]+"</p>"
+    leakage_parts = [
+        "<p>Fit log: "
+        + {"leakage":"held-out records were used in fitting","unverified":"could not be verified",
+           "no_overlap_in_log":"no held-out records seen in the submitted events"}[trace["status"]]
+        + ". " + escape(str(trace["detail"])) + "</p>",
+    ]
     for event in trace.get("events",[]):
-        extra+=f"<p>{escape(event['stage'])} · fit records {event['n']}, held-out records {len(event['heldout'])}, unknown IDs {len(event['unknown'])}.</p>"
+        leakage_parts.append(f"<p>{escape(event['stage'])} · fit records {event['n']}, held-out records {len(event['heldout'])}, unknown IDs {len(event['unknown'])}.</p>")
     if near["median"] is not None:
-        extra+=f"<p>Median Tanimoto similarity to the nearest training neighbour for {near['n_evaluated']} structures: {near['median']:.3f}. On its own it does not decide inside/outside the domain.</p>"
-    extra+="<p>"+interval["detail"]+"</p>"
+        leakage_parts.append(f"<p>Median Tanimoto similarity to the nearest training neighbour for {near['n_evaluated']} structures: {near['median']:.3f}. On its own it does not decide inside/outside the domain.</p>")
+    leakage_parts.append("<p>" + escape(str(interval["detail"])) + "</p>")
     for g in interval.get("groups",[]):
-        extra+=f"<p>{g['split']} · nominal {100*g['nominal']:.1f}%, observed coverage {g['covered']}/{g['n']} ({100*g['coverage']:.1f}%), mean width {g['mean_width']:.4g}.</p>"
-    if interval.get("unusable_rows"):extra+=f"<p>Records excluded from the interval calculation: {len(interval['unusable_rows'])}.</p>"
-    page = render(report).replace("<h1>QSAR-Inspector</h1>",front+extra).replace("QSAR-Inspector audit","DoQSh audit")
+        leakage_parts.append(f"<p>{escape(str(g['split']))} · nominal {100*g['nominal']:.1f}%, observed coverage {g['covered']}/{g['n']} ({100*g['coverage']:.1f}%), mean width {g['mean_width']:.4g}.</p>")
+    if interval.get("unusable_rows"):
+        leakage_parts.append(f"<p>Records excluded from the interval calculation: {len(interval['unusable_rows'])}.</p>")
+
+    sections = [
+        ("audit-findings", "Audit findings", report_html.render_findings_table(report["findings"])),
+        ("model-replay", "Model replay and evaluation scores", replay_body),
+        ("submitted-performance", "Performance of submitted predictions", report_html.render_metrics_table(report["metrics"])),
+    ]
+    if source_section is not None:
+        sections.append(source_section)
+    sections.extend(scientific_sections)
+    sections.append(classical_section)
+    if recipe_section is not None:
+        sections.append(recipe_section)
+    sections.extend([
+        report_html.extract_section("replicates", audit_evidence.replicates_section(replicate_result)),
+        report_html.extract_section("standardized-matches", standardized.standardized_section(std_result)),
+        report_html.extract_section("training-fit", audit_evidence.fit_section(fit_result)),
+        report_html.extract_section("baselines-residuals", audit_evidence.baselines_section(diagnostics)),
+        report_html.extract_section("applicability-knn", applicability.knn_section(knn_ad)),
+        report_html.extract_section("applicability-descriptor", ad_diagnostics.descriptor_section(desc_ad)),
+        report_html.extract_section("local-error", ad_diagnostics.local_section(local)),
+        report_html.extract_section("applicability-performance", ad_diagnostics.performance_section(ad_perf)),
+        report_html.extract_section("activity-cliffs", cliffs.cliff_section(cliff_result)),
+        ("leakage-similarity-uncertainty", "Training leakage, structural similarity and uncertainty", "".join(leakage_parts)),
+        report_html.extract_section("reproducibility", audit_evidence.reproducibility_section(repro)),
+        ("file-identities", "File identities", report_html.render_file_identities(report["inputs"])),
+    ])
+    intro_html = (
+        f'<div class="scope-banner"><p>{escape(report["scope"])}</p></div>'
+        + report_html.build_executive_summary(report, section_ids=[sid for sid, _, _ in sections])
+    )
+    page = report_html.render_document(
+        "DoQSh audit",
+        "DoQSh · Model audit",
+        intro_html,
+        sections,
+        footer_html=report_html.render_version_footer(report, REPORT_SCHEMA),
+    )
     payload = json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)
     dest.mkdir(parents=True,exist_ok=False)
     if "recipe_refit" in report:

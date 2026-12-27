@@ -11,6 +11,7 @@ from rdkit import Chem, rdBase
 from .audit_model import check_headers, digest, read_csv_text
 from .chem_utils import parse_smiles
 from .extra_checks import fit_trace, neighborhood
+from .report_html import render_document, status_badge
 from .rows import weight
 
 
@@ -150,33 +151,114 @@ def conformal_intervals(data, *, output, method="global", fit_manifest=None):
 
 
 def _html(r):
-    state={"blocked":"Interval generation blocked", "computed":"Intervals generated",
-           "partial":"Insufficient calibration in some groups", "insufficient_calibration":"Insufficient calibration"}
-    html = ["<!doctype html><html lang='en'><meta charset='utf-8'><title>DoQSh · Prediction intervals</title>",
-            "<h1>90% prediction intervals</h1>",f"<h2>{state[r['status']]}</h2>",
-            f"<p>{escape(r['provenance_warning'])}</p>", *(f"<p>{escape(s)}</p>" for s in r["blocked_reasons"])]
-    for e in r["fit_trace"].get("events",[]):
+    state = {
+        "blocked": "Interval generation blocked",
+        "computed": "Intervals generated",
+        "partial": "Insufficient calibration in some groups",
+        "insufficient_calibration": "Insufficient calibration",
+    }
+    scope = (
+        "The 90% target assumes that calibration and future samples are exchangeable. "
+        "It gives no guarantee for a single molecule or a new chemical series. "
+        "This is not an OECD compliance approval."
+    )
+    intro_parts = [f'<div class="scope-banner"><p>{escape(scope)}</p></div>']
+    flags = [("risk", s, "interval-status") for s in r["blocked_reasons"]]
+    if r["status"] in ("partial", "insufficient_calibration"):
+        flags.append(("warn", f"{state[r['status']]}.", "calibration-summary" if r["groups"] else "interval-status"))
+    for k, label in (("all", "All"), ("near", "Near"), ("far", "Far")):
+        g = (r["groups"] or {}).get(k)
+        if g and g["coverage"] is not None and g["coverage"] < r["nominal"]:
+            flags.append((
+                "warn",
+                f"Observed coverage in the {label.lower()} group is below {r['nominal']:.0%} target "
+                f"({g['covered']}/{g['scored']}, {g['coverage']:.1%}).",
+                "group-coverage",
+            ))
+    if r.get("provenance_warning"):
+        flags.append(("warn", r["provenance_warning"], "interval-status"))
+
+    if flags:
+        flag_items = "".join(
+            f'<li><span class="badge {"badge-risk" if lvl == "risk" else "badge-warn"}">'
+            f'{"Risk" if lvl == "risk" else "Notice"}</span> {escape(txt)} '
+            f'<a class="flag-link" href="#{escape(tgt)}">View section</a></li>'
+            for lvl, txt, tgt in flags
+        )
+        intro_parts.append(
+            f'<div class="flag-box has-flags" role="region" aria-label="Evidence flags">'
+            f'<div class="flag-title">Evidence flags ({len(flags)})</div>'
+            f'<ul class="flag-list">{flag_items}</ul></div>'
+        )
+    else:
+        intro_parts.append(
+            '<div class="flag-box no-flags" role="region" aria-label="Evidence flags">'
+            '<div class="flag-title">Evidence flags</div>'
+            '<p>No automated evidence flags were triggered by the checks performed in this report. '
+            'This is a summary of recorded checks, not an OECD compliance approval.</p></div>'
+        )
+
+    status_parts = [
+        f"<p>Status: {status_badge(r['status'])}</p>",
+        f"<p>{escape(r['provenance_warning'])}</p>",
+        *(f"<p>{escape(s)}</p>" for s in r["blocked_reasons"]),
+    ]
+    for e in r["fit_trace"].get("events", []):
         if e["heldout"] or e["unknown"]:
-            html.append(f"<p>{escape(e['stage'])} · {len(e['heldout'])} held-out records, {len(e['unknown'])} unknown IDs.</p>")
+            status_parts.append(
+                f"<p>{escape(e['stage'])} · {len(e['heldout'])} held-out records, {len(e['unknown'])} unknown IDs.</p>"
+            )
+    sections = [("interval-status", state[r["status"]], "".join(status_parts))]
+
     if r["groups"]:
-        html.append("<p>Method: "+("single half-width" if r["method"]=="global" else "half-width per similarity group")+
-                    ". Near group: Tanimoto ≥ 0.70 to the nearest training molecule.</p>")
-        for k in (("all",) if r["method"]=="global" else ("near","far")):
-            c=r["calibration"][k]
-            radius="insufficient" if c["radius"] is None else f"{c['radius']:.4g}"
-            label={"all":"All","near":"Near","far":"Far"}[k]
-            html.append(f"<p>Calibration · {label} · {c['n']} usable measurements · half-width {radius}.</p>")
-        html.append("<table><tr><th>Group</th><th>Test records</th><th>Intervals issued</th><th>Covered / measured</th>"
-                    "<th>Coverage</th><th>Mean full width</th></tr>")
-        for k,g in r["groups"].items():
-            label={"all":"All","near":"Near","far":"Far"}[k]
-            cov="—" if g["coverage"] is None else f"{g['coverage']:.1%}"
-            width="—" if g["mean_width"] is None else f"{g['mean_width']:.4g}"
-            html.append(f"<tr><td>{label}</td><td>{g['n']}</td><td>{g['issued']}</td><td>{g['covered']} / {g['scored']}</td><td>{cov}</td><td>{width}</td></tr>")
-        html.append("</table><p>Calibration needs at least 9 usable measurements. Test rows without a measurement are not in the coverage denominator.</p>")
-        for k,label in (("near","Near"),("far","Far")):
-            g=r["groups"][k]
+        cal_parts = [
+            "<p>Method: "
+            + ("single half-width" if r["method"] == "global" else "half-width per similarity group")
+            + ". Near group: Tanimoto ≥ 0.70 to the nearest training molecule.</p>"
+        ]
+        for k in (("all",) if r["method"] == "global" else ("near", "far")):
+            c = r["calibration"][k]
+            radius = "insufficient" if c["radius"] is None else f"{c['radius']:.4g}"
+            label = {"all": "All", "near": "Near", "far": "Far"}[k]
+            cal_parts.append(f"<p>Calibration · {label} · {c['n']} usable measurements · half-width {radius}.</p>")
+        sections.append(("calibration-summary", "Calibration summary", "".join(cal_parts)))
+
+        cov_parts = [
+            "<table><tr><th>Group</th><th>Test records</th><th>Intervals issued</th><th>Covered / measured</th>"
+            "<th>Coverage</th><th>Mean full width</th></tr>"
+        ]
+        for k, g in r["groups"].items():
+            label = {"all": "All", "near": "Near", "far": "Far"}[k]
+            cov = "—" if g["coverage"] is None else f"{g['coverage']:.1%}"
+            width = "—" if g["mean_width"] is None else f"{g['mean_width']:.4g}"
+            cov_parts.append(
+                f"<tr><td>{label}</td><td>{g['n']}</td><td>{g['issued']}</td>"
+                f"<td>{g['covered']} / {g['scored']}</td><td>{cov}</td><td>{width}</td></tr>"
+            )
+        cov_parts.append(
+            "</table><p>Calibration needs at least 9 usable measurements. "
+            "Test rows without a measurement are not in the coverage denominator.</p>"
+        )
+        for k, label in (("near", "Near"), ("far", "Far")):
+            g = r["groups"][k]
             if g["coverage"] is not None and g["coverage"] < .9:
-                html.append(f"<p>Observed coverage in the {label.lower()} group is below target ({g['covered']}/{g['scored']}). "
-                            "This result describes this test sample.</p>")
-    return "".join(html)+"<p>The 90% target assumes that calibration and future samples are exchangeable. It gives no guarantee for a single molecule or a new chemical series.</p></html>"
+                cov_parts.append(
+                    f"<p>Observed coverage in the {label.lower()} group is below target ({g['covered']}/{g['scored']}). "
+                    "This result describes this test sample.</p>"
+                )
+        sections.append(("group-coverage", "Group coverage", "".join(cov_parts)))
+
+    prov_body = (
+        f"<ul><li>Data SHA-256: <code>{escape(str(r['data_sha256']))}</code></li>"
+        f"<li>Method: {escape(str(r['method']))} (nominal {100 * r['nominal']:.0f}%)</li>"
+        f"<li>Excluded calibration rows: {len(r['excluded_calibration_rows'])}</li></ul>"
+    )
+    sections.append(("input-provenance", "Input and provenance", prov_body))
+
+    return render_document(
+        "DoQSh · Prediction intervals",
+        "DoQSh · 90% prediction intervals",
+        "".join(intro_parts),
+        sections,
+        footer_html=f"RDKit {escape(str(r['rdkit']))}",
+    )

@@ -13,6 +13,14 @@ from rdkit import Chem, rdBase
 from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
 
 from .chem_utils import parse_smiles
+from .report_html import (
+    build_executive_summary,
+    render_document,
+    render_file_identities,
+    render_findings_table,
+    render_metrics_table,
+    render_version_footer,
+)
 from .rows import is_masked
 
 
@@ -241,26 +249,36 @@ def audit(data, model, metadata=None, *, require_train=True):
                 "This is not an OECD compliance approval.")
 
 
-def render(report):
-    esc = lambda x: html.escape(str(x))
-    # The package version is set by whichever entry point produced the report;
-    # the schema version always is. Show what is there and never invent either.
-    parts_version = [f"Version {esc(report['version'])}"] if report.get("version") else []
-    parts_version.append(f"Report schema {esc(report.get('report_schema', REPORT_SCHEMA))}")
-    version_line = " · ".join(parts_version)
-    rows = "".join(f"<tr><th>{esc(f['title'])}</th><td>{esc(f['status'])}</td><td>{esc(f['detail'])}</td></tr>" for f in report["findings"])
-    fmt = lambda x: "—" if x is None else f"{x:.4g}"
-    scores = "".join(f"<tr><th>{esc(k)}</th><td>{v['n_scored']} / {v['n_total']}</td>" +
-                     "".join(f"<td>{fmt(v[m])}</td>" for m in ("rmse","mae","r2"))+"</tr>" for k,v in report["metrics"].items())
-    files = "".join(f"<li>{esc(v['name'])} <code>{esc(v['sha256'])}</code></li>" for v in report["inputs"].values())
-    return f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>QSAR-Inspector audit</title>
-<style>body{{max-width:1050px;margin:3em auto;padding:0 1em;font:16px/1.55 system-ui;color:#172e39}}h1,h2{{color:#075658}}
-table{{border-collapse:collapse;width:100%}}th,td{{padding:.6em;text-align:left;border-bottom:1px solid #ccdada}}code{{overflow-wrap:anywhere}}</style>
-<h1>QSAR-Inspector</h1><p>{esc(report['scope'])}</p><h2>Performance of submitted predictions</h2>
-<table><tr><th>Set</th><th>Scored / total</th><th>RMSE</th><th>MAE</th><th>R²</th></tr>{scores}</table>
-<p>A record is excluded from the metrics if its measurement or prediction is missing. A dash marks an undefined value.</p>
-<h2>Audit findings</h2><table><tr><th>Check</th><th>Result</th><th>Basis and limits</th></tr>{rows}</table>
-<h2>File identities</h2><ul>{files}</ul><p>{version_line} · RDKit {esc(report['rdkit'])}</p></html>"""
+def render(
+    report,
+    *,
+    brand="QSAR-Inspector",
+    title=None,
+    heading=None,
+    performance_heading="Performance of submitted predictions",
+    extra_sections=(),
+    include_executive_summary=True,
+):
+    doc_title = title if title is not None else f"{brand} audit"
+    doc_heading = heading if heading is not None else brand
+    sections = [
+        ("audit-findings", "Audit findings", render_findings_table(report["findings"])),
+        ("submitted-performance", performance_heading, render_metrics_table(report["metrics"])),
+        *extra_sections,
+        ("file-identities", "File identities", render_file_identities(report["inputs"])),
+    ]
+    intro_parts = []
+    if report.get("scope"):
+        intro_parts.append(f'<div class="scope-banner"><p>{html.escape(str(report["scope"]))}</p></div>')
+    if include_executive_summary:
+        intro_parts.append(build_executive_summary(report, section_ids=[sid for sid, _, _ in sections]))
+    return render_document(
+        doc_title,
+        doc_heading,
+        "".join(intro_parts),
+        sections,
+        footer_html=render_version_footer(report, REPORT_SCHEMA),
+    )
 
 
 def save(data, model, metadata, output):
